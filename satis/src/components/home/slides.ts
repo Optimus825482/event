@@ -33,7 +33,7 @@ export function toHeroSlides(events: EventCardData[]): HeroSlide[] {
     open: event.saleState === "open",
     stateLabel: saleStateLabel(event.saleState),
     motion: heroMediaUrl(event.heroImage),
-    image: imageUrl(event.artistImage ?? event.coverImage),
+    image: imageUrl(event.heroImage) ?? imageUrl(event.coverImage) ?? imageUrl(event.artistImage),
     isDemo: event.isDemo,
   }));
 }

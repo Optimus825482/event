@@ -88,7 +88,10 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
     () => buildPlanModel(event.plan, event.prices, availability, event.sale.mode),
     [event.plan, event.prices, availability, event.sale.mode],
   );
-  const artworkUrl = useMemo(() => imageUrl(event.site.heroImage) ?? imageUrl(event.artistImage) ?? imageUrl(event.coverImage), [event.site.heroImage, event.artistImage, event.coverImage]);
+  const artworkUrl = useMemo(
+    () => imageUrl(event.coverImage) ?? imageUrl(event.artistImage) ?? imageUrl(event.site.heroImage),
+    [event.coverImage, event.artistImage, event.site.heroImage],
+  );
 
   // Satış kapalıyken de salon 3B gezilir ve masadan sahne görüşü gösterilir; yalnızca seçim/tutma yoktur.
   if (event.sale.state !== "open") {

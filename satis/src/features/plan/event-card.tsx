@@ -43,11 +43,6 @@ export function EventCard({
         <p className="text-[13px] font-semibold text-gold-bright">{`${dateLabel} · ${timeLabel}`}</p>
         <Heading className="text-[26px] leading-[1.1] text-ivory">{event.name}</Heading>
         {event.artistName ? <p className="text-[13px] text-muted">{event.artistName}</p> : null}
-        {event.isDemo ? (
-          <div className="flex flex-wrap gap-2">
-            <span className="rounded-full border border-gold px-2.5 py-0.5 text-xs font-semibold text-gold">DEMO</span>
-          </div>
-        ) : null}
         {event.minPrice !== null ? (
           <p className="text-[13px] text-ivory">{`Başlangıç: ${formatMoney(event.minPrice, event.currency)}`}</p>
         ) : null}

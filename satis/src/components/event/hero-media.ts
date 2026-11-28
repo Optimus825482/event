@@ -6,13 +6,15 @@ export type EventHeroMedia = { src: string | null; stillSrc: string | null };
 type HeroInput = Pick<EventDetail, "coverImage" | "artistImage"> & { site: Pick<EventDetail["site"], "heroImage"> };
 
 /**
- * Etkinlik sayfası üst görseli: tanıtım görseli (`site.heroImage`, hareketli WebP ya da WebM video olabilir) gösterilir;
- * azaltılmış hareket tercihinde yerine sabit kapak (yoksa sanatçı görseli) kullanılır; video için poster de odur.
- * Tanıtım görseli yoksa sabit görsel tek başına gösterilir.
+ * Organizasyon detay sayfası üst görseli: öncelikle sanatçı görseli (`artistImage`) gösterilir;
+ * yoksa kapak görseli (`coverImage`), o da yoksa tanıtım/hero medyası (`site.heroImage`) kullanılır.
  */
 export function eventHeroMedia(event: HeroInput): EventHeroMedia {
-  const motion = heroMediaUrl(event.site.heroImage);
-  const still = imageUrl(event.coverImage) ?? imageUrl(event.artistImage);
-  if (motion) return { src: motion, stillSrc: still };
-  return { src: still, stillSrc: null };
+  const artist = imageUrl(event.artistImage);
+  if (artist) return { src: artist, stillSrc: null };
+  const cover = imageUrl(event.coverImage);
+  if (cover) return { src: cover, stillSrc: null };
+  const hero = heroMediaUrl(event.site.heroImage);
+  if (hero) return { src: hero, stillSrc: null };
+  return { src: null, stillSrc: null };
 }

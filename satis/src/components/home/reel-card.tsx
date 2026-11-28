@@ -4,21 +4,19 @@ import { PosterFallback } from "@/components/poster-fallback";
 import { ButtonLink } from "@/components/ui/button";
 import { saleStateLabel } from "@/features/plan/sale-state";
 import type { EventCard as EventCardData } from "@/lib/core/contract";
-import { heroMediaUrl, imageUrl } from "@/lib/image-url";
+import { imageUrl } from "@/lib/image-url";
 import { formatEventDate, formatEventTime } from "@/lib/time-zone";
 
 export function ReelCard({ event }: { event: EventCardData }): React.JSX.Element {
   const open = event.saleState === "open";
-  const src = imageUrl(event.artistImage ?? event.coverImage);
-  const motion = heroMediaUrl(event.heroImage);
+  const src = imageUrl(event.coverImage) ?? imageUrl(event.artistImage);
   const dateLabel = formatEventDate(event.startsAt);
   const timeLabel = formatEventTime(event.startsAt);
 
   return (
     <article className="group relative aspect-[9/14] overflow-hidden rounded-[16px] border border-line bg-bg transition-all hover:-translate-y-[3px] hover:border-gold">
       <EventImage
-        src={motion ?? src}
-        stillSrc={motion ? src : null}
+        src={src}
         alt={event.artistName ?? event.name}
         className="h-full w-full object-cover object-[center_20%] transition-transform duration-300 group-hover:scale-[1.03]"
         fallback={
@@ -29,12 +27,6 @@ export function ReelCard({ event }: { event: EventCardData }): React.JSX.Element
           />
         }
       />
-
-      {event.isDemo ? (
-        <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-gold bg-bg/80 px-2.5 py-0.5 text-[11px] font-semibold text-gold backdrop-blur-md">
-          DEMO
-        </span>
-      ) : null}
 
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-bg via-bg/90 to-transparent p-4 pt-16">
         <p className="text-[11.5px] font-medium text-gold-bright">{`${dateLabel} · ${timeLabel}`}</p>

@@ -85,12 +85,6 @@ export default async function EventPage({ params, searchParams }: PageProps) {
             {event.artistName ? <p className="text-lg text-muted">{event.artistName}</p> : null}
           </div>
 
-          {event.isDemo ? (
-            <span className="inline-block rounded-full border border-gold px-3 py-0.5 text-xs font-semibold text-gold">
-              DEMO
-            </span>
-          ) : null}
-
           <EventCountdown startsAt={event.startsAt} />
 
           <EventFacts

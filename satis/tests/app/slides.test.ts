@@ -24,12 +24,15 @@ describe("slides", () => {
     expect(toHeroSlides([1, 2, 3, 4, 5].map((i) => ev(i))).map((s) => s.id)).toEqual(["e1", "e2", "e3", "e4"]);
   });
 
-  it("slayt görseli önce sanatçı, sonra kapak; ikisi de yoksa null", () => {
+  it("slayt görseli önce hero, sonra kapak, sonra sanatçı; hiçbiri yoksa null", () => {
+    expect(
+      toHeroSlides([ev(1, { heroImage: FAKE_IMAGES.hero, coverImage: FAKE_IMAGES.cover, artistImage: FAKE_IMAGES.artist })])[0]!.image,
+    ).toBe(`/api/gorsel/${FAKE_IMAGES.hero}`);
     expect(toHeroSlides([ev(1, { artistImage: FAKE_IMAGES.artist, coverImage: FAKE_IMAGES.cover })])[0]!.image).toBe(
-      `/api/gorsel/${FAKE_IMAGES.artist}`,
-    );
-    expect(toHeroSlides([ev(1, { coverImage: FAKE_IMAGES.cover })])[0]!.image).toBe(
       `/api/gorsel/${FAKE_IMAGES.cover}`,
+    );
+    expect(toHeroSlides([ev(1, { artistImage: FAKE_IMAGES.artist })])[0]!.image).toBe(
+      `/api/gorsel/${FAKE_IMAGES.artist}`,
     );
     expect(toHeroSlides([ev(1)])[0]!.image).toBeNull();
   });

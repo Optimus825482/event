@@ -18,7 +18,7 @@ export type DemoConcert = {
 };
 
 export const DEMO_ASSET_DIR = "public/demo-seed";
-export const DEMO_DESCRIPTION = "Merit Royal Diamond · temsili demo etkinliği";
+export const DEMO_DESCRIPTION = "Merit Royal Diamond · canlı konser";
 
 /** Prototiplerdeki (bilet1, bilet2) yaklaşan konserler; tarihler bugünden itibaren gün ofsetiyle yayılır. */
 export const DEMO_CONCERTS: readonly DemoConcert[] = [

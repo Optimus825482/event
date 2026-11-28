@@ -64,9 +64,9 @@ describe("EventCard", () => {
     expect(screen.getByText("Satış yakında")).toBeInTheDocument();
   });
 
-  it("demo etkinlik DEMO rozeti taşır; gerçek etkinlik taşımaz", () => {
+  it("etkinlik kartında DEMO rozeti gösterilmez", () => {
     const { rerender } = render(<EventCard event={{ ...base, isDemo: true }} />);
-    expect(screen.getByText("DEMO")).toBeInTheDocument();
+    expect(screen.queryByText("DEMO")).toBeNull();
     rerender(<EventCard event={{ ...base, isDemo: false }} />);
     expect(screen.queryByText("DEMO")).toBeNull();
   });

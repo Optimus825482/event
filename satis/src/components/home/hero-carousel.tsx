@@ -78,12 +78,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                     </>
                   ) : null}
                 </h2>
-
-                {slide.isDemo ? (
-                  <span className="inline-block rounded-full border border-gold px-3 py-0.5 text-xs font-semibold text-gold">
-                    DEMO
-                  </span>
-                ) : null}
               </div>
 
               {/* 2. Görsel: Mobilde hemen sanatçı adının altında, masaüstünde sağ sütunda tam boy */}

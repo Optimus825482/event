@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SALE_MODE_LABELS } from "@/domain/seating";
 import { formatMoney } from "@/features/ticketing/view-model";
@@ -37,27 +36,14 @@ function SummaryGroup({ title, items }: { title: string; items: SalesSummaryRow[
 }
 
 export function SalesSiteList({ overview }: { overview: SalesSiteOverview }) {
-  const realSummary = overview.summary?.filter((s) => !s.isDemo) ?? [];
-  const demoSummary = overview.summary?.filter((s) => s.isDemo) ?? [];
-
   return (
     <div className="space-y-6">
-      {overview.demoEnabled ? (
-        <div
-          role="status"
-          className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm font-medium text-amber-200"
-        >
-          DEMO AKTİF
-        </div>
-      ) : null}
-
       {overview.summary !== null ? (
         overview.summary.length === 0 ? (
           <p className="text-sm text-muted-foreground">Henüz satış yok</p>
         ) : (
           <div className="space-y-4">
-            <SummaryGroup title="Gerçek satış" items={realSummary} />
-            <SummaryGroup title="Demo satış" items={demoSummary} />
+            <SummaryGroup title="Satış özeti" items={overview.summary} />
           </div>
         )
       ) : null}
@@ -86,7 +72,6 @@ export function SalesSiteList({ overview }: { overview: SalesSiteOverview }) {
                       <Link href={`/sales-site/${row.eventId}`} className="hover:underline">
                         {row.name}
                       </Link>
-                      {row.isDemo ? <Badge variant="secondary">DEMO</Badge> : null}
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(row.startsAt)}</TableCell>

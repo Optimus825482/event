@@ -13,17 +13,17 @@ const input = (o: { hero?: string | null; cover?: string | null; artist?: string
 });
 
 describe("etkinlik üst görseli", () => {
-  it("hareketli tanıtım görseli gösterilir; azaltılmış harekette kapak görseli", () => {
+  it("organizasyon detayında öncelikle sanatçı görseli gösterilir", () => {
     expect(eventHeroMedia(input({ hero: HERO, cover: COVER, artist: ARTIST }))).toEqual({
-      src: `/api/gorsel/${HERO}`,
-      stillSrc: `/api/gorsel/${COVER}`,
+      src: `/api/gorsel/${ARTIST}`,
+      stillSrc: null,
     });
   });
 
-  it("hero WebM videosu oynatılacak kaynaktır; sabit kapak yedek ve poster olur", () => {
-    expect(eventHeroMedia(input({ hero: VIDEO, cover: COVER, artist: ARTIST }))).toEqual({
-      src: `/api/gorsel/${VIDEO}`,
-      stillSrc: `/api/gorsel/${COVER}`,
+  it("sanatçı görseli yoksa kapak görseli gösterilir", () => {
+    expect(eventHeroMedia(input({ hero: HERO, cover: COVER }))).toEqual({
+      src: `/api/gorsel/${COVER}`,
+      stillSrc: null,
     });
   });
 
@@ -31,16 +31,13 @@ describe("etkinlik üst görseli", () => {
     expect(eventHeroMedia(input({ cover: VIDEO, artist: VIDEO }))).toEqual({ src: null, stillSrc: null });
   });
 
-  it("kapak yoksa sabit görsel sanatçı görselidir", () => {
-    expect(eventHeroMedia(input({ hero: HERO, artist: ARTIST }))).toEqual({
+  it("sanatçı ve kapak yoksa hero medyası (görsel ya da WebM video) yedek olarak gösterilir", () => {
+    expect(eventHeroMedia(input({ hero: HERO }))).toEqual({
       src: `/api/gorsel/${HERO}`,
-      stillSrc: `/api/gorsel/${ARTIST}`,
+      stillSrc: null,
     });
-  });
-
-  it("tanıtım görseli yoksa kapak tek başına gösterilir", () => {
-    expect(eventHeroMedia(input({ cover: COVER, artist: ARTIST }))).toEqual({
-      src: `/api/gorsel/${COVER}`,
+    expect(eventHeroMedia(input({ hero: VIDEO }))).toEqual({
+      src: `/api/gorsel/${VIDEO}`,
       stillSrc: null,
     });
   });

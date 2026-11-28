@@ -128,13 +128,6 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
                 <div className="flex flex-1 flex-col gap-1.5 p-[18px]">
                   <h2 className="font-serif text-[26px] leading-[1.1] text-ivory">{event.artistName ?? event.name}</h2>
                   <p className="text-[13px] text-muted">{`${event.name} · Saat ${timeLabel}`}</p>
-                  {event.isDemo ? (
-                    <div className="pt-1">
-                      <span className="rounded-full border border-gold px-2.5 py-0.5 text-[11px] font-semibold text-gold">
-                        DEMO
-                      </span>
-                    </div>
-                  ) : null}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3.5">
                     <span className="text-xs font-semibold text-gold-bright">
                       {event.minPrice !== null ? `${formatMoney(event.minPrice, event.currency)}'den` : "—"}
