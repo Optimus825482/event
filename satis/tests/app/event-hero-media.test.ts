@@ -13,16 +13,37 @@ const input = (o: { hero?: string | null; cover?: string | null; artist?: string
 });
 
 describe("etkinlik üst görseli", () => {
-  it("organizasyon detayında öncelikle sanatçı görseli gösterilir", () => {
+  it("organizasyon detayında hero alanına yüklenen görsel gösterilir; kapak poster olur", () => {
     expect(eventHeroMedia(input({ hero: HERO, cover: COVER, artist: ARTIST }))).toEqual({
+      src: `/api/gorsel/${HERO}`,
+      stillSrc: `/api/gorsel/${COVER}`,
+    });
+  });
+
+  it("hero alanındaki WebM video oynatılır; kapak poster olur", () => {
+    expect(eventHeroMedia(input({ hero: VIDEO, cover: COVER, artist: ARTIST }))).toEqual({
+      src: `/api/gorsel/${VIDEO}`,
+      stillSrc: `/api/gorsel/${COVER}`,
+    });
+  });
+
+  it("hero yoksa kapak görseli gösterilir", () => {
+    expect(eventHeroMedia(input({ cover: COVER, artist: ARTIST }))).toEqual({
+      src: `/api/gorsel/${COVER}`,
+      stillSrc: null,
+    });
+  });
+
+  it("hero ve kapak yoksa sanatçı görseli son yedek olarak gösterilir", () => {
+    expect(eventHeroMedia(input({ artist: ARTIST }))).toEqual({
       src: `/api/gorsel/${ARTIST}`,
       stillSrc: null,
     });
   });
 
-  it("sanatçı görseli yoksa kapak görseli gösterilir", () => {
-    expect(eventHeroMedia(input({ hero: HERO, cover: COVER }))).toEqual({
-      src: `/api/gorsel/${COVER}`,
+  it("hero varken kapak yoksa poster boştur", () => {
+    expect(eventHeroMedia(input({ hero: HERO, artist: ARTIST }))).toEqual({
+      src: `/api/gorsel/${HERO}`,
       stillSrc: null,
     });
   });
@@ -31,25 +52,14 @@ describe("etkinlik üst görseli", () => {
     expect(eventHeroMedia(input({ cover: VIDEO, artist: VIDEO }))).toEqual({ src: null, stillSrc: null });
   });
 
-  it("sanatçı ve kapak yoksa hero medyası (görsel ya da WebM video) yedek olarak gösterilir", () => {
-    expect(eventHeroMedia(input({ hero: HERO }))).toEqual({
-      src: `/api/gorsel/${HERO}`,
-      stillSrc: null,
-    });
-    expect(eventHeroMedia(input({ hero: VIDEO }))).toEqual({
-      src: `/api/gorsel/${VIDEO}`,
+  it("geçersiz hero yolu görsel rotasına çevrilmez, kapağa düşülür", () => {
+    expect(eventHeroMedia(input({ hero: "../gizli.webp", cover: COVER }))).toEqual({
+      src: `/api/gorsel/${COVER}`,
       stillSrc: null,
     });
   });
 
   it("hiç görsel yoksa ikisi de boştur", () => {
     expect(eventHeroMedia(input({}))).toEqual({ src: null, stillSrc: null });
-  });
-
-  it("geçersiz yol görsel rotasına çevrilmez", () => {
-    expect(eventHeroMedia(input({ hero: "../gizli.webp", cover: COVER }))).toEqual({
-      src: `/api/gorsel/${COVER}`,
-      stillSrc: null,
-    });
   });
 });
