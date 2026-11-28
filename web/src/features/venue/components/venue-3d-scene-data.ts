@@ -48,7 +48,7 @@ export function planToSceneTables(plan: FloorPlanData, options: PlanSceneOptions
     y: t.y,
     rotation: t.rotation,
     isLoca: t.isLoca,
-    floor: 1,
+    floor: t.isLoca ? 2 : 1,
     size: null,
     shape: t.shape,
     color: options.colorByTable?.[t.id] ?? statusColor(options.statuses?.[t.id]) ?? (t.isLoca ? LOCA_COLOR : (t.color ?? DEFAULT_TABLE_COLOR)),

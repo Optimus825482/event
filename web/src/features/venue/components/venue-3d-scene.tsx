@@ -9,6 +9,17 @@ import type { DecorElement, DecorLine } from "../schemas";
 import { LOCA_COLOR } from "./editor-context";
 import { floorElevation, floorLabel, tableDims } from "./table-visual";
 import { BALLROOM, BallroomFloor, BallroomLights, CameraRig, Chairs, Chandeliers, StageBeams, type ChairInstance } from "./venue-3d-ballroom";
+import {
+  DIAMOND_LOCA_FLOOR_Y,
+  DIAMOND_PALETTE,
+  DIAMOND_PX_PER_METER,
+  DiamondHall,
+  DiamondLights,
+  DiamondLocaDividers,
+  diamondCameraPresets,
+  diamondToWorld,
+  isDiamondPlan,
+} from "./venue-3d-diamond";
 import { cameraPresets, chairPlacements, chairSize, TABLE_BODY_SCALE, tableHeight, type CameraPresetId } from "./venue-3d-layout";
 import type { SceneTable } from "./venue-3d-scene-data";
 import Venue3DLines from "./venue-3d-lines";
@@ -92,13 +103,14 @@ function Label({ text, position, size, flat = true }: { text: string; position: 
 
 type TableGeometry = { x: number; z: number; base: number; w: number; d: number; rot: number };
 
-function tableGeometry(table: SceneTable, toWorld: ToWorld): TableGeometry {
+function tableGeometry(table: SceneTable, toWorld: ToWorld, px = PX, diamond = false): TableGeometry {
   const size = effectiveTableSize({ size: table.size, capacity: table.capacity, isLoca: table.isLoca });
   const dims = tableDims(table.shape, table.isLoca, size);
   const [x, z] = toWorld(table.x, table.y);
   // Masa gövdesi plandaki alanından küçük çizilir; sandalyelerle birlikte o alana sığar, komşu masalarla iç içe girmez.
   const scale = table.isLoca ? 1 : TABLE_BODY_SCALE;
-  return { x, z, base: floorElevation(table.floor), w: (dims.width / PX) * scale, d: (dims.height / PX) * scale, rot: (-table.rotation * Math.PI) / 180 };
+  const base = diamond ? (table.isLoca ? DIAMOND_LOCA_FLOOR_Y : 0) : floorElevation(table.floor);
+  return { x, z, base, w: (dims.width / px) * scale, d: (dims.height / px) * scale, rot: (-table.rotation * Math.PI) / 180 };
 }
 
 function Rings({ table, g }: { table: SceneTable; g: TableGeometry }) {
@@ -132,21 +144,21 @@ function FloorPost({ g }: { g: TableGeometry }) {
 }
 
 /** Fildişi örtülü masa; üst tablası masanın durum/tip rengini taşır. */
-function TableMesh({ table, toWorld }: { table: SceneTable; toWorld: ToWorld }) {
-  const g = tableGeometry(table, toWorld);
+function TableMesh({ table, toWorld, px, diamond }: { table: SceneTable; toWorld: ToWorld; px: number; diamond: boolean }) {
+  const g = tableGeometry(table, toWorld, px, diamond);
   const round = table.shape === "round";
   const lift = table.outlined ? 0.08 : 0;
   const opacity = table.dimmed ? 0.3 : 1;
-  const height = tableHeight(g.w, g.d);
+  const height = diamond ? 0.65 : tableHeight(g.w, g.d);
   const rim = height * 0.11;
   const top = g.base + height + lift;
   return (
     <group>
-      <FloorPost g={g} />
+      {!diamond ? <FloorPost g={g} /> : null}
       <group position={[g.x, g.base + lift, g.z]} rotation={[0, g.rot, 0]}>
         <mesh position={[0, height / 2, 0]} castShadow>
           {round ? <cylinderGeometry args={[g.w / 2 - 0.02, g.w / 2, height, 24]} /> : <boxGeometry args={[g.w, height, g.d]} />}
-          <meshStandardMaterial color={BALLROOM.cream} roughness={0.6} metalness={0.08} transparent={table.dimmed} opacity={opacity} />
+          <meshStandardMaterial color={diamond ? DIAMOND_PALETTE.tableWhite : BALLROOM.cream} roughness={0.6} metalness={0.08} transparent={table.dimmed} opacity={opacity} />
         </mesh>
         <mesh position={[0, height + rim / 2, 0]}>
           {round ? <cylinderGeometry args={[g.w / 2, g.w / 2, rim, 24]} /> : <boxGeometry args={[g.w + 0.02, rim, g.d + 0.02]} />}
@@ -162,7 +174,34 @@ function TableMesh({ table, toWorld }: { table: SceneTable; toWorld: ToWorld }) 
         </mesh>
       </group>
       <Rings table={table} g={g} />
-      <Label text={table.label} position={[g.x, top + rim + 0.01, g.z]} size={Math.min(0.3, g.w * 0.35)} />
+      <Label text={table.label} position={[g.x, top + rim + 0.01, g.z]} size={Math.min(diamond ? 0.42 : 0.3, g.w * 0.35)} />
+    </group>
+  );
+}
+
+/** Diamond 2. kat balkon locası: satış sitesiyle birebir düz loca kutusu (bölmeler DiamondLocaDividers ile çizilir). */
+function DiamondLocaMesh({ table, toWorld }: { table: SceneTable; toWorld: ToWorld }) {
+  const g = tableGeometry(table, toWorld, DIAMOND_PX_PER_METER, true);
+  const lift = table.outlined ? 0.08 : 0;
+  const opacity = table.dimmed ? 0.3 : 1;
+  return (
+    <group>
+      <group position={[g.x, g.base + 0.08 + lift, g.z]} rotation={[0, g.rot, 0]}>
+        <mesh>
+          <boxGeometry args={[g.w, 0.16, g.d]} />
+          <meshStandardMaterial
+            color={locaColor(table)}
+            roughness={0.45}
+            metalness={0.2}
+            emissive={table.highlighted ? HIGHLIGHT_COLOR : "#000000"}
+            emissiveIntensity={table.highlighted ? 0.6 : 0}
+            transparent={table.dimmed}
+            opacity={opacity}
+          />
+        </mesh>
+      </group>
+      <Rings table={table} g={g} />
+      <Label text={table.label} position={[g.x, g.base + 0.22 + lift, g.z]} size={0.45} />
     </group>
   );
 }
@@ -235,12 +274,24 @@ function LocaMesh({ table, toWorld, stage }: { table: SceneTable; toWorld: ToWor
 }
 
 /** Masaların ve locaların çevresindeki sandalyeler (kapasite kadar; tek örneklenmiş ağ). */
-function sceneChairs(tables: readonly SceneTable[], toWorld: ToWorld, stage: StagePoint | null): ChairInstance[] {
+function sceneChairs(tables: readonly SceneTable[], toWorld: ToWorld, stage: StagePoint | null, px: number, diamond: boolean): ChairInstance[] {
   const chairs: ChairInstance[] = [];
   for (const table of tables) {
-    const g = tableGeometry(table, toWorld);
+    const g = tableGeometry(table, toWorld, px, diamond);
     if (table.isLoca) {
       const color = table.dimmed ? BALLROOM.dimmed : locaColor(table);
+      if (diamond) {
+        const count = Math.min(table.capacity, 12);
+        const perRow = Math.ceil(count / 2);
+        for (let i = 0; i < count; i++) {
+          const row = Math.floor(i / perRow);
+          const col = i % perRow;
+          const cx = g.x + (col - (perRow - 1) / 2) * 0.58;
+          const cz = g.z - 0.53 + row * 0.63;
+          chairs.push({ x: cx, y: g.base, z: cz, rotationY: 0, size: 0.31, color });
+        }
+        continue;
+      }
       const r = locaRadius(g);
       const inner = r * 0.42;
       const size = chairSize(inner * 2, inner * 2);
@@ -256,7 +307,7 @@ function sceneChairs(tables: readonly SceneTable[], toWorld: ToWorld, stage: Sta
     }
     // Sandalyeler fildişi; masanın durum/tip rengini üst tabla taşır.
     const color = table.dimmed ? BALLROOM.dimmed : BALLROOM.chair;
-    const size = chairSize(g.w, g.d);
+    const size = diamond ? 0.31 : chairSize(g.w, g.d);
     for (const c of chairPlacements(g.w, g.d, table.rotation, table.capacity)) {
       chairs.push({ x: g.x + c.x, y: g.base, z: g.z + c.z, rotationY: c.rotationY, size, color });
     }
@@ -327,7 +378,7 @@ const DECOR_STYLE: Record<Exclude<DecorElement["kind"], "label" | "area">, { col
   wall: { color: BALLROOM.wall, roughness: 0.72, metalness: 0.12, trim: false },
 };
 
-function DecorMesh({ element, toWorld }: { element: DecorElement; toWorld: ToWorld }) {
+function DecorMesh({ element, toWorld, px, diamond }: { element: DecorElement; toWorld: ToWorld; px: number; diamond: boolean }) {
   const c = decorCenter(element);
   const [x, z] = toWorld(c.x, c.y);
   const base = floorElevation(element.floor ?? 1);
@@ -335,8 +386,8 @@ function DecorMesh({ element, toWorld }: { element: DecorElement; toWorld: ToWor
     return <Label text={element.label} position={[x, base + 0.02, z]} size={0.4} />;
   }
   const height = DECOR_HEIGHT[element.kind];
-  const w = element.width / PX;
-  const d = element.height / PX;
+  const w = element.width / px;
+  const d = element.height / px;
   const style = element.kind === "area" ? null : DECOR_STYLE[element.kind];
   return (
     <group>
@@ -344,7 +395,7 @@ function DecorMesh({ element, toWorld }: { element: DecorElement; toWorld: ToWor
         <mesh position={[0, height / 2, 0]} castShadow>
           <boxGeometry args={[w, height, d]} />
           {style ? (
-            <meshStandardMaterial color={style.color} roughness={style.roughness} metalness={style.metalness} />
+            <meshStandardMaterial color={diamond && (element.kind === "stage" || element.kind === "catwalk") ? DIAMOND_PALETTE.stage : style.color} roughness={style.roughness} metalness={style.metalness} />
           ) : (
             <meshStandardMaterial color={element.color ?? "#64748b"} transparent opacity={0.5} />
           )}
@@ -352,12 +403,12 @@ function DecorMesh({ element, toWorld }: { element: DecorElement; toWorld: ToWor
         {style?.trim ? (
           <mesh position={[0, height - 0.04, 0]}>
             <boxGeometry args={[w + 0.08, 0.05, d + 0.08]} />
-            <meshStandardMaterial color={BALLROOM.gold} roughness={0.28} metalness={0.82} />
+            <meshStandardMaterial color={diamond ? DIAMOND_PALETTE.trim : BALLROOM.gold} roughness={0.28} metalness={0.82} />
           </mesh>
         ) : null}
       </group>
-      {element.kind === "stage" ? <StageBeams position={[x, z]} width={Math.max(w, d)} base={base + height} /> : null}
-      {element.kind !== "wall" && element.label ? (
+      {!diamond && element.kind === "stage" ? <StageBeams position={[x, z]} width={Math.max(w, d)} base={base + height} /> : null}
+      {!diamond && element.kind !== "wall" && element.label ? (
         <Label text={element.label} position={[x, base + height + 0.06, z]} size={Math.min(0.6, w / 8)} />
       ) : null}
     </group>
@@ -367,14 +418,18 @@ function DecorMesh({ element, toWorld }: { element: DecorElement; toWorld: ToWor
 /**
  * Yerleşimin 3B sahnesi (salt sunum): zemin, masalar, loca kabinleri, sahne/duvar/alan blokları,
  * masa/loca/sahne yazıları, kata göre yükseltilmiş masalar, vurgulu masa halkası ve PNG ekran görüntüsü.
- * Balo salonu görünümü: desenli halı, altın ayrıntılı duvarlar, örtülü masalar ve sandalyeler, loca kabinleri,
- * avizeler, sahne ışıkları ve kamera açıları. Düzenleyici ve salt okunur planlar aynı sahneyi kullanır.
+ * Diamond planında satış sitesiyle (`satis`) birebir aynı MERR Royal Diamond 3B salonu çizilir.
  */
 export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabel }: Venue3DSceneProps) {
   const capture = useRef<Capture | null>(null);
-  const w = canvas.width / PX;
-  const h = canvas.height / PX;
-  const toWorld = useCallback((x: number, y: number): [number, number] => [x / PX - w / 2, y / PX - h / 2], [w, h]);
+  const diamond = useMemo(() => isDiamondPlan(canvas, elements), [canvas, elements]);
+  const px = diamond ? DIAMOND_PX_PER_METER : PX;
+  const w = diamond ? 64 : canvas.width / PX;
+  const h = diamond ? 42 : canvas.height / PX;
+  const toWorld = useCallback<ToWorld>(
+    (x, y) => (diamond ? diamondToWorld(x, y) : [x / PX - w / 2, y / PX - h / 2]),
+    [diamond, w, h],
+  );
   const floorCounts = useMemo(() => {
     const counts = new Map<number, number>();
     for (const t of tables) counts.set(t.floor, (counts.get(t.floor) ?? 0) + 1);
@@ -382,22 +437,39 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
   }, [tables]);
 
   const presets = useMemo(() => {
+    if (diamond) return diamondCameraPresets();
     const stage = elements.find((e) => e.kind === "stage");
     const loca = tables.find((t) => t.isLoca);
-    const point = (px: number, py: number) => {
-      const [x, z] = toWorld(px, py);
+    const point = (pxVal: number, pyVal: number) => {
+      const [x, z] = toWorld(pxVal, pyVal);
       return { x, z };
     };
     const stageCenter = stage ? decorCenter(stage) : null;
     return cameraPresets(w, h, stageCenter ? point(stageCenter.x, stageCenter.y) : null, loca ? { ...point(loca.x, loca.y), y: floorElevation(loca.floor) } : null);
-  }, [elements, tables, toWorld, w, h]);
+  }, [diamond, elements, tables, toWorld, w, h]);
   const stagePoint = presets.find((p) => p.id === "stage")?.target;
   const stage = useMemo<StagePoint | null>(
     () => (stagePoint ? { x: stagePoint[0], z: stagePoint[2] } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca koordinatlar değişince
     [stagePoint?.[0], stagePoint?.[2]],
   );
-  const chairs = useMemo(() => sceneChairs(tables, toWorld, stage), [tables, toWorld, stage]);
+  const chairs = useMemo(() => sceneChairs(tables, toWorld, stage, px, diamond), [tables, toWorld, stage, px, diamond]);
+  const diamondLocas = useMemo(
+    () =>
+      diamond
+        ? tables
+            .filter((t) => t.isLoca)
+            .map((t) => {
+              const g = tableGeometry(t, toWorld, px, true);
+              return { key: t.key, x: g.x, z: g.z, width: g.w, depth: g.d, rot: g.rot };
+            })
+        : [],
+    [diamond, tables, toWorld, px],
+  );
+  const visibleLines = useMemo(
+    () => (diamond ? (lines ?? []).filter((l) => !l.id.startsWith("border-")) : (lines ?? [])),
+    [diamond, lines],
+  );
   const [view, setView] = useState<{ id: CameraPresetId; nonce: number }>({ id: "overview", nonce: 0 });
   const activePreset = presets.find((p) => p.id === view.id) ?? null;
   const overview = presets[0]?.position ?? [0, 10, 10];
@@ -412,24 +484,44 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
   };
 
   return (
-    <div className="relative h-full w-full bg-[#050609]" data-testid="venue-3d" role={ariaLabel ? "group" : undefined} aria-label={ariaLabel}>
-      <Canvas camera={{ position: overview, fov: 46 }} shadows gl={{ preserveDrawingBuffer: true, toneMappingExposure: 1.15 }}>
-        <color attach="background" args={[BALLROOM.background]} />
-        <fogExp2 attach="fog" args={[BALLROOM.background, 0.35 / Math.max(w, h, 20)]} />
-        <BallroomLights width={w} depth={h} ceiling={WALL_HEIGHT} />
-        <BallroomFloor width={w} depth={h} />
-        <Chandeliers width={w} height={WALL_HEIGHT - 0.7} />
+    <div className="relative h-full w-full bg-[#050609]" data-testid="venue-3d" data-diamond={diamond ? "true" : "false"} role={ariaLabel ? "group" : undefined} aria-label={ariaLabel}>
+      <Canvas camera={{ position: overview, fov: diamond ? 41 : 46 }} shadows={!diamond} gl={{ preserveDrawingBuffer: true, toneMappingExposure: 1.15 }}>
+        <color attach="background" args={[diamond ? DIAMOND_PALETTE.background : BALLROOM.background]} />
+        {!diamond ? <fogExp2 attach="fog" args={[BALLROOM.background, 0.35 / Math.max(w, h, 20)]} /> : null}
+        {diamond ? (
+          <>
+            <DiamondLights />
+            <DiamondHall />
+            <DiamondLocaDividers locas={diamondLocas} />
+          </>
+        ) : (
+          <>
+            <BallroomLights width={w} depth={h} ceiling={WALL_HEIGHT} />
+            <BallroomFloor width={w} depth={h} />
+            <Chandeliers width={w} height={WALL_HEIGHT - 0.7} />
+          </>
+        )}
 
         {elements.map((e) => (
-          <DecorMesh key={e.id} element={e} toWorld={toWorld} />
+          <DecorMesh key={e.id} element={e} toWorld={toWorld} px={px} diamond={diamond} />
         ))}
-        <Venue3DLines lines={lines ?? []} px={PX} toWorld={toWorld} />
-        {tables.map((t) => (t.isLoca ? <LocaMesh key={t.key} table={t} toWorld={toWorld} stage={stage} /> : <TableMesh key={t.key} table={t} toWorld={toWorld} />))}
-        <BalconyDecks tables={tables} toWorld={toWorld} />
+        <Venue3DLines lines={visibleLines} px={px} toWorld={toWorld} />
+        {tables.map((t) =>
+          t.isLoca ? (
+            diamond ? (
+              <DiamondLocaMesh key={t.key} table={t} toWorld={toWorld} />
+            ) : (
+              <LocaMesh key={t.key} table={t} toWorld={toWorld} stage={stage} />
+            )
+          ) : (
+            <TableMesh key={t.key} table={t} toWorld={toWorld} px={px} diamond={diamond} />
+          ),
+        )}
+        {!diamond ? <BalconyDecks tables={tables} toWorld={toWorld} /> : null}
         <Chairs chairs={chairs} />
-        <Venue3DWalls canvasWidth={canvas.width} canvasHeight={canvas.height} />
+        {!diamond ? <Venue3DWalls canvasWidth={canvas.width} canvasHeight={canvas.height} /> : null}
         <CaptureBridge captureRef={capture} />
-        <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.04} />
+        <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.04} minDistance={3} maxDistance={diamond ? 135 : undefined} />
         <CameraRig preset={activePreset} nonce={view.nonce} />
       </Canvas>
 

@@ -5,20 +5,28 @@
  *
  *   npx tsx --env-file=.env.local scripts/seed-merit-ballroom.ts
  */
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { venueTemplates } from "@/db/schema";
-import { MERIT_BALLROOM_DESCRIPTION, MERIT_BALLROOM_NAME, meritBallroomLayout } from "@/features/venue/presets/merit-ballroom";
+import {
+  MERIT_BALLROOM_DESCRIPTION,
+  MERIT_BALLROOM_LEGACY_NAME,
+  MERIT_BALLROOM_NAME,
+  meritBallroomLayout,
+} from "@/features/venue/presets/merit-ballroom";
 
 const DESCRIPTION = MERIT_BALLROOM_DESCRIPTION;
 
 async function main(): Promise<void> {
   const layoutData = meritBallroomLayout();
-  const [existing] = await db.select({ id: venueTemplates.id }).from(venueTemplates).where(eq(venueTemplates.name, MERIT_BALLROOM_NAME));
+  const [existing] = await db
+    .select({ id: venueTemplates.id })
+    .from(venueTemplates)
+    .where(inArray(venueTemplates.name, [MERIT_BALLROOM_NAME, MERIT_BALLROOM_LEGACY_NAME]));
   if (existing) {
     await db
       .update(venueTemplates)
-      .set({ layoutData, description: DESCRIPTION, isPublic: true, updatedAt: new Date() })
+      .set({ name: MERIT_BALLROOM_NAME, layoutData, description: DESCRIPTION, isPublic: true, updatedAt: new Date() })
       .where(eq(venueTemplates.id, existing.id));
     console.log(`Şablon güncellendi: ${MERIT_BALLROOM_NAME} (${existing.id})`);
     return;

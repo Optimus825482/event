@@ -169,6 +169,13 @@
       "when": 1795774470681,
       "tag": "0023_satis_sitesi",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795900000000,
+      "tag": "0024_sync_diamond_ballroom_template",
+      "breakpoints": true
     }
   ]
 }
