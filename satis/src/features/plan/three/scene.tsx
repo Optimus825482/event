@@ -15,7 +15,6 @@ import {
   orbitMove,
   type OrbitMove,
   overviewPose,
-  seatPose,
   stagePose,
   topPose,
 } from "./camera";
@@ -23,12 +22,13 @@ import { SeatLabels, TableLabels } from "./labels";
 import { SceneLines } from "./lines";
 import { type Vec3 } from "./metric";
 import { BALLROOM } from "./palette";
-import { chairHit, type SceneData, type SceneDecor, type SceneTable } from "./scene-data";
+import { chairHit, tableViewPose, type SceneData, type SceneDecor, type SceneTable } from "./scene-data";
 import { StageScreen } from "./screen";
+import { DiamondHall } from "./diamond-hall";
 import { SceneWalls } from "./walls";
 import { wallVisibility } from "./walls-geometry";
 
-export type SeatView = { tableId: string; nonce: number };
+export type SeatView = { tableId: string; nonce: number; seatNo?: number };
 /** Kamera düğmeleri (tuvalin dışında, `Plan3D` içinde) bu komutu üretir; nonce değişince uygulanır. */
 export type CameraCommand = { type: "overview" | "stage" | "loca" | "top" | OrbitMove; nonce: number };
 export type HoverInfo = { table: SceneTable; x: number; y: number };
@@ -55,6 +55,16 @@ type OrbitHandle = {
   target: { set(x: number, y: number, z: number): void; x: number; y: number; z: number };
   update(): void;
 };
+
+function StillCamera({ pose }: { pose: CameraPose }) {
+  const { camera, invalidate } = useThree();
+  useLayoutEffect(() => {
+    camera.position.set(...pose.position);
+    camera.lookAt(...pose.target);
+    invalidate();
+  }, [camera, pose, invalidate]);
+  return null;
+}
 
 function ContextLossGuard({ onLost }: { onLost?: () => void }) {
   const dom = useThree((s) => s.gl.domElement);
@@ -107,13 +117,13 @@ function DecorMesh({ element }: { element: SceneDecor }) {
           />
         </mesh>
         {isStage ? (
-          <mesh position={[0, h / 2 - 0.022, 0]}>
-            <boxGeometry args={[width + 0.08, 0.045, depth + 0.08]} />
+          <mesh position={[0, h / 2 + 0.04, 0]}>
+            <boxGeometry args={[width + 0.03, 0.045, depth + 0.03]} />
             <meshStandardMaterial color={BALLROOM.trim} roughness={0.28} metalness={0.82} />
           </mesh>
         ) : null}
         {isStage ? (
-          <mesh position={[0, h / 2 + 0.02, 0]}>
+          <mesh position={[0, h / 2 + 0.07, 0]}>
             <boxGeometry args={[Math.max(0.1, width - 0.13), 0.05, Math.max(0.1, depth - 0.13)]} />
             <meshStandardMaterial color={BALLROOM.stage} roughness={0.72} metalness={0.08} />
           </mesh>
@@ -207,7 +217,7 @@ function InstancedTables({
     <group>
       {roundTables.length > 0 ? (
         <instancedMesh ref={roundRef} frustumCulled={false} key={`r-${roundTables.length}`} args={[undefined, undefined, roundTables.length]} {...handle(roundTables)}>
-          <cylinderGeometry args={[0.5, 0.45, 1, 24]} />
+          <cylinderGeometry args={[0.5, 0.45, 1, 28]} />
           <meshStandardMaterial attach="material-0" color={BALLROOM.tableWhite} roughness={0.81} />
           <meshBasicMaterial attach="material-1" toneMapped={false} />
           <meshStandardMaterial attach="material-2" color={BALLROOM.tableWhite} roughness={0.81} />
@@ -316,8 +326,8 @@ function CameraController({
     prevSeatNonceRef.current = seatView.nonce;
     const t = scene.tables.find((x) => x.key === seatView.tableId);
     if (!t) return;
-    startFlight(seatPose({ x: t.x, z: t.z }, t.floorY, scene.stage), `seat:${t.key}`);
-  }, [seatView, scene.tables, scene.stage, startFlight]);
+    startFlight(tableViewPose(scene, t, seatView.seatNo), `seat:${t.key}`);
+  }, [seatView, scene, startFlight]);
 
   // Kamera düğmeleri
   const prevCmdRef = useRef<number>(0);
@@ -478,24 +488,34 @@ export default function Scene3D({
           camera={{ position: initialPose.position, fov: initialPose.fov }}
           gl={{ antialias: true, powerPreference: "low-power", toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.15 }}
           style={{ touchAction: "pan-y" }}
-          onCreated={({ camera }) => {
-            if (stillView) camera.lookAt(...stillView.pose.target);
+          onCreated={({ camera, size }) => {
+            if (!stillView) {
+              const pose = overviewPose(scene.room, size.width / size.height < 1.15);
+              camera.position.set(...pose.position);
+              camera.lookAt(...pose.target);
+              setCamPos(pose.position);
+            }
             onReady?.();
             onCameraChange?.("overview");
           }}
         >
+          {stillView && <StillCamera pose={stillView.pose} />}
           <ContextLossGuard onLost={onContextLost} />
           <color attach="background" args={[BALLROOM.background]} />
           <BallroomLights />
-          <BallroomFloor width={scene.room.width} depth={scene.room.depth} />
-          <Chandeliers width={scene.room.width} depth={scene.room.depth} visible={roofVisible} />
-          {scene.decor.map((e) => (
-            <DecorMesh key={e.id} element={e} />
-          ))}
-          <StageRig stage={scene.stage} />
-          <StageScreen stage={scene.stage} room={scene.room} artworkUrl={artworkUrl} title={title} wallVis={wallVis} />
-          <LocaArchitecture tables={scene.tables} roomWidth={scene.room.width} />
-          <SceneLines lines={scene.lines} />
+          {scene.diamond ? (
+            <DiamondHall title={title} artworkUrl={artworkUrl} pov={pov} />
+          ) : (
+            <>
+              <BallroomFloor width={scene.room.width} depth={scene.room.depth} />
+              <Chandeliers width={scene.room.width} depth={scene.room.depth} visible={roofVisible} />
+              <StageRig stage={scene.stage} />
+              <StageScreen stage={scene.stage} room={scene.room} artworkUrl={artworkUrl} title={title} wallVis={wallVis} />
+            </>
+          )}
+          {scene.decor.map(e => <DecorMesh key={e.id} element={e} />)}
+          <LocaArchitecture tables={scene.tables} roomWidth={scene.room.width} dividersOnly={scene.diamond} />
+          <SceneLines lines={scene.diamond ? scene.lines.filter(line => !line.id.startsWith("border-")) : scene.lines} />
           <InstancedTables tables={scene.tables} onTable={onTable} onHoverTable={onHoverTable} />
           <Chairs
             chairs={scene.chairs}
@@ -505,15 +525,15 @@ export default function Scene3D({
               document.body.style.cursor = "";
             }}
           />
-          {!stillView && <TableLabels tables={scene.tables} />}
+          {!stillView && <TableLabels tables={scene.tables} numbered={scene.diamond} />}
           <SeatLabels chairs={activeChairs} visible={nearActive} />
-          <SceneWalls
+          {!scene.diamond && <SceneWalls
             canvasWidth={canvas.width}
             canvasHeight={canvas.height}
             room={scene.room}
             cameraPosition={camPos}
             pov={pov}
-          />
+          />}
           {!stillView && (
             <>
               <OrbitControls

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPlanModel } from "@/features/plan/model";
-import { buildScene, chairHit, LOCA_FLOOR_Y } from "@/features/plan/three/scene-data";
+import { buildScene, chairHit, LOCA_FLOOR_Y, tableViewPose } from "@/features/plan/three/scene-data";
 import type { EventDetail } from "@/lib/core/contract";
 
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -93,6 +93,30 @@ const model = buildPlanModel(
 );
 
 describe("scene-data", () => {
+  it("Diamond sahnesinde balkon tuvali zemini büyütmez ve seçilen sandalye kameranın göz konumudur", () => {
+    const scene = buildScene({
+      model: {
+        ...model, canvas: { width: 960, height: 710 },
+        decor: [{ id: "stage", kind: "stage", x: 349.5, y: 27.75, width: 261, height: 128, rotation: 0, label: "" }],
+      },
+      picks: [], activeTableId: null,
+    });
+    expect(scene.diamond).toBe(true);
+    expect(scene.room).toEqual({ width: 64, depth: 42 });
+    const table = scene.tables.find(t => t.key === "a1")!;
+    expect(table.z).toBe((150 - 330) / 15);
+    const chair = scene.chairs.find(c => c.tableId === table.key && c.seatNo === 3)!;
+    const pose = tableViewPose(scene, table, 3);
+    expect(pose.position).toEqual([chair.x, 1.22, chair.z]);
+    expect(pose.target).toEqual([0, 2.12, -17.65]);
+    expect(pose).not.toEqual(tableViewPose(scene, table, 1));
+    // Loca görüşünde balkonun 4,35 m yüksekliği + 1,22 m göz yüksekliği kullanılır.
+    const loca = scene.tables.find((t) => t.key === "l1")!;
+    const locaView = tableViewPose(scene, loca);
+    expect(locaView.position[1]).toBeCloseTo(LOCA_FLOOR_Y + 1.22, 4);
+    expect(locaView.target).toEqual([0, 2.12, -17.65]);
+  });
+
   it("masa konumu metreye çevrilir ve gövdesi plandaki alandan küçüktür", () => {
     const scene = buildScene({ model, picks: [], activeTableId: null });
     const a1 = scene.tables.find((t) => t.key === "a1")!;

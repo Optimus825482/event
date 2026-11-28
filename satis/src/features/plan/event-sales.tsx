@@ -149,9 +149,9 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   const readyInfo = readiness(state, model, rules);
   const selectedCount = pickedCount(state, model);
 
-  const lookFromTable = (tableId: string) => {
+  const lookFromTable = (tableId: string, seatNo?: number) => {
     view.setMode("3d");
-    setSeatView((sv) => ({ tableId, nonce: (sv?.nonce ?? 0) + 1 }));
+    setSeatView((sv) => ({ tableId, seatNo, nonce: (sv?.nonce ?? 0) + 1 }));
   };
 
   const dialogTable = dialogTableId ? (model.tables.find((t) => t.id === dialogTableId) ?? null) : null;
@@ -368,7 +368,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
         onLookIn3d={() => {
           if (!dialogTable) return;
           closeDialog(false);
-          lookFromTable(dialogTable.id);
+          lookFromTable(dialogTable.id, dialogPick && !dialogPick.whole ? dialogPick.seatNos[0] : undefined);
         }}
         onClose={() => closeDialog(true)}
         sale={{

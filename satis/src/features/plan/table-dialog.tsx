@@ -108,6 +108,7 @@ function TableDialogBody({
   closedLabel,
   children,
 }: BodyProps) {
+  const seatNo = sale?.pick && !sale.pick.whole ? sale.pick.seatNos[0] : undefined;
   const [previewFailed, setPreviewFailed] = useState(false);
   const name = kindName(table);
   const sightlineImgSrc = resolveTableSightlineSrc(sightlineSet, { label: table.label, isLoca: table.isLoca });
@@ -121,7 +122,7 @@ function TableDialogBody({
           {canLookIn3d && !previewFailed ? (
             <div className="pointer-events-none absolute inset-0">
               <SceneBoundary onFail={() => setPreviewFailed(true)}>
-                <TablePerspective model={model} tableId={table.id} title={eventName} artworkUrl={artworkUrl}
+                <TablePerspective model={model} tableId={table.id} seatNo={seatNo} title={eventName} artworkUrl={artworkUrl}
                   label={`${name} konumundan sahneye bakış`} onFail={() => setPreviewFailed(true)} />
               </SceneBoundary>
             </div>
@@ -131,6 +132,7 @@ function TableDialogBody({
           )}
           <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-bg to-transparent px-5 pt-8 pb-2 text-sm font-semibold text-ivory">
             {`${name} — Sahne Görünümü`}
+            {seatNo !== undefined && canLookIn3d && !previewFailed && <span> · Sandalye {seatNo}</span>}
           </figcaption>
         </div>
       </figure>

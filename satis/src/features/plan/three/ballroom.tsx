@@ -19,7 +19,7 @@ import type { SceneChair, SceneTable } from "./scene-data";
 import type { StageInfo } from "./stage";
 
 /** Altın/antrasit geometrik desenli halı (yerelde üretilir; dış kaynak indirilmez). */
-function useCarpetTexture(width: number, depth: number): CanvasTexture | null {
+export function useCarpetTexture(repeatX: number, repeatZ: number): CanvasTexture | null {
   const invalidate = useThree((s) => s.invalidate);
   const gl = useThree((s) => s.gl);
   const texture = useMemo(() => {
@@ -56,9 +56,9 @@ function useCarpetTexture(width: number, depth: number): CanvasTexture | null {
 
   useEffect(() => {
     if (!texture) return;
-    texture.repeat.set(Math.max(1, width / 4.6), Math.max(1, depth / 4.6));
+    texture.repeat.set(repeatX, repeatZ);
     invalidate();
-  }, [texture, width, depth, invalidate]);
+  }, [texture, repeatX, repeatZ, invalidate]);
 
   useEffect(() => () => texture?.dispose(), [texture]);
   return texture;
@@ -67,7 +67,7 @@ function useCarpetTexture(width: number, depth: number): CanvasTexture | null {
 export function BallroomFloor({ width, depth }: { width: number; depth: number }) {
   const carpetW = Math.max(2, width - 2.2);
   const carpetD = Math.max(2, depth - 2.2);
-  const carpet = useCarpetTexture(carpetW, carpetD);
+  const carpet = useCarpetTexture(Math.max(1, carpetW / 4.6), Math.max(1, carpetD / 4.6));
 
   return (
     <group>
@@ -237,7 +237,7 @@ export function StageRig({ stage }: { stage: StageInfo }) {
 }
 
 /** 2. kat loca balkonu döşemesi, ön korkuluk, pirinç küpeşte, yan bölme ve arka sehpa (MERR referansına göre). */
-export function LocaArchitecture({ tables, roomWidth }: { tables: readonly SceneTable[]; roomWidth?: number }) {
+export function LocaArchitecture({ tables, roomWidth, dividersOnly }: { tables: readonly SceneTable[]; roomWidth?: number; dividersOnly?: boolean }) {
   const locas = useMemo(() => tables.filter((t) => t.isLoca), [tables]);
   const balconyBounds = useMemo(() => {
     if (locas.length === 0) return null;
@@ -283,6 +283,7 @@ export function LocaArchitecture({ tables, roomWidth }: { tables: readonly Scene
   return (
     <group>
       {/* 2. kat balkon ana kiriş, pirinç ön şerit ve döşeme paneli (MERR hall.js: 3.94 / 4.19 / 4.34) */}
+      {!dividersOnly && <>
       <mesh
         position={[balconyBounds.centerX, balconyBounds.floorY - 0.41, balconyBounds.centerZ]}
         material={materials.creamMat}
@@ -302,6 +303,7 @@ export function LocaArchitecture({ tables, roomWidth }: { tables: readonly Scene
         <boxGeometry args={[balconyBounds.width, 0.09, balconyBounds.depth]} />
       </mesh>
 
+      </>}
       {/* Her loca için ön korkuluk, pirinç küpeşte, yan bölme ve arka sehpa */}
       {locas.map((t) => {
         const w = Math.max(2.4, t.width);

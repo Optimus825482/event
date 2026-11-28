@@ -99,7 +99,8 @@ test("satış kapalıyken 2B planda da masaya dokununca sahne görüşü değiş
   await expectTablePerspective(page, "M-90");
 });
 
-test("açık satışta salon kişi sayısı seçilmeden açılmaz: pencereye döner, seçilen sayıyla 3B salon açılır", async ({ page }) => {
+test("açık satışta salon kişi sayısı seçilmeden açılmaz: pencereye döner, seçilen sayıyla 3B salon açılır", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   test.setTimeout(180_000);
   await gotoListedEvent(page, `/etkinlik/${open.id}/salon`);
   await expect(page).toHaveURL(`/etkinlik/${open.id}#bilet-al`);
@@ -108,7 +109,8 @@ test("açık satışta salon kişi sayısı seçilmeden açılmaz: pencereye dö
   await dialog.getByRole("combobox", { name: "Kişi sayısı" }).selectOption("3");
   await dialog.getByRole("button", { name: "Masa seçimine geç →" }).click();
   await expect(page).toHaveURL(`/etkinlik/${open.id}/salon?kisi=3`);
-  await sceneReady(page);
+  const scene = await sceneReady(page);
+  await testInfo.attach("Mobil Diamond salon", { body: await scene.locator("canvas").screenshot(), contentType: "image/png" });
   await expect(page.getByRole("status").getByText("3 Kişi", { exact: true })).toBeVisible();
   await expect(page.getByRole("status").getByText("0/3 kişi seçildi")).toBeVisible();
 });
@@ -117,6 +119,7 @@ test("açık satışta masa seçilince mobil ve masaüstünde gerçek kamera aç
   test.setTimeout(180_000);
   await gotoListedEvent(page, `/etkinlik/${open.id}/salon?kisi=2`);
   const scene = await sceneReady(page);
+  await testInfo.attach("Diamond salon", { body: await scene.locator("canvas").screenshot(), contentType: "image/png" });
   await page.getByLabel("Masa numarası ara").fill("M-40");
   await page.getByRole("region", { name: "Masa arama sonuçları" }).getByRole("button", { name: /^Masa M-40/ }).click();
   await expectTablePerspective(page, "M-40");
@@ -136,6 +139,14 @@ test("açık satışta masa seçilince mobil ve masaüstünde gerçek kamera aç
   await expect(dialog.getByText("Masa M-40 · 2 Kişi · Sandalye 1, 2")).toBeVisible();
   await expect(dialog.getByRole("button", { name: PROCEED_LABEL })).toBeEnabled();
   await expect(dialog.getByText(/KDV/)).toHaveCount(0);
+  await expect(dialog.locator("figcaption")).toContainText("Sandalye 1");
+
+  // Adım 3: Sandalyeleri değiştir bölümünde ilk seçili sandalyeyi değiştir → önizleme yeni seçimi izler.
+  await dialog.getByText("Sandalyeleri değiştir").click();
+  await dialog.getByRole("button", { name: /^Sandalye 1\b/ }).click();
+  await dialog.getByRole("button", { name: /^Sandalye 3\b/ }).click();
+  await expect(dialog.getByText("Masa M-40 · 2 Kişi · Sandalye 2, 3")).toBeVisible();
+  await expect(dialog.locator("figcaption")).toContainText("Sandalye 2");
 
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 900 });
@@ -152,12 +163,35 @@ test("açık satışta masa seçilince mobil ve masaüstünde gerçek kamera aç
     expect(boxes[3]!.y).toBe(boxes[4]!.y);
     await testInfo.attach(`M-40-${width}`, { body: await dialog.screenshot(), contentType: "image/png" });
   }
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   await dialog.getByRole("button", { name: "Masadan Sahneye Bak" }).click();
   await expect(dialog).toBeHidden();
   await expect(scene).toHaveAttribute("data-camera", `seat:${tableId(open, "M-40")}`, { timeout: 10_000 });
   // Sahneye bakmak seçimi bırakmaz.
   await expect(page.getByRole("status").getByText("2/2 kişi seçildi")).toBeVisible();
+
+  // Adım 4: Karşı taraftan bir masa (M-35) ve balkondan bir loca (L-5) sahne görünümü açılır.
+  await page.getByLabel("Masa numarası ara").fill("M-35");
+  await page.getByRole("region", { name: "Masa arama sonuçları" }).getByRole("button", { name: /^Masa M-35/ }).click();
+  await expectTablePerspective(page, "M-35");
+  await page.getByRole("dialog", { name: "Masa M-35" }).getByRole("button", { name: "Kapat", exact: true }).click();
+
+  await page.getByLabel("Masa numarası ara").fill("L-5");
+  await page.getByRole("region", { name: "Masa arama sonuçları" }).getByRole("button", { name: /^Loca L-5/ }).click();
+  const locaDialog = page.getByRole("dialog", { name: "Loca L-5" });
+  await expect(locaDialog.getByRole("img", { name: "Loca L-5 konumundan sahneye bakış" }).locator("canvas")).toBeVisible();
+  await expect(locaDialog.getByText("Loca L-5 — Sahne Görünümü")).toBeVisible();
+  await locaDialog.getByRole("button", { name: "Kapat", exact: true }).click();
+
+  // Adım 5: M-40 ile Ödeme Yap → sipariş penceresi ayrılan yerleri gösterir.
+  await page.getByLabel("Masa numarası ara").fill("M-40");
+  await page.getByRole("region", { name: "Masa arama sonuçları" }).getByRole("button", { name: /^Masa M-40/ }).click();
+  await expect(dialog.locator("figcaption")).toContainText("Sandalye 2");
+  await dialog.getByRole("button", { name: PROCEED_LABEL }).click();
+  const checkoutDialog = page.getByRole("dialog", { name: "Ödeme" });
+  await expect(checkoutDialog).toBeVisible();
+  await expect(checkoutDialog).toContainText("M-40");
 });
 
 test("kamera düğmeleri tuvalin dışındadır ve genel görünüme döndürür", async ({ page }) => {

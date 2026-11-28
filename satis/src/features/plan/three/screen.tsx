@@ -83,7 +83,7 @@ function drawScreen(
   ctx.fillRect(64, 323, 156, 3);
 }
 
-function useScreenTexture(title: string, artworkUrl: string | null | undefined): CanvasTexture | null {
+export function useScreenTexture(title: string, artworkUrl: string | null | undefined): CanvasTexture | null {
   const invalidate = useThree((s) => s.invalidate);
   const texture = useMemo(() => {
     if (typeof document === "undefined") return null;

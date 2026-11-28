@@ -97,14 +97,14 @@ function buildQuads(
   return geo;
 }
 
-export function TableLabels({ tables }: { tables: readonly SceneTable[] }) {
+export function TableLabels({ tables, numbered }: { tables: readonly SceneTable[]; numbered?: boolean }) {
   const invalidate = useThree((s) => s.invalidate);
   const gl = useThree((s) => s.gl);
   const maxAniso = Math.min(4, gl?.capabilities?.getMaxAnisotropy?.() ?? 1);
   const layoutKey = tables.map((t) => `${t.key}:${t.label}:${t.x}:${t.floorY}:${t.z}`).join("|");
 
   const { texture, geometry } = useMemo(() => {
-    const labels = tables.map((t) => t.label);
+    const labels = tables.map((t) => numbered ? t.label.replace(/^[ML]-(?=\d)/, "") : t.label);
     const rows = Math.max(1, Math.ceil(labels.length / COLS));
     return {
       texture: buildAtlas(labels, BALLROOM.labelText, maxAniso, BALLROOM.labelOutline),
@@ -116,7 +116,7 @@ export function TableLabels({ tables }: { tables: readonly SceneTable[] }) {
     };
     // layoutKey seçili/hover masa değişimlerinde atlasın gereksiz yere yeniden çizilmesini önler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layoutKey, maxAniso]);
+  }, [layoutKey, maxAniso, numbered]);
 
   useEffect(() => {
     invalidate();

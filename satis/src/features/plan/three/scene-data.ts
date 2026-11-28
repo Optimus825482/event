@@ -1,3 +1,4 @@
+import { seatPose, SEAT_OFFSET } from "./camera";
 import { BALLROOM } from "./palette";
 import { decorCenter, type PlanDecor } from "../decor";
 import type { PlanModel, PlanTableModel } from "../model";
@@ -71,6 +72,7 @@ export type SceneInput = {
 };
 
 export type SceneData = {
+  diamond: boolean;
   room: { width: number; depth: number };
   stage: StageInfo;
   tables: SceneTable[];
@@ -98,15 +100,21 @@ function chairColor(state: ChairState, isActiveTable: boolean): string {
 }
 
 export function buildScene({ model, picks, activeTableId, dimmedIds }: SceneInput): SceneData {
-  const room = roomSize(model.canvas);
-  const stage = stageInfo(model);
+  // Diamond'ın 960×710 çiziminde balkon da yer alır. Salonun sıfır noktası (480,330).
+  const diamond = model.canvas.width === 960 && model.canvas.height === 710 &&
+    model.decor.some(d => d.kind === "stage" && Math.abs(d.width - 261) < 1 &&
+      Math.abs(d.x - 349.5) < 1 && Math.abs(d.y - 27.75) < 1 && d.rotation === 0);
+  const canvas = diamond ? { width: 960, height: 660 } : model.canvas;
+  const room = diamond ? { width: 64, depth: 42 } : roomSize(canvas);
+  const stage = stageInfo({ ...model, canvas });
+  if (diamond) stage.target = [0, 2.12, -17.65];
   const pickByTable = new Map(picks.map((p) => [p.tableId, p]));
 
   const tables: SceneTable[] = [];
   const chairs: SceneChair[] = [];
 
   for (const table of model.tables) {
-    const pos = toMeters(model.canvas, table.x, table.y);
+    const pos = toMeters(canvas, table.x, table.y);
     // Loca kutusu prototipte tam boyut çizilir (boxMesh, hall.js:278); BODY_RATIO yalnız yuvarlak masa gövdesini küçültür.
     const body = table.isLoca
       ? { width: table.width / PX_PER_METER, depth: table.height / PX_PER_METER }
@@ -135,14 +143,15 @@ export function buildScene({ model, picks, activeTableId, dimmedIds }: SceneInpu
       active,
       dimmed,
       selectable,
-      color: tableColor(table, state, picked, active),
+      color: diamond && !active && !picked && selectable && (table.category !== "vip" || table.isLoca)
+        ? BALLROOM.tableOpen : tableColor(table, state, picked, active),
       categoryLabel: table.categoryLabel,
       free: table.free,
       seats: table.seats,
     });
 
     const selectedSeats = pick && !pick.whole ? pick.seatNos : [];
-    const toStage = towardStage(stage, pos);
+    const toStage = diamond ? { x: 0, z: -1 } : towardStage(stage, pos);
     const spots = chairSpots(
       {
         center: pos,
@@ -182,7 +191,7 @@ export function buildScene({ model, picks, activeTableId, dimmedIds }: SceneInpu
 
   const decor: SceneDecor[] = model.decor.map((d) => {
     const c = decorCenter(d);
-    const m = toMeters(model.canvas, c.x, c.y);
+    const m = toMeters(canvas, c.x, c.y);
     return {
       id: d.id,
       kind: d.kind,
@@ -195,7 +204,7 @@ export function buildScene({ model, picks, activeTableId, dimmedIds }: SceneInpu
   });
 
   const lines: SceneLine[] = model.lines.map((l) => {
-    const m = toMeters(model.canvas, (l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2);
+    const m = toMeters(canvas, (l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2);
     return {
       id: l.id,
       cx: m.x,
@@ -206,7 +215,14 @@ export function buildScene({ model, picks, activeTableId, dimmedIds }: SceneInpu
     };
   });
 
-  return { room, stage, tables, chairs, decor, lines };
+  return { diamond, room, stage, tables, chairs, decor, lines };
+}
+
+export function tableViewPose(scene: SceneData, table: SceneTable, seatNo?: number) {
+  const chair = seatNo === undefined ? undefined :
+    scene.chairs.find(c => c.tableId === table.key && c.seatNo === seatNo);
+  const position = chair ?? (scene.diamond ? { x: table.x, z: table.z + SEAT_OFFSET } : undefined);
+  return seatPose(table, table.floorY, scene.stage, position);
 }
 
 export function chairHit(scene: SceneData, instanceId: number): { tableId: string; seatNo: number | null } | null {

@@ -72,7 +72,7 @@ export function PlanViewer({
       {view.detecting ? (
         <div
           role="status"
-          className="flex h-[calc(100dvh-13rem)] min-h-[min(420px,100dvh)] w-full items-center justify-center rounded-[16px] border border-line-gold bg-bg text-sm text-muted sm:h-[calc(100dvh-10.5rem)] sm:min-h-[min(540px,100dvh)]"
+          className="flex h-[clamp(340px,64vw,560px)] w-full items-center justify-center rounded-[16px] border border-line-gold bg-bg text-sm text-muted min-[791px]:h-[calc(100dvh-10.5rem)] min-[791px]:min-h-[min(540px,100dvh)]"
         >
           3B salon yükleniyor…
         </div>

@@ -2,13 +2,13 @@
 
 import { useMemo } from "react";
 import type { PlanModel } from "./model";
-import { seatPose } from "./three/camera";
 import Scene3D from "./three/scene";
-import { buildScene } from "./three/scene-data";
+import { buildScene, tableViewPose } from "./three/scene-data";
 
-export default function TablePerspective({ model, tableId, label, artworkUrl, title, onFail }: {
+export default function TablePerspective({ model, tableId, seatNo, label, artworkUrl, title, onFail }: {
   model: PlanModel;
   tableId: string;
+  seatNo?: number;
   label: string;
   artworkUrl: string | null;
   title: string;
@@ -17,7 +17,7 @@ export default function TablePerspective({ model, tableId, label, artworkUrl, ti
   const scene = useMemo(() => buildScene({ model, activeTableId: null, picks: [] }), [model]);
   const table = scene.tables.find((item) => item.key === tableId);
   if (!table) return null;
-  const pose = seatPose(table, table.floorY, scene.stage);
+  const pose = tableViewPose(scene, table, seatNo);
   return (
     <Scene3D scene={scene} canvas={model.canvas} activeTableId={null} title={title}
       artworkUrl={artworkUrl} stillView={{ pose, label }} onContextLost={onFail} />

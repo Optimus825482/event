@@ -127,7 +127,7 @@ export function Plan3D({
         data-testid="plan-3d-scene"
         data-ready={ready ? "true" : "false"}
         data-camera={cameraTag}
-        className="relative h-[calc(100dvh-13rem)] min-h-[min(420px,100dvh)] w-full overflow-hidden rounded-[16px] border border-line-gold bg-bg sm:h-[calc(100dvh-10.5rem)] sm:min-h-[min(540px,100dvh)]"
+        className="relative h-[clamp(340px,64vw,560px)] w-full overflow-hidden rounded-[16px] border border-line-gold bg-bg min-[791px]:h-[calc(100dvh-10.5rem)] min-[791px]:min-h-[min(540px,100dvh)]"
       >
         {hovered ? (
           <div
@@ -184,7 +184,7 @@ export function Plan3D({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <i aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: BALLROOM.tableStage }} />
-              VIP / Premium
+              {scene.diamond ? "Sahne çevresi" : "VIP / Premium"}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <i aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: BALLROOM.tableFull }} />
