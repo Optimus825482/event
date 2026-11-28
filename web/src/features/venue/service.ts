@@ -124,7 +124,7 @@ export async function applyVenueTemplate(db: Db, actor: Actor, input: ApplyTempl
   try {
     return await db.transaction(async (tx) => {
       const event = await lockEditableEvent(tx, actor, input.eventId);
-      assertTemplateApplyAllowed(event);
+      await assertTemplateApplyAllowed(tx, event);
       const template = await getTemplateOrThrow(tx, input.templateId);
       assertTemplateVisible(actor, template);
       const layout = parseTemplateLayout(template.layoutData);

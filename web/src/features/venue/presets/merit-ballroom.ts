@@ -12,12 +12,12 @@ export const MERIT_BALLROOM_LEGACY_NAME = "Merit Royal Diamond Ballroom (2004 Pa
 export const MERIT_BALLROOM_DESCRIPTION =
   "Merit Royal Diamond salonu (960×710): 161 masa × 12, 12 loca × 12 (2. kat balkon), T catwalk'lı sahne. Satış sitesi 3B salonu ile birebir uyumludur.";
 
-/** Salon sınırı, tuval pikseli (diamond-plan.ts ile aynı). */
+/** Salon sınırı, tuval pikseli (diamond-plan.ts ile aynı; 3B duvar ve balkon önü). */
 export const MERIT_BALLROOM_HALL = {
-  left: 30,
-  top: 20,
-  right: DIAMOND_CANVAS.width - 30,
-  bottom: DIAMOND_CANVAS.height - 30,
+  left: 6,
+  top: 6,
+  right: DIAMOND_CANVAS.width - 6,
+  bottom: 614,
 } as const;
 
 export function meritBallroomLayout(): TemplateLayout {

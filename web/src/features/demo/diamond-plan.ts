@@ -224,7 +224,7 @@ export function diamondUnits(): DiamondUnit[] {
       isLoca: true,
       category: "vip",
       sortNumber: 1000 + index,
-      size: 60,
+      size: 56,
       floor: 2,
     };
   });
@@ -248,7 +248,8 @@ export function diamondLayout(): { tables: TableInput[]; decor: DecorInput } {
   }));
 
   const border = { color: "#e2e8f0", width: 4 } as const;
-  const bounds = { left: 30, top: 20, right: 930, bottom: 680 };
+  // 3B duvar sınırları (x = ±32m → 0/960 px, z = -22m → 0 px, balkon önü z = +18.9m → 614 px).
+  const bounds = { left: 6, top: 6, right: 954, bottom: 614 };
 
   const decor: DecorInput = {
     width: DIAMOND_CANVAS.width,
@@ -283,6 +284,16 @@ export function diamondLayout(): { tables: TableInput[]; decor: DecorInput } {
         height: 2.7 * PX_PER_METER,
         label: "",
         color: "#65a30d",
+      },
+      {
+        id: "foh",
+        kind: "area",
+        x: Math.round(toCanvasX(1.4 - 10 / 2)),
+        y: Math.round(toCanvasY(15.85 - 4.65 / 2)),
+        width: Math.round(10 * PX_PER_METER),
+        height: Math.round(4.65 * PX_PER_METER),
+        label: "SYSTEM KONTROL",
+        color: "#475569",
       },
     ],
     lines: [

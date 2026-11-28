@@ -242,8 +242,14 @@ function EditorShell({
         onOpenChange={setTemplatesOpen}
         eventId={eventId}
         templates={templates}
-        canApply={canEdit && !saleReadOnly}
-        layoutLocked={lock.locked}
+        canApply={canEdit}
+        blockedReason={
+          saleReadOnly
+            ? "Satışa açık etkinlikte şablon uygulanamaz. Önce satışı kapatın."
+            : lock.locked && lock.frozen.size > 0
+              ? "Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz."
+              : null
+        }
         canSave={canSaveTemplate}
         dirty={dirty}
         onApplied={(result) => {

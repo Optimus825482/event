@@ -175,22 +175,40 @@ describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", 
     expect(after.map((t) => t.label)).toEqual(["A1", "B1"]);
   });
 
-  it("satıştayken şablon uygulanamaz", async () => {
+  it("satışa açıkken şablon uygulanamaz; satış kapatılıp taahhüt varsa da reddedilir, taahhüt yoksa uygulanabilir", async () => {
     const { actor, event } = await setup();
     await setStage(db, event.id, "on_sale");
     const [template] = await db
       .insert(venueTemplates)
       .values({
         name: "Salon A",
-        layoutData: { version: 1, tables: [], decor },
+        layoutData: { version: 1, tables: [{ label: "Y1", capacity: 8, x: 300, y: 300 }], decor },
         createdById: actor.id,
       })
       .returning();
     if (!template) throw new Error("şablon yok");
 
-    const err = await caught(applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id }));
-    expect(err.code).toBe("conflict");
-    expect(err.message).toBe("Satış başladıktan sonra şablon uygulanamaz");
+    // 1) Satışa açıkken kesinlikle reddedilir.
+    const openErr = await caught(applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id }));
+    expect(openErr.code).toBe("conflict");
+    expect(openErr.message).toBe("Satışa açık etkinlikte şablon uygulanamaz. Önce satışı kapatın.");
+
+    // 2) Satış kapatıldığında rezervasyon veya Casino tahsisi varsa şablon yine uygulanamaz.
+    await setStage(db, event.id, "sales_closed");
+    const committedErr = await caught(applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id }));
+    expect(committedErr.code).toBe("conflict");
+    expect(committedErr.message).toBe("Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz.");
+
+    // 3) Satış kapalı ve hiç rezervasyon / satılan bilet / Casino tahsisi yoksa şablon uygulanabilir.
+    const cleanEvent = await f.createEvent(db, { organizerId: actor.id });
+    await saveLayout(db, actor, {
+      eventId: cleanEvent.id,
+      tables: [{ label: "X1", capacity: 8, x: 100, y: 100 }],
+      decor,
+    });
+    await setStage(db, cleanEvent.id, "sales_closed");
+    const applied = await applyVenueTemplate(db, actor, { eventId: cleanEvent.id, templateId: template.id });
+    expect(applied.tables.map((t) => t.label)).toEqual(["Y1"]);
   });
 
   it("getVenueLayout kilit bilgisini döner", async () => {

@@ -502,9 +502,11 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
           </>
         )}
 
-        {elements.map((e) => (
-          <DecorMesh key={e.id} element={e} toWorld={toWorld} px={px} diamond={diamond} />
-        ))}
+        {elements
+          .filter((e) => !(diamond && e.id === "foh"))
+          .map((e) => (
+            <DecorMesh key={e.id} element={e} toWorld={toWorld} px={px} diamond={diamond} />
+          ))}
         <Venue3DLines lines={visibleLines} px={px} toWorld={toWorld} />
         {tables.map((t) =>
           t.isLoca ? (

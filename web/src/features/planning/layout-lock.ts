@@ -201,9 +201,24 @@ export async function assertLayoutChangeAllowed(
   );
 }
 
-export function assertTemplateApplyAllowed(event: { planningStage: PlanningStage }): void {
-  if (isLayoutLockedStage(event.planningStage)) {
-    throw new DomainError("conflict", "Satış başladıktan sonra şablon uygulanamaz");
+/**
+ * Şablon uygulama kilidi:
+ * - Satışa açık (`on_sale`) etkinlikte şablon uygulanamaz; önce satış kapatılmalıdır.
+ * - Satışa kapatılmış (`sales_closed`) etkinlikte yalnızca hiç taahhüt (rezervasyon, satılan/tutulan
+ *   bilet veya Casino tahsisi) yoksa şablon uygulanabilir; taahhüt varsa yalnızca taahhütsüz masalar
+ *   tek tek düzenlenebilir.
+ */
+export async function assertTemplateApplyAllowed(tx: Tx, event: LockableEvent): Promise<void> {
+  if (isSaleOpenStage(event.planningStage)) {
+    throw new DomainError("conflict", "Satışa açık etkinlikte şablon uygulanamaz. Önce satışı kapatın.");
+  }
+  if (!isLayoutLockedStage(event.planningStage)) return;
+  const commitments = await loadCommitments(tx, event.id);
+  if (commitments.size > 0) {
+    throw new DomainError(
+      "conflict",
+      "Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz.",
+    );
   }
 }
 

@@ -513,7 +513,7 @@ export default function Scene3D({
               <StageScreen stage={scene.stage} room={scene.room} artworkUrl={artworkUrl} title={title} wallVis={wallVis} />
             </>
           )}
-          {scene.decor.map(e => <DecorMesh key={e.id} element={e} />)}
+          {scene.decor.filter((e) => !(scene.diamond && e.id === "foh")).map(e => <DecorMesh key={e.id} element={e} />)}
           <LocaArchitecture tables={scene.tables} roomWidth={scene.room.width} dividersOnly={scene.diamond} />
           <SceneLines lines={scene.diamond ? scene.lines.filter(line => !line.id.startsWith("border-")) : scene.lines} />
           <InstancedTables tables={scene.tables} onTable={onTable} onHoverTable={onHoverTable} />
