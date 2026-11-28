@@ -23,8 +23,12 @@ describe("dağıtım dosyaları", () => {
     expect(coolify).toMatch(/aliases:\s*\n\s*- eventflow-core/);
   });
 
-  it("coolify: özel Traefik etiketi yoktur (Coolify yönlendiricisiyle çakışıp canlıda döngü yaptı)", () => {
-    expect(coolify).not.toMatch(/^\s*- traefik\./m);
+  it("coolify: web ve satis için yalnızca Traefik hedef ağı seçilir", () => {
+    for (const name of ["web", "satis"]) {
+      const block = coolify.split(`\n  ${name}:\n`)[1].split(/\n {0,2}\w/)[0];
+      expect(block).toContain("      - traefik.docker.network=coolify");
+    }
+    expect(coolify.match(/^\s*- traefik\..+$/gm)).toHaveLength(2);
     expect(coolify).not.toContain("replacepath");
   });
 

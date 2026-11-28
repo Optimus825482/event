@@ -129,7 +129,9 @@ services:
         # Paylaşılan `coolify` ağındaki başka `web` adlarıyla karışmasın: satis çekirdeğe bu takma adla gider.
         aliases:
           - eventflow-core
-    # Özel Traefik etiketi yok: Coolify'ın yönlendiricisiyle çakışıp tüm istekleri yeniden yazdı (canlıda döngü).
+    # Yönlendiriciyi Coolify oluşturur. Traefik hedef IP'yi ortak ağdan seçer.
+    labels:
+      - traefik.docker.network=coolify
     # `/api/sales` paylaşılan sırla korunur; sır tanımsızsa uç 503 döner.
     deploy:
       resources:
@@ -167,6 +169,8 @@ services:
     networks:
       - coolify
       - default
+    labels:
+      - traefik.docker.network=coolify
     deploy:
       resources:
         limits:
