@@ -41,6 +41,7 @@ export function EventImage({
 }): React.JSX.Element {
   const [failed, setFailed] = useState<readonly string[]>([]);
   const imgRef = useRef<HTMLImageElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, serverPrefersReducedMotion);
 
   const isVideo = src !== null && src.endsWith(VIDEO_EXTENSION);
@@ -57,6 +58,15 @@ export function EventImage({
     }
   }, [current]);
 
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || typeof v.play !== "function") return;
+    v.defaultMuted = true;
+    v.muted = true;
+    const p = v.play();
+    if (p && typeof p.catch === "function") void p.catch(() => undefined);
+  }, [current]);
+
   if (current === null) {
     return <>{fallback}</>;
   }
@@ -64,6 +74,7 @@ export function EventImage({
   if (current === src && isVideo) {
     return (
       <video
+        ref={videoRef}
         key={current}
         src={current}
         poster={still ?? undefined}
@@ -72,7 +83,7 @@ export function EventImage({
         muted
         loop
         playsInline
-        preload="metadata"
+        preload="auto"
         className={className}
         onError={() => markFailed(current)}
       />

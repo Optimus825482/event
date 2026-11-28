@@ -44,6 +44,7 @@ type CoreConfig = { baseUrl: string; secret: string; fetch?: typeof fetch; timeo
 
 const API_PREFIX = "/api/sales/v1";
 const DEFAULT_TIMEOUT_MS = 8000;
+const MEDIA_TIMEOUT_MS = 25000;
 const KNOWN_CODES: readonly string[] = SALES_ERROR_CODES;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -84,6 +85,7 @@ export function createCoreClient(config: CoreConfig): CoreClient {
     headers: Record<string, string>,
     body: unknown,
     readResponse: (response: Response) => Promise<T>,
+    overrideTimeoutMs?: number,
   ): Promise<T> {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -91,7 +93,7 @@ export function createCoreClient(config: CoreConfig): CoreClient {
       timer = setTimeout(() => {
         controller.abort();
         reject(new CoreError("core_unreachable", 0));
-      }, timeoutMs);
+      }, overrideTimeoutMs ?? timeoutMs);
     });
     const work = (async () => {
       const response = await doFetch(`${baseUrl}${API_PREFIX}${path}`, {
@@ -168,6 +170,7 @@ export function createCoreClient(config: CoreConfig): CoreClient {
             throw new CoreError("core_unreachable", response.status);
           }
         },
+        video ? Math.max(timeoutMs, MEDIA_TIMEOUT_MS) : undefined,
       );
     },
     async createHold(input, ctx) {

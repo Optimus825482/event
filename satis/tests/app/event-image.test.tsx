@@ -103,7 +103,7 @@ describe("EventImage", () => {
       expect(video).not.toBeNull();
       expect(video).toHaveAttribute("src", VIDEO);
       expect(video).toHaveAttribute("poster", STILL);
-      expect(video).toHaveAttribute("preload", "metadata");
+      expect(video).toHaveAttribute("preload", "auto");
       expect(video).toHaveAttribute("playsinline");
       expect(video).toHaveAttribute("aria-label", "Sanatçı");
       expect(video).toHaveClass("object-cover");
