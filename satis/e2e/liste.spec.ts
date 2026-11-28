@@ -74,6 +74,45 @@ test("karusel: nokta düğmesi slaytı değiştirir; hareket azaltmada Duraklat 
   await expect(carousel.getByRole("group", { name: "1 / 4" })).toBeHidden();
 });
 
+test("karusel: mobilde başlık → görsel → detaylar → Bilet Al / Detaylar sırası; masaüstünde 2 sütun", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const slide = page.getByRole("region", { name: "En yakın etkinlikler" }).getByRole("group", { name: "1 / 4" });
+  const heading = slide.locator("h2");
+  const media = slide.locator("img").first();
+  const details = slide.locator("dl");
+  const buy = slide.getByRole("link", { name: "Bilet Al" });
+  const detailBtn = slide.getByRole("link", { name: "Detaylar" });
+
+  await expect(heading).toBeVisible();
+  await expect(media).toBeVisible();
+  await expect(details).toBeVisible();
+  await expect(buy).toBeVisible();
+  await expect(detailBtn).toBeVisible();
+
+  const [hBox, mBox, dBox, buyBox, detBox] = await Promise.all([
+    heading.boundingBox(),
+    media.boundingBox(),
+    details.boundingBox(),
+    buy.boundingBox(),
+    detailBtn.boundingBox(),
+  ]);
+  expect(hBox && mBox && dBox && buyBox && detBox).toBeTruthy();
+  // Mobil sıra: Başlık üstte → Görsel ortada → Detaylar altında → Bilet Al & Detaylar yan yana en altta
+  expect(hBox!.y + hBox!.height).toBeLessThanOrEqual(mBox!.y + 2);
+  expect(mBox!.y + mBox!.height).toBeLessThanOrEqual(dBox!.y + 2);
+  expect(dBox!.y + dBox!.height).toBeLessThanOrEqual(buyBox!.y + 2);
+  expect(Math.abs(buyBox!.y - detBox!.y)).toBeLessThanOrEqual(2);
+  await expectNoHorizontalOverflow(page);
+
+  // Masaüstünde görsel sağ sütunda kalır.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const [dhBox, dmBox] = await Promise.all([heading.boundingBox(), media.boundingBox()]);
+  expect(dhBox && dmBox).toBeTruthy();
+  expect(dmBox!.x).toBeGreaterThan(dhBox!.x + dhBox!.width * 0.5);
+});
+
 test("/etkinlikler dört etkinliği tarih sırasıyla listeler", async ({ page }) => {
   await page.goto("/etkinlikler");
   await expect(page.getByRole("heading", { level: 1, name: "Yaklaşan Etkinlikler" })).toBeVisible();

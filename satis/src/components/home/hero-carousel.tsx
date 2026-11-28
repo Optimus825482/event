@@ -51,7 +51,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHoverOrFocus(false);
       }}
     >
-      <div className="page-gutter mx-auto max-w-[1320px] pt-[clamp(36px,5vw,68px)] pb-[52px]">
+      <div className="page-gutter mx-auto max-w-[1320px] pt-[clamp(16px,3.5vw,32px)] pb-9 min-[960px]:pt-[clamp(36px,5vw,68px)] min-[960px]:pb-[52px]">
         {slides.map((slide, i) => {
           const isCurrent = i === safeIndex;
           return (
@@ -62,13 +62,14 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
               aria-label={`${i + 1} / ${slides.length}`}
               hidden={!isCurrent}
               className={cn(
-                "grid grid-cols-1 items-center gap-[clamp(28px,5vw,60px)] min-[960px]:grid-cols-[1.05fr_0.95fr]",
+                "grid grid-cols-1 gap-4 min-[960px]:grid-cols-[1.05fr_0.95fr] min-[960px]:items-center min-[960px]:gap-x-[clamp(28px,5vw,60px)] min-[960px]:gap-y-5",
                 !isCurrent && "hidden",
               )}
             >
-              <div className="space-y-5">
+              {/* 1. Üst başlık: Sanatçı adı, etkinlik adı ve rozet (mobilde en üstte, masaüstünde sol üstte) */}
+              <div className="space-y-2.5 min-[960px]:col-start-1 min-[960px]:row-start-1 min-[960px]:space-y-4 min-[960px]:self-end">
                 <p className="eyebrow">{`${slide.dateLabel} · Saat ${slide.timeLabel}`}</p>
-                <h2 className="text-[clamp(32px,6.2vw,76px)] leading-[1.04] font-semibold text-ivory">
+                <h2 className="text-[clamp(1.85rem,1rem+3.8vw,4.5rem)] leading-[1.05] font-semibold text-ivory">
                   {slide.artistName ?? slide.name}
                   {slide.artistName ? (
                     <>
@@ -83,8 +84,41 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                     DEMO
                   </span>
                 ) : null}
+              </div>
 
-                <dl className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-[14px] border border-line bg-surface px-5 py-3.5 text-sm">
+              {/* 2. Görsel: Mobilde hemen sanatçı adının altında, masaüstünde sağ sütunda tam boy */}
+              <div className="relative mx-auto aspect-[4/3.6] max-h-[340px] w-full max-w-[440px] overflow-hidden rounded-[20px] border border-line-gold bg-surface-raised shadow-2xl sm:max-h-[400px] min-[960px]:col-start-2 min-[960px]:row-span-2 min-[960px]:row-start-1 min-[960px]:aspect-[9/11] min-[960px]:max-h-[540px] min-[960px]:rounded-[22px] min-[960px]:self-center">
+                <EventImage
+                  src={isCurrent ? slide.motion ?? slide.image : slide.image}
+                  stillSrc={isCurrent && slide.motion ? slide.image : null}
+                  alt={slide.artistName ?? slide.name}
+                  priority={i === 0}
+                  className="h-full w-full object-cover object-[center_15%]"
+                  fallback={
+                    <PosterFallback
+                      title={slide.artistName ?? slide.name}
+                      subtitle={slide.dateLabel}
+                      className="h-full w-full"
+                    />
+                  }
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-bg via-bg/85 to-transparent px-4 pt-12 pb-4 min-[960px]:px-5 min-[960px]:pt-14 min-[960px]:pb-5">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-bold tracking-[0.08em] text-gold-bright uppercase">
+                      {SITE_NAME}
+                    </p>
+                    {slide.priceLabel ? (
+                      <p className="text-[13.5px] text-muted">
+                        Başlangıç: <strong className="font-semibold text-ivory">{slide.priceLabel}</strong> / kişi
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Detaylar, CTA butonları ve slayt göstergesi (mobilde görselin altında, masaüstünde sol altta) */}
+              <div className="space-y-4 min-[960px]:col-start-1 min-[960px]:row-start-2 min-[960px]:space-y-5 min-[960px]:self-start">
+                <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[14px] border border-line bg-surface px-4 py-3 text-[13px] min-[960px]:gap-x-6 min-[960px]:gap-y-2.5 min-[960px]:px-5 min-[960px]:py-3.5 min-[960px]:text-sm">
                   <div className="flex items-baseline gap-1.5">
                     <dt className="text-muted">Tarih:</dt>
                     <dd className="font-semibold text-ivory">{slide.dateLabel}</dd>
@@ -99,26 +133,30 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                   </div>
                 </dl>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="grid grid-cols-2 gap-2.5 min-[960px]:flex min-[960px]:flex-wrap min-[960px]:items-center min-[960px]:gap-3">
                   {slide.open ? (
-                    <ButtonLink href={`/etkinlik/${slide.id}#bilet-al`} variant="gold" size="lg">
+                    <ButtonLink href={`/etkinlik/${slide.id}#bilet-al`} variant="gold" size="lg" className="w-full min-[960px]:w-auto">
                       Bilet Al
                     </ButtonLink>
                   ) : (
-                    <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-muted">
+                    <span className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line px-4 text-sm text-muted min-[960px]:w-auto">
                       {slide.stateLabel}
                     </span>
                   )}
-                  <ButtonLink href={`/etkinlik/${slide.id}`} variant="glass">
+                  <ButtonLink href={`/etkinlik/${slide.id}`} variant="glass" size="lg" className="w-full min-[960px]:w-auto">
                     Detaylar
                   </ButtonLink>
-                  <ButtonLink href="/takvim" variant="glass">
+                  <ButtonLink
+                    href="/takvim"
+                    variant="glass"
+                    className="col-span-2 w-full min-[960px]:w-auto"
+                  >
                     Etkinlik Takvimi →
                   </ButtonLink>
                 </div>
 
                 {isCurrent && slides.length > 1 ? (
-                  <div className="flex items-center gap-2 pt-1" role="tablist" aria-label="Öne çıkan konserler">
+                  <div className="flex items-center justify-center gap-2 pt-1 min-[960px]:justify-start" role="tablist" aria-label="Öne çıkan konserler">
                     {slides.map((s, dotIndex) => {
                       const isDotCurrent = dotIndex === safeIndex;
                       return (
@@ -141,35 +179,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                     })}
                   </div>
                 ) : null}
-              </div>
-
-              <div className="relative mx-auto aspect-[9/11] max-h-[540px] w-full max-w-[440px] overflow-hidden rounded-[22px] border border-line-gold bg-surface-raised shadow-2xl">
-                <EventImage
-                  src={isCurrent ? slide.motion ?? slide.image : slide.image}
-                  stillSrc={isCurrent && slide.motion ? slide.image : null}
-                  alt={slide.artistName ?? slide.name}
-                  priority={i === 0}
-                  className="h-full w-full object-cover object-[center_15%]"
-                  fallback={
-                    <PosterFallback
-                      title={slide.artistName ?? slide.name}
-                      subtitle={slide.dateLabel}
-                      className="h-full w-full"
-                    />
-                  }
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-bg via-bg/85 to-transparent px-5 pb-5 pt-14">
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-bold tracking-[0.08em] text-gold-bright uppercase">
-                      {SITE_NAME}
-                    </p>
-                    {slide.priceLabel ? (
-                      <p className="text-[13.5px] text-muted">
-                        Başlangıç: <strong className="font-semibold text-ivory">{slide.priceLabel}</strong> / kişi
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
               </div>
             </div>
           );
