@@ -92,6 +92,25 @@ export default function VenueCanvas({ readOnly, tableTypes, notify, onOpenAdd, o
   const selected = useMemo(() => new Set(selection), [selection]);
   const current = view ?? fitView(canvas, size);
   const canDrag = !readOnly && tool === "select";
+
+  /**
+   * 2B tuvalde 3B salon kabuğu: duvar şeritleri ve üst kat loca balkonu. 3B sahneyle aynı ölçek
+   * (50 px = 1 birim) kullanılır; ön kenar kameraya açık bırakılır.
+   */
+  const shell = useMemo(() => {
+    const wall = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) * 0.014));
+    const locas = tables.filter((t) => t.isLoca);
+    let balcony: { x: number; y: number; width: number; height: number } | null = null;
+    if (locas.length > 0) {
+      const pad = 34;
+      const minX = Math.max(wall, Math.min(...locas.map((t) => t.x)) - pad);
+      const maxX = Math.min(canvas.width - wall, Math.max(...locas.map((t) => t.x)) + pad);
+      const minY = Math.max(wall, Math.min(...locas.map((t) => t.y)) - pad);
+      const maxY = Math.min(canvas.height - wall, Math.max(...locas.map((t) => t.y)) + pad);
+      balcony = { x: minX, y: minY, width: Math.max(0, maxX - minX), height: Math.max(0, maxY - minY) };
+    }
+    return { wall, balcony };
+  }, [canvas.width, canvas.height, tables]);
   const drawing = useLineDrawing(store);
 
   useEffect(() => {
@@ -329,9 +348,30 @@ export default function VenueCanvas({ readOnly, tableTypes, notify, onOpenAdd, o
         >
           <Layer>
             <Rect name="background" width={canvas.width} height={canvas.height} fill="#1e293b" stroke="#475569" />
+            {shell.balcony ? (
+              <Rect
+                name="balcony"
+                x={shell.balcony.x}
+                y={shell.balcony.y}
+                width={shell.balcony.width}
+                height={shell.balcony.height}
+                fill="rgba(212,175,55,0.05)"
+                stroke="rgba(212,175,55,0.4)"
+                strokeWidth={2}
+                dash={[10, 6]}
+                listening={false}
+              />
+            ) : null}
             {(showGrid ? gridLines : []).map((l) => (
               <Line key={l.key} points={l.points} stroke="#334155" strokeWidth={1} listening={false} />
             ))}
+            {/*
+              Salon kabuğu: 3B sahnedeki duvarlarla aynı ölçek (50 px = 1 birim). Arka, sol ve sağ duvarlar
+              çizilir; ön kenar (alt) kameraya açıktır. Duvarlar salt referanstır, seçilemez.
+            */}
+            <Rect name="wall-back" x={0} y={0} width={canvas.width} height={shell.wall} fill="rgba(37,36,50,0.92)" stroke="rgba(212,175,55,0.5)" strokeWidth={1.5} listening={false} />
+            <Rect name="wall-left" x={0} y={0} width={shell.wall} height={canvas.height} fill="rgba(37,36,50,0.92)" stroke="rgba(212,175,55,0.5)" strokeWidth={1.5} listening={false} />
+            <Rect name="wall-right" x={canvas.width - shell.wall} y={0} width={shell.wall} height={canvas.height} fill="rgba(37,36,50,0.92)" stroke="rgba(212,175,55,0.5)" strokeWidth={1.5} listening={false} />
           </Layer>
           <Layer>
             {elements.map((el) => (
