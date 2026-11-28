@@ -95,7 +95,6 @@ describe("EventImage", () => {
     });
 
     it("sessiz, döngülü, satır içi oynayan video çizilir; sabit kapak poster olur", () => {
-      mockReducedMotion(false);
       const { container } = render(
         <EventImage src={VIDEO} stillSrc={STILL} alt="Sanatçı" fallback={fb} className="h-full w-full object-cover" />,
       );
@@ -113,22 +112,24 @@ describe("EventImage", () => {
       expect(screen.queryByRole("img")).toBeNull();
     });
 
-    it("azaltılmış hareket tercihinde video oynatılmaz, sabit kapak gösterilir", () => {
+    it("azaltılmış hareket tercihi video oynatmayı engellemez", () => {
       mockReducedMotion(true);
       const { container } = render(<EventImage src={VIDEO} stillSrc={STILL} alt="Sanatçı" fallback={fb} />);
-      expect(container.querySelector("video")).toBeNull();
-      expect(screen.getByRole("img", { name: "Sanatçı" })).toHaveAttribute("src", STILL);
+      const video = container.querySelector("video");
+      expect(video).not.toBeNull();
+      expect(video!.autoplay).toBe(true);
+      expect(video!.muted).toBe(true);
+      expect(video!.loop).toBe(true);
     });
 
-    it("azaltılmış harekette sabit kapak yoksa yedek çizilir", () => {
-      mockReducedMotion(true);
+    it("sabit kapak yoksa poster olmadan video çizilir", () => {
       const { container } = render(<EventImage src={VIDEO} alt="x" fallback={fb} />);
-      expect(container.querySelector("video")).toBeNull();
-      expect(screen.getByTestId("fb")).toBeInTheDocument();
+      const video = container.querySelector("video");
+      expect(video).not.toBeNull();
+      expect(video).not.toHaveAttribute("poster");
     });
 
     it("video yüklenemezse sabit kapağa, o da yüklenemezse yedeğe düşer", () => {
-      mockReducedMotion(false);
       const { container } = render(<EventImage src={VIDEO} stillSrc={STILL} alt="x" fallback={fb} />);
       fireEvent.error(container.querySelector("video")!);
       expect(container.querySelector("video")).toBeNull();
@@ -138,17 +139,10 @@ describe("EventImage", () => {
       expect(screen.getByTestId("fb")).toBeInTheDocument();
     });
 
-    it("sunucu çiziminde video yoktur (hareket tercihi bilinmez); sabit kapak çizilir", () => {
-      mockReducedMotion(false);
+    it("sunucu çiziminde de video çizilir (otomatik oynatma)", () => {
       const html = renderToString(<EventImage src={VIDEO} stillSrc={STILL} alt="x" fallback={fb} />);
-      expect(html).not.toContain("<video");
-      expect(html).toContain(`src="${STILL}"`);
-    });
-
-    it("matchMedia yoksa video oynatılır", () => {
-      vi.stubGlobal("matchMedia", undefined);
-      const { container } = render(<EventImage src={VIDEO} stillSrc={STILL} alt="x" fallback={fb} />);
-      expect(container.querySelector("video")).not.toBeNull();
+      expect(html).toContain("<video");
+      expect(html).toContain(VIDEO);
     });
   });
 });
