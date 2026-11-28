@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import {
   artists,
@@ -83,7 +83,8 @@ export async function getSalesSiteOverview(
       .leftJoin(eventSaleSettings, eq(eventSaleSettings.eventId, events.id))
       .leftJoin(eventSiteContent, eq(eventSiteContent.eventId, events.id))
       .leftJoin(artists, eq(artists.id, events.artistId))
-      .orderBy(desc(events.startsAt), asc(events.id))
+      .where(notInArray(events.status, ["completed", "cancelled"]))
+      .orderBy(asc(events.startsAt), asc(events.id))
       .limit(MAX_ROWS),
   ]);
 

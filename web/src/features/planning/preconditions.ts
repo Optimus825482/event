@@ -1,16 +1,19 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { eventTables, tableGroups } from "@/db/schema";
+import { artists, eventSiteContent, events, eventTables, tableGroups } from "@/db/schema";
 import type { EventStatus } from "@/domain/event-status";
 import type { PlanningStage } from "@/domain/planning-stage";
 import { SALE_CATEGORY_LABELS } from "@/domain/seating";
 import { categoriesMissingFinalPrice } from "@/features/finance/price-service";
+import { IMAGE_SLOT_LABELS, imageStatusOf } from "@/features/sales-site/image-status";
 
 export const PRECONDITION_MESSAGES = {
   noTables: "Yerleşimde en az bir masa olmalı",
   noTableGroups: "En az bir masa grubu oluşturulmalı",
   notSellable: "Satış yalnızca yayımlanmış ya da aktif etkinlikte açılabilir",
   noOnlineTables: "Satışa açık en az bir masa olmalı",
+  missingImages: (labels: readonly string[]) => `Satış sitesi için eksik görsel var: ${labels.join(", ")}`,
+  missingDescription: "Satış sitesi için etkinlik açıklaması (özet) girilmemiş",
   missingFinalPrice: (labels: readonly string[]) => `Kesin fiyatı girilmemiş kategori var: ${labels.join(", ")}`,
 } as const;
 
@@ -32,6 +35,39 @@ async function hasOnlineTable(ex: Db | Tx, eventId: string): Promise<boolean> {
   return row !== undefined;
 }
 
+async function salesSiteBlockers(ex: Db | Tx, eventId: string): Promise<string[]> {
+  const [row] = await ex
+    .select({
+      coverImage: events.coverImage,
+      description: events.description,
+      artistId: events.artistId,
+      heroImage: eventSiteContent.heroImage,
+      summary: eventSiteContent.summary,
+      artistImage: artists.image,
+    })
+    .from(events)
+    .leftJoin(eventSiteContent, eq(eventSiteContent.eventId, events.id))
+    .leftJoin(artists, eq(artists.id, events.artistId))
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (!row) return [];
+  const blockers: string[] = [];
+  const img = imageStatusOf({
+    coverImage: row.coverImage,
+    heroImage: row.heroImage,
+    artistId: row.artistId,
+    artistImage: row.artistImage,
+  });
+  if (img.missing.length > 0) {
+    blockers.push(PRECONDITION_MESSAGES.missingImages(img.missing.map((s) => IMAGE_SLOT_LABELS[s])));
+  }
+  const hasDescription = Boolean(row.summary?.trim() || row.description?.trim());
+  if (!hasDescription) {
+    blockers.push(PRECONDITION_MESSAGES.missingDescription);
+  }
+  return blockers;
+}
+
 /**
  * `to` aşamasına (ileri ya da yeniden açma) ulaşmak için karşılanmamış önkoşullar; boş dizi = geçilebilir.
  * "Masalar sınıflandı", "Casino tahsisi tamam" ve "Fiyatlandı" bu fazda elle onaydır (önkoşulsuz);
@@ -51,6 +87,7 @@ export async function checkPreconditions(
       const blockers: string[] = [];
       if (event.status !== "published" && event.status !== "active") blockers.push(PRECONDITION_MESSAGES.notSellable);
       if (!(await hasOnlineTable(ex, event.id))) blockers.push(PRECONDITION_MESSAGES.noOnlineTables);
+      blockers.push(...(await salesSiteBlockers(ex, event.id)));
       return blockers;
     }
     case "priced": {

@@ -115,6 +115,16 @@ describe("sales-site overview", () => {
     expect(o.rows[0]!.occupancyPercent).toBe(0);
   });
 
+  it("tamamlanmış ve iptal edilmiş etkinlikler Satış Sitesi listesinde yer almaz; yakın tarih üsttedir", async () => {
+    const activeLater = await createEvent(db, { name: "Yaklaşan 2", status: "published", startsAt: new Date("2026-12-20T19:00:00Z") });
+    const activeSooner = await createEvent(db, { name: "Yaklaşan 1", status: "published", startsAt: new Date("2026-12-10T19:00:00Z") });
+    await createEvent(db, { name: "Tamamlanan QA", status: "completed", startsAt: new Date("2026-12-15T19:00:00Z") });
+    await createEvent(db, { name: "İptal QA", status: "cancelled", startsAt: new Date("2026-12-12T19:00:00Z") });
+
+    const o = await getSalesSiteOverview(db, ent, ctx);
+    expect(o.rows.map((r) => r.eventId)).toEqual([activeSooner.id, activeLater.id]);
+  });
+
   it("satır: site durumu, satılan, doluluk, satış şekli, görsel durumu", async () => {
     const { event, tables } = await saleEvent();
     await createPaidOrder(db, { eventId: event.id, items: [{ tableId: tables[0]!.id, quantity: 5 }] });
@@ -167,11 +177,11 @@ describe("sales-site overview", () => {
     expect((await getSalesSiteOverview(db, ent, ctx)).demoEnabled).toBe(true);
   });
 
-  it("etkinlikler tarihe göre yeniden eskiye sıralanır", async () => {
-    const older = await createEvent(db, { name: "Eski", startsAt: new Date("2026-10-01T18:00:00.000Z") });
-    const newer = await createEvent(db, { name: "Yeni", startsAt: new Date("2026-12-15T18:00:00.000Z") });
+  it("etkinlikler Etkinlikler sayfasındaki gibi yakın tarihten uzağa sıralanır", async () => {
+    const older = await createEvent(db, { name: "Yakın", startsAt: new Date("2026-10-01T18:00:00.000Z") });
+    const newer = await createEvent(db, { name: "Uzak", startsAt: new Date("2026-12-15T18:00:00.000Z") });
     const { rows } = await getSalesSiteOverview(db, ent, ctx);
-    expect(rows.map((r) => r.eventId)).toEqual([newer.id, older.id]);
+    expect(rows.map((r) => r.eventId)).toEqual([older.id, newer.id]);
   });
 
   it("F&B yöneticisi listeyi görür ama rakamları göremez", async () => {

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/features/notifications/publish", () => ({ publishNotifications: vi.fn(async () => {}) }));
 
 import { db } from "@/db/client";
-import { events, notifications } from "@/db/schema";
+import { eventSiteContent, events, notifications } from "@/db/schema";
 import type { PlanningStage } from "@/domain/planning-stage";
 import { ForbiddenError } from "@/features/auth/errors";
 import type { Actor } from "@/features/auth/session";
@@ -26,10 +26,25 @@ async function eventWithTable(o: Parameters<typeof f.createEvent>[1] = {}) {
   return event;
 }
 
-/** Satış açma önkoşulu için en az bir online masa ekler. */
-async function addOnlineTable(eventId: string) {
+const READY_COVER = "event/00000000-0000-4000-8000-000000000011.webp";
+const READY_HERO = "event/00000000-0000-4000-8000-000000000012.webp";
+
+async function addSiteAssets(eventId: string) {
+  await db.update(events).set({ coverImage: READY_COVER }).where(eq(events.id, eventId));
+  await db
+    .insert(eventSiteContent)
+    .values({ eventId, heroImage: READY_HERO, summary: "Gala gecesi tanıtım açıklaması." })
+    .onConflictDoUpdate({
+      target: eventSiteContent.eventId,
+      set: { heroImage: READY_HERO, summary: "Gala gecesi tanıtım açıklaması." },
+    });
+}
+
+/** Satış açma önkoşulu için en az bir online masa + geçerli satış sitesi görselleri ve özeti ekler. */
+async function addOnlineTable(eventId: string, withSiteAssets = true) {
   const table = await f.createTable(db, eventId, { allocation: "pending" });
   await db.transaction((tx) => openOnline(tx, eventId, [table.id]));
+  if (withSiteAssets) await addSiteAssets(eventId);
   return table;
 }
 
@@ -227,6 +242,7 @@ describe("transitionStage", () => {
 
   it("online masa yokken satış açılamaz", async () => {
     const event = await eventWithTable({ status: "published" });
+    await addSiteAssets(event.id);
     await setStage(db, event.id, "priced");
     await expectDomain(
       transitionStage(db, ent, { eventId: event.id, expected: "priced", kind: "advance" }),
@@ -238,6 +254,7 @@ describe("transitionStage", () => {
 
   it("taslak ve online masasız etkinlikte iki önkoşul birlikte döner", async () => {
     const event = await eventWithTable();
+    await addSiteAssets(event.id);
     await setStage(db, event.id, "priced");
     await expectDomain(
       transitionStage(db, ent, { eventId: event.id, expected: "priced", kind: "advance" }),
@@ -248,6 +265,7 @@ describe("transitionStage", () => {
 
   it("yeniden açmada da online masa aranır", async () => {
     const event = await eventWithTable({ status: "active" });
+    await addSiteAssets(event.id);
     await setStage(db, event.id, "sales_closed");
     await expectDomain(
       transitionStage(db, ent, { eventId: event.id, expected: "sales_closed", kind: "reopen" }),
@@ -287,6 +305,19 @@ describe("transitionStage", () => {
       "Tamamlanmış veya iptal edilmiş etkinliğin aşaması değiştirilemez",
     );
     await expectNothingWritten(event.id, "defined");
+  });
+
+  it("satışa açarken görsel veya açıklama eksikse kullanıcıya eksikler bildirilir", async () => {
+    const event = await eventWithTable({ status: "published" });
+    await addOnlineTable(event.id, false);
+    await setStage(db, event.id, "priced");
+
+    await expectDomain(
+      transitionStage(db, ent, { eventId: event.id, expected: "priced", kind: "advance" }),
+      "conflict",
+      "Satış sitesi için eksik görsel var: Kapak, Hero Satış sitesi için etkinlik açıklaması (özet) girilmemiş",
+    );
+    await expectNothingWritten(event.id, "priced");
   });
 
   it("satış kapalıyken yeniden açma: on_sale, herkese sales_opened", async () => {
@@ -342,6 +373,7 @@ describe("getPlanningState", () => {
   it("getPlanningState fiyatlandı aşamasında eksik online masayı engel olarak listeler", async () => {
     const ent = await persistActor(db, managerActor("entertainment"));
     const event = await eventWithTable({ status: "published" });
+    await addSiteAssets(event.id);
     await setStage(db, event.id, "priced");
     expect((await getPlanningState(db, ent, event.id)).blockers).toEqual(["Satışa açık en az bir masa olmalı"]);
     await addOnlineTable(event.id);
