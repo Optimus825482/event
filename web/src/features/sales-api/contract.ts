@@ -173,7 +173,6 @@ export const eventDetailSchema = eventCardSchema.extend({
     summary: z.string().nullable(),
     doorsOpenAt: z.string().nullable(),
     ageLimit: z.string().nullable(),
-    dressCode: z.string().nullable(),
     sightlineSet: z.enum(SIGHTLINE_SETS).nullable(),
   }),
   sale: z.strictObject({

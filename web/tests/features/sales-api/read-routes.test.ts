@@ -249,7 +249,6 @@ describe("satış API okuma uçları", () => {
       summary: null,
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
     });
     expect(detail.sale.mode).toBe("seat");
@@ -265,7 +264,6 @@ describe("satış API okuma uçları", () => {
       summary: "Gala gecesi",
       doorsOpenAt: doors,
       ageLimit: "18+",
-      dressCode: "Şık",
       sightlineSet: "diamond",
     });
     const d1 = eventDetailSchema.parse(
@@ -276,7 +274,6 @@ describe("satış API okuma uçları", () => {
       summary: "Gala gecesi",
       doorsOpenAt: doors.toISOString(),
       ageLimit: "18+",
-      dressCode: "Şık",
       sightlineSet: "diamond",
     });
 

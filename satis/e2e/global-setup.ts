@@ -27,7 +27,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       summary: "Yılbaşı gecesine özel gala.",
       doorsOpenAt: new Date(Date.parse(galaStartsAt) - 90 * 60_000).toISOString(),
       ageLimit: "18+",
-      dressCode: "Şık",
       sightlineSet: "diamond",
     },
   });

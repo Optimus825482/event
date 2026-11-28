@@ -130,7 +130,6 @@ describe("demo tohumlama servisi", () => {
     expect(site).toBeDefined();
     expect(site!.sightlineSet).toBe("diamond");
     expect(site!.ageLimit).toBe("18+");
-    expect(site!.dressCode).toBe("Şık");
     expect(site!.summary).toBeTruthy();
     expect(site!.heroImage).toMatch(IMAGE_PATH_PATTERN);
     expect(site!.heroImage).toMatch(/^event\//);

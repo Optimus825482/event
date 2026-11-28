@@ -180,7 +180,6 @@ export async function seedDemoData(
       summary: concert.summary,
       doorsOpenAt,
       ageLimit: "18+",
-      dressCode: "Şık",
       sightlineSet: "diamond",
     });
 

@@ -34,7 +34,6 @@ test("içeriği girilmemiş etkinlik sitede boş kutu göstermez", async ({ page
     summary: null,
     doorsOpenAt: null,
     ageLimit: null,
-    dressCode: null,
     sightlineSet: null,
   });
 
@@ -88,7 +87,6 @@ test("Entertainment site içeriğini ve kapak görselini girer; etkinlik sayfas�
 
     await entPage.getByLabel("Tanıtım metni").fill("P6 tanıtım metni");
     await entPage.getByLabel("Yaş sınırı").fill("21+");
-    await entPage.getByLabel("Kıyafet").fill("Smokin");
     await entPage.getByRole("button", { name: "Kaydet" }).click();
     await expect(entPage.getByText("Site içeriği kaydedildi").first()).toBeVisible();
   } finally {
@@ -101,7 +99,6 @@ test("Entertainment site içeriğini ve kapak görselini girer; etkinlik sayfas�
   expect(detail.site).toMatchObject({
     summary: "P6 tanıtım metni",
     ageLimit: "21+",
-    dressCode: "Smokin",
   });
   expect(detail.coverImage).toMatch(IMAGE_PATH_PATTERN);
 

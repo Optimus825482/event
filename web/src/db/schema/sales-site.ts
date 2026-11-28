@@ -11,7 +11,6 @@ export const eventSiteContent = pgTable("event_site_content", {
   summary: text("summary"),
   doorsOpenAt: tstz("doors_open_at"),
   ageLimit: text("age_limit"),
-  dressCode: text("dress_code"),
   sightlineSet: text("sightline_set"),
   ...timestamps(),
 });

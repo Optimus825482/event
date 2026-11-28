@@ -37,7 +37,6 @@ describe("sales-site content-service", () => {
       summary: null,
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
       images: { status: "missing", missing: ["cover", "hero"] },
     });
@@ -51,7 +50,6 @@ describe("sales-site content-service", () => {
       summary: "Gala",
       doorsOpenAt: doors,
       ageLimit: "18+",
-      dressCode: "Şık",
       sightlineSet: "diamond",
     });
 
@@ -59,7 +57,6 @@ describe("sales-site content-service", () => {
     expect(view.summary).toBe("Gala");
     expect(view.doorsOpenAt).toBe(doors.toISOString());
     expect(view.ageLimit).toBe("18+");
-    expect(view.dressCode).toBe("Şık");
     expect(view.sightlineSet).toBe("diamond");
 
     await saveSiteContent(db, ent, {
@@ -67,7 +64,6 @@ describe("sales-site content-service", () => {
       summary: "Yeni",
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
     });
     const rows = await db.select().from(eventSiteContent).where(eq(eventSiteContent.eventId, event.id));
@@ -83,7 +79,6 @@ describe("sales-site content-service", () => {
       summary: "Gala",
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
     });
     const [row] = await db.select().from(eventSiteContent).where(eq(eventSiteContent.eventId, event.id));
@@ -100,7 +95,6 @@ describe("sales-site content-service", () => {
         summary: null,
         doorsOpenAt: afterStart,
         ageLimit: null,
-        dressCode: null,
         sightlineSet: null,
       }),
     ).rejects.toMatchObject({ code: "invalid", message: "Kapı saati etkinlik başlangıcından sonra olamaz" });
@@ -137,7 +131,6 @@ describe("sales-site content-service", () => {
         summary: "X",
         doorsOpenAt: null,
         ageLimit: null,
-        dressCode: null,
         sightlineSet: null,
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
@@ -154,7 +147,6 @@ describe("sales-site content-service", () => {
         summary: null,
         doorsOpenAt: null,
         ageLimit: null,
-        dressCode: null,
         sightlineSet: null,
       }),
     ).rejects.toSatisfy((e: unknown) => e instanceof DomainError && e.code === "not_found");

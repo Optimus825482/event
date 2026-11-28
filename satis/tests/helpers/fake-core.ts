@@ -378,7 +378,6 @@ export function createFakeCore(options: { secret?: string; now?: () => number } 
         summary: seed.site?.summary ?? null,
         doorsOpenAt: seed.site?.doorsOpenAt ?? null,
         ageLimit: seed.site?.ageLimit ?? null,
-        dressCode: seed.site?.dressCode ?? null,
         sightlineSet: seed.site?.sightlineSet ?? null,
       },
       sale: {

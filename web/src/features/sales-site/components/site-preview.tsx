@@ -27,7 +27,6 @@ export function SitePreview({ view }: { view: SiteContentView }) {
           {snippet ? <p className="text-sm text-muted-foreground">{snippet}</p> : null}
           <div className="flex flex-wrap gap-2">
             {view.ageLimit ? <Badge variant="outline">{view.ageLimit}</Badge> : null}
-            {view.dressCode ? <Badge variant="outline">{view.dressCode}</Badge> : null}
           </div>
         </div>
       </div>

@@ -80,7 +80,6 @@ describe("sales-site images-service", () => {
       summary: "Gala",
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
     });
     const r2 = await replaceSiteImage(db, ent, { eventId: event2.id, slot: "hero" }, makePngFile(), tmpRoot);

@@ -29,7 +29,6 @@ describe("sales-site actions", () => {
       summary: "Gala",
       doorsOpenAt: "",
       ageLimit: "18+",
-      dressCode: "",
       sightlineSet: "diamond",
     });
     expect(res).toEqual({ ok: true, data: { eventId: event.id } });

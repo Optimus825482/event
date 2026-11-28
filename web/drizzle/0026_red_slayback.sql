@@ -1,0 +1,1 @@
+ALTER TABLE "event_site_content" DROP COLUMN "dress_code";

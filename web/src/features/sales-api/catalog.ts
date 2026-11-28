@@ -249,7 +249,6 @@ export async function getSaleEventDetail(ex: Db | Tx, eventId: string, ctx: Ctx)
       summary: siteRow?.summary ?? null,
       doorsOpenAt: siteRow?.doorsOpenAt ? siteRow.doorsOpenAt.toISOString() : null,
       ageLimit: siteRow?.ageLimit ?? null,
-      dressCode: siteRow?.dressCode ?? null,
       sightlineSet: safeSightlineSet(siteRow?.sightlineSet),
     },
     sale: {

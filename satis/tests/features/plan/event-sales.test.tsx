@@ -92,7 +92,6 @@ function makeEvent(overrides: Partial<EventDetail> = {}): EventDetail {
       summary: null,
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
       ...(overrides.site ?? {}),
     },

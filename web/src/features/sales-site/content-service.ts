@@ -25,7 +25,6 @@ export type SiteContentView = {
   summary: string | null;
   doorsOpenAt: string | null;
   ageLimit: string | null;
-  dressCode: string | null;
   sightlineSet: SightlineSet | null;
   images: ImageStatus;
 };
@@ -89,7 +88,6 @@ export async function getSiteContentView(
     summary: siteRow?.summary ?? null,
     doorsOpenAt: siteRow?.doorsOpenAt ? siteRow.doorsOpenAt.toISOString() : null,
     ageLimit: siteRow?.ageLimit ?? null,
-    dressCode: siteRow?.dressCode ?? null,
     sightlineSet,
     images: imageStatusOf({
       coverImage,
@@ -120,7 +118,6 @@ export async function saveSiteContent(
       summary: input.summary,
       doorsOpenAt: input.doorsOpenAt,
       ageLimit: input.ageLimit,
-      dressCode: input.dressCode,
       sightlineSet: input.sightlineSet,
     })
     .onConflictDoUpdate({
@@ -129,7 +126,6 @@ export async function saveSiteContent(
         summary: input.summary,
         doorsOpenAt: input.doorsOpenAt,
         ageLimit: input.ageLimit,
-        dressCode: input.dressCode,
         sightlineSet: input.sightlineSet,
         updatedAt: new Date(),
       },

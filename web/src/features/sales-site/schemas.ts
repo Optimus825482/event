@@ -56,7 +56,6 @@ export const saveSiteContentSchema = z.object({
   summary: optionalText(2000, "Tanıtım metni en fazla 2000 karakter olabilir"),
   doorsOpenAt: optionalDoorsOpenAt,
   ageLimit: optionalText(40, "Yaş sınırı en fazla 40 karakter olabilir"),
-  dressCode: optionalText(80, "Kıyafet en fazla 80 karakter olabilir"),
   sightlineSet: optionalSightlineSet,
 });
 

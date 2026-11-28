@@ -30,7 +30,6 @@ const baseView: SiteContentView = {
   summary: "Eski metin",
   doorsOpenAt: "2026-12-31T17:30:00.000Z",
   ageLimit: "18+",
-  dressCode: "Şık",
   sightlineSet: "diamond",
   images: { status: "missing", missing: ["cover", "hero"] },
 };
@@ -50,7 +49,6 @@ describe("SiteContentForm", () => {
     expect((screen.getByLabelText("Tanıtım metni") as HTMLTextAreaElement).value).toBe("Eski metin");
     expect((screen.getByLabelText("Kapı saati") as HTMLInputElement).value).toBe("2026-12-31T19:30");
     expect((screen.getByLabelText("Yaş sınırı") as HTMLInputElement).value).toBe("18+");
-    expect((screen.getByLabelText("Kıyafet") as HTMLInputElement).value).toBe("Şık");
     expect((screen.getByLabelText("Sahne görüşü") as HTMLSelectElement).value).toBe("diamond");
   });
 
@@ -65,7 +63,6 @@ describe("SiteContentForm", () => {
         summary: "Yeni metin",
         doorsOpenAt: "2026-12-31T19:30",
         ageLimit: "18+",
-        dressCode: "Şık",
         sightlineSet: "diamond",
       });
     });
@@ -91,7 +88,6 @@ describe("SiteContentForm", () => {
     expect((screen.getByLabelText("Tanıtım metni") as HTMLTextAreaElement).disabled).toBe(true);
     expect((screen.getByLabelText("Kapı saati") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByLabelText("Yaş sınırı") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText("Kıyafet") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByLabelText("Sahne görüşü") as HTMLSelectElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Kaydet" })).toBeNull();
   });

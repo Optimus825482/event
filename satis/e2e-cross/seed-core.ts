@@ -132,7 +132,6 @@ async function main(): Promise<void> {
           eventId: event.id,
           summary: "Çapraz test tanıtım metni.",
           ageLimit: "18+",
-          dressCode: "Şık",
           doorsOpenAt: new Date(startsAt.getTime() - 90 * 60_000),
           sightlineSet: null,
         });

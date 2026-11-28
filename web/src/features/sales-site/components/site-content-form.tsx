@@ -25,7 +25,6 @@ export function SiteContentForm({ view, canEdit }: { view: SiteContentView; canE
     view.doorsOpenAt ? dateToZonedWallClock(new Date(view.doorsOpenAt)) : "",
   );
   const [ageLimit, setAgeLimit] = useState(view.ageLimit ?? "");
-  const [dressCode, setDressCode] = useState(view.dressCode ?? "");
   const [sightlineSet, setSightlineSet] = useState<string>(view.sightlineSet ?? "");
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -38,7 +37,6 @@ export function SiteContentForm({ view, canEdit }: { view: SiteContentView; canE
         summary,
         doorsOpenAt,
         ageLimit,
-        dressCode,
         sightlineSet,
       });
       setState(toFormState(result, "Site içeriği kaydedildi"));
@@ -83,15 +81,6 @@ export function SiteContentForm({ view, canEdit }: { view: SiteContentView; canE
             id="site-age-limit"
             value={ageLimit}
             onChange={(e) => setAgeLimit(e.target.value)}
-            disabled={!canEdit || pending}
-          />
-        </Field>
-
-        <Field id="site-dress-code" label="Kıyafet" errors={state?.fieldErrors?.dressCode}>
-          <Input
-            id="site-dress-code"
-            value={dressCode}
-            onChange={(e) => setDressCode(e.target.value)}
             disabled={!canEdit || pending}
           />
         </Field>

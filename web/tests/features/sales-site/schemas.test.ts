@@ -16,7 +16,6 @@ describe("sales-site schemas", () => {
         eventId: ID,
         summary: "  Gala  ",
         ageLimit: "",
-        dressCode: " ",
         doorsOpenAt: "",
         sightlineSet: "",
       }),
@@ -25,7 +24,6 @@ describe("sales-site schemas", () => {
       summary: "Gala",
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
     });
   });

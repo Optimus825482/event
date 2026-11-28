@@ -431,7 +431,6 @@ describe("sahte çekirdek", () => {
       summary: null,
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: null,
     });
 
@@ -457,7 +456,6 @@ describe("sahte çekirdek", () => {
       summary: "Özet",
       doorsOpenAt: null,
       ageLimit: null,
-      dressCode: null,
       sightlineSet: "diamond",
     });
   });

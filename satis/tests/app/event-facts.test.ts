@@ -3,11 +3,11 @@ import { eventFacts, partyOptions, saleModeNote } from "@/components/event/facts
 import { createFakeCore } from "../helpers/fake-core";
 
 describe("eventFacts", () => {
-  it("site içeriği dolu etkinlikte beş bilgi sırayla gelir; Kıyafet yazılmaz (yerinde Bilet Al durur)", () => {
+  it("site içeriği dolu etkinlikte beş bilgi sırayla gelir (yerinde Bilet Al durur)", () => {
     const fake = createFakeCore();
     const ev = fake.addEvent({
       startsAt: "2027-01-15T18:00:00.000Z",
-      site: { doorsOpenAt: "2027-01-15T16:30:00.000Z", ageLimit: "18+", dressCode: "Şık" },
+      site: { doorsOpenAt: "2027-01-15T16:30:00.000Z", ageLimit: "18+" },
     });
     expect(eventFacts(ev)).toEqual([
       { label: "Tarih", value: "15 Ocak 2027 Cuma" },
