@@ -85,6 +85,28 @@ describe("kullanıcı oluşturma: üyelik ve izinler", () => {
     expect(await db.select().from(userPermissions).where(eq(userPermissions.userId, created.id))).toHaveLength(0);
   });
 
+  it("asistan üyeliği delete dışındaki satırla oluşturulur; delete tüm oluşturmayı geri alır", async () => {
+    const admin = await persistActor(db, adminActor());
+    const created = await createUser(db, admin, {
+      ...base,
+      memberships: [{ department: "checkin", level: "assistant" }],
+      permissions: [row("check_in", "vce-")],
+    });
+    expect(
+      await db.select().from(departmentMemberships).where(eq(departmentMemberships.userId, created.id)),
+    ).toHaveLength(1);
+
+    await expect(
+      createUser(db, admin, {
+        ...base,
+        username: "mehmet",
+        memberships: [{ department: "checkin", level: "assistant" }],
+        permissions: [row("check_in", "vced")],
+      }),
+    ).rejects.toMatchObject({ code: "invalid", message: "Bu izin seçilen departmanların kapsamı dışında" });
+    expect(await db.select().from(users).where(eq(users.username, "mehmet"))).toHaveLength(0);
+  });
+
   it("user rolü üyeliksiz ve admin üyelikli oluşturulamaz", async () => {
     const admin = await persistActor(db, adminActor());
     await expect(createUser(db, admin, { ...base, memberships: [], permissions: [] })).rejects.toMatchObject({
@@ -208,6 +230,50 @@ describe("üyelik güncelleme", () => {
     expect(
       (await db.select().from(userPermissions).where(eq(userPermissions.userId, created.id))).map((p) => p.module),
     ).toEqual(["staff"]);
+  });
+
+  it("asistan üyeliğinde setUserPermissions delete ve görüntülemesiz satırı reddeder", async () => {
+    const admin = await persistActor(db, adminActor());
+    const created = await createUser(db, admin, {
+      ...base,
+      memberships: [{ department: "checkin", level: "assistant" }],
+      permissions: [row("check_in", "v---")],
+    });
+    await expect(
+      setUserPermissions(db, admin, { id: created.id, permissions: [row("check_in", "vced")] }),
+    ).rejects.toMatchObject({ code: "invalid", message: "Bu izin seçilen departmanların kapsamı dışında" });
+    await expect(
+      setUserPermissions(db, admin, { id: created.id, permissions: [row("check_in", "-ce-")] }),
+    ).rejects.toMatchObject({ code: "invalid", message: "Görüntüleme izni olmadan diğer izinler verilemez" });
+    expect(
+      (await db.select().from(userPermissions).where(eq(userPermissions.userId, created.id))).map((p) => p.module),
+    ).toEqual(["check_in"]);
+
+    await setUserPermissions(db, admin, { id: created.id, permissions: [row("check_in", "vce-")] });
+    const [grant] = await db.select().from(userPermissions).where(eq(userPermissions.userId, created.id));
+    expect(grant).toMatchObject({ canView: true, canCreate: true, canEdit: true, canDelete: false });
+  });
+
+  it("üyelik member'dan asistan'a dönünce delete'li satır budanır, tavan içi satır kalır", async () => {
+    const admin = await persistActor(db, adminActor());
+    const created = await createUser(db, admin, {
+      ...base,
+      memberships: [{ department: "checkin", level: "member" }],
+      permissions: [row("check_in", "vced"), row("customers", "vc--")],
+    });
+    await setUserMemberships(db, admin, {
+      id: created.id,
+      memberships: [{ department: "checkin", level: "assistant" }],
+    });
+    expect(
+      (await db.select().from(userPermissions).where(eq(userPermissions.userId, created.id))).map((p) => [
+        p.module,
+        p.canView,
+        p.canCreate,
+        p.canEdit,
+        p.canDelete,
+      ]),
+    ).toEqual([["customers", true, true, false, false]]);
   });
 
   it("admin rolüne yükseltilince üyelik ve izinler temizlenir", async () => {

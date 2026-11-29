@@ -9,6 +9,7 @@ import { can } from "@/features/auth/policy";
 import { isDeletedAccount } from "@/features/users/filter";
 import { AccountPanel } from "@/features/users/components/account-panel";
 import { EditUserForm } from "@/features/users/components/edit-user-form";
+import { EffectivePermissions } from "@/features/users/components/effective-permissions";
 import { UserDeleteButton } from "@/features/users/components/user-delete-button";
 import { accessSummary } from "@/features/users/form-model";
 import { getUserDetail, listLinkableStaff } from "@/features/users/queries";
@@ -35,12 +36,21 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
         <Link href="/admin/users" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
           ← Kullanıcılar
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">{user.username}</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="mt-2 text-2xl font-semibold break-words">{user.username}</h1>
+        <p className="text-sm text-muted-foreground break-words">
           {accessSummary(user.role, user.memberships)} · {user.isActive ? "Aktif" : "Pasif"}
           {linkedStaff ? ` · Personel: ${linkedStaff.fullName}` : ""}
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Etkin yetkiler</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EffectivePermissions role={user.role} memberships={user.memberships} permissions={user.permissions} />
+        </CardContent>
+      </Card>
 
       {canEdit ? (
         <>

@@ -21,7 +21,7 @@ export function isEmptyRow(row: PermissionRow): boolean {
   return FLAGS.every(([, flag]) => !row[flag]);
 }
 
-/** Satırın açtığı tüm fiiller, üyeliklerden gelen verilebilir tavanın içinde mi? */
+/** Satırın açtığı tüm fiiller, üyeliklerden gelen verilebilir tavanın içinde mi? (asistan tavanında `delete` yoktur.) */
 export function withinCeiling(row: PermissionRow, memberships: readonly Membership[]): boolean {
   const allowed = grantableCeiling(memberships)[row.module] ?? [];
   return FLAGS.every(([verb, flag]) => !row[flag] || allowed.includes(verb));
@@ -39,7 +39,9 @@ export function pruneToCeiling(rows: readonly PermissionRow[], memberships: read
 
 /**
  * Rol, üyelik ve izin satırlarının tutarlılığını denetler: hata mesajı ya da `null`. Sistem yöneticisine
- * departman/izin atanmaz; `user` en az bir departmana üye olmalı ve satırları tavanı aşamaz.
+ * departman/izin atanmaz; `user` en az bir departmana üye olmalı ve satırları tavanı aşamaz. Tavan
+ * member ve assistant üyeliklerini birleştirir (assistant `delete` hariç); her satırda `can_view`
+ * zorunludur, böylece görüntüleme olmadan oluşturma/düzenleme verilemez.
  */
 export function checkAccess(
   role: Role,

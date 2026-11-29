@@ -1,5 +1,6 @@
 import { ADMIN_LABEL } from "@/components/layout/role-labels";
 import {
+  ceilingOf,
   DEPARTMENT_LABELS,
   grantableCeiling,
   LEVEL_LABELS,
@@ -9,7 +10,9 @@ import type { Module, PermissionRow, Verb } from "@/features/auth/policy";
 import type { Role } from "@/features/auth/roles";
 import { PERMISSION_MODULES } from "./schemas";
 
-export const MODULE_LABELS: Record<(typeof PERMISSION_MODULES)[number], string> = {
+export type PermissionModule = (typeof PERMISSION_MODULES)[number];
+
+export const MODULE_LABELS: Record<PermissionModule, string> = {
   events: "Etkinlikler",
   reservations: "Rezervasyonlar",
   check_in: "Check-in",
@@ -34,7 +37,11 @@ export const VERB_FLAGS = [
 
 export type GridRow = { module: Module; label: string; verbs: Verb[] };
 
-/** İzin tablosu satırları: yalnızca `Kullanıcı` düzeyindeki üyeliklerin tavanındaki modüller ve fiiller. */
+/** Yönetici Asistanı izin tablosunun açıklaması. */
+export const ASSISTANT_GRANT_HINT =
+  "Boş bırakılan modüller departman tavanının tamamını alır; seçim yapılan modüllerde yalnız seçilen izinler geçerlidir (silme yok).";
+
+/** İzin tablosu satırları: üyeliklerin verilebilir tavanındaki modüller ve fiiller (asistan `delete` hariç). */
 export function permissionGrid(memberships: readonly Membership[]): GridRow[] {
   const ceiling = grantableCeiling(memberships);
   return PERMISSION_MODULES.flatMap((module) => {
@@ -59,6 +66,46 @@ export function pruneGrants(grants: readonly PermissionRow[], memberships: reado
     if (row.canView || row.canCreate || row.canEdit || row.canDelete) pruned.push(row);
   }
   return pruned;
+}
+
+export type EffectiveRow = PermissionRow & { module: PermissionModule };
+
+/**
+ * Kullanıcının gerçekte aldığı modül yetkileri (`policy.ts` kararıyla aynı): sistem yöneticisi tüm
+ * modüllerde tam yetkili; departman yöneticisi tavanın tamamını, asistan satır yoksa `delete` dışındaki
+ * tavanı, satır varsa satırla tavanın kesişimini, kullanıcı ise yalnız izin satırındaki bayrakları alır.
+ */
+export function effectivePermissions(
+  role: Role,
+  memberships: readonly Membership[],
+  permissions: readonly PermissionRow[],
+): EffectiveRow[] {
+  if (role === "admin") {
+    return PERMISSION_MODULES.map((module) => ({
+      module,
+      canView: true,
+      canCreate: true,
+      canEdit: true,
+      canDelete: true,
+    }));
+  }
+  const hasRow = new Set(permissions.map((row) => row.module));
+  const granted = (module: Module, flag: keyof Omit<PermissionRow, "module">) =>
+    permissions.some((row) => row.module === module && row[flag]);
+  const rows: EffectiveRow[] = [];
+  for (const mod of PERMISSION_MODULES) {
+    const row: EffectiveRow = { module: mod, canView: false, canCreate: false, canEdit: false, canDelete: false };
+    for (const [verb, flag] of VERB_FLAGS) {
+      row[flag] = memberships.some(({ department, level }) => {
+        if (!ceilingOf(department, mod).includes(verb)) return false;
+        if (level === "manager") return true;
+        const allowedByRow = granted(mod, flag);
+        return level === "assistant" ? verb !== "delete" && (!hasRow.has(mod) || allowedByRow) : allowedByRow;
+      });
+    }
+    if (row.canView || row.canCreate || row.canEdit || row.canDelete) rows.push(row);
+  }
+  return rows;
 }
 
 /** Liste sütunu: "Sistem Yöneticisi" ya da "Departman · Düzey, …". */

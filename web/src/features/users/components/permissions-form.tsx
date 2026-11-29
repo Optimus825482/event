@@ -2,16 +2,18 @@
 
 import type { Membership } from "@/features/auth/departments";
 import type { PermissionRow, Verb } from "@/features/auth/policy";
-import { permissionGrid, VERB_FLAGS } from "../form-model";
+import { ASSISTANT_GRANT_HINT, permissionGrid, VERB_FLAGS } from "../form-model";
 
 type Flag = (typeof VERB_FLAGS)[number][1];
 
 const EMPTY = { canView: false, canCreate: false, canEdit: false, canDelete: false } as const;
 
 /**
- * Kullanıcıya verilen modül izinleri (denetimli bileşen). Tablo yalnızca `Kullanıcı` düzeyindeki
- * üyeliklerin tavanını gösterir; yönetici/asistan düzeyi için salt-okunur açıklama yazılır.
- * İşaretli kutu verilen yetkidir; tavan dışındaki fiilin kutusu gösterilmez.
+ * Kullanıcıya verilen modül izinleri (denetimli bileşen). Tablo, `Kullanıcı` ve `Yönetici Asistanı`
+ * düzeyindeki üyeliklerin verilebilir tavanını gösterir (asistan için `delete` yok); yönetici düzeyi
+ * için salt-okunur açıklama yazılır. İşaretli kutu verilen yetkidir; tavan dışındaki fiilin kutusu
+ * gösterilmez. Asistanda boş satır tavanın tamamı anlamına gelir, seçim yapılan satır ise tavanla
+ * kesişir.
  */
 export function PermissionsForm({
   memberships,
@@ -23,7 +25,8 @@ export function PermissionsForm({
   onChange: (next: PermissionRow[]) => void;
 }) {
   const grid = permissionGrid(memberships);
-  const hasElevated = memberships.some((m) => m.level !== "member");
+  const hasManager = memberships.some((m) => m.level === "manager");
+  const hasAssistant = memberships.some((m) => m.level === "assistant");
 
   function setFlag(module: PermissionRow["module"], flag: Flag, checked: boolean) {
     const current = value.find((row) => row.module === module) ?? { module, ...EMPTY };
@@ -37,18 +40,25 @@ export function PermissionsForm({
 
   return (
     <div className="min-w-0 space-y-3">
-      {hasElevated ? (
-        <p className="text-sm text-muted-foreground">Departmanın tüm modülleri (asistan: silme hariç)</p>
+      {hasManager && hasAssistant ? (
+        <p className="text-sm text-muted-foreground">
+          Yönetici olduğunuz departmanlarda tüm yetkiler geçerlidir; asistan veya kullanıcı olduğunuz
+          departmanlarda aşağıdaki seçimler uygulanır.
+        </p>
+      ) : hasManager ? (
+        <p className="text-sm text-muted-foreground">Yönetici düzeyi departman tavanının tamamını alır.</p>
+      ) : hasAssistant ? (
+        <p className="text-sm text-muted-foreground">{ASSISTANT_GRANT_HINT}</p>
       ) : null}
       {grid.length > 0 ? (
         <div className="overflow-x-auto">
           <p className="mb-1 text-sm font-medium">İzin ver</p>
-          <table className="w-full text-sm">
+          <table className="w-full min-w-max text-sm">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="py-2 pr-4 font-medium">Modül</th>
+                <th className="py-2 pr-4 font-medium whitespace-nowrap">Modül</th>
                 {VERB_FLAGS.map(([, , label]) => (
-                  <th key={label} className="py-2 pr-4 font-medium">
+                  <th key={label} className="py-2 pr-4 font-medium whitespace-nowrap">
                     {label}
                   </th>
                 ))}

@@ -313,7 +313,8 @@ export async function resetUserPassword(
 
 /**
  * Kullanıcının modül izin satırlarını verilen listeyle değiştirir (boş liste = hepsini kaldır).
- * Satırlar verilen yetkidir ve kullanıcının üyeliklerinden gelen tavanı aşamaz.
+ * Satırlar verilen yetkidir ve kullanıcının üyeliklerinden gelen tavanı aşamaz; asistan tavanında
+ * `delete` yoktur ve satırda `can_view` zorunludur.
  */
 export async function setUserPermissions(
   db: Db | Tx,
