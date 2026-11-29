@@ -48,7 +48,7 @@ export const eventActionDefs = {
     },
   }),
   reviewSettings: def({
-    module: "events",
+    module: "reviews",
     verb: "edit",
     input: reviewSettingsSchema,
     handler: async ({ actor, input }) => {

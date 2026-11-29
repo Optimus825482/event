@@ -7,16 +7,18 @@ import { isUuid } from "@/lib/identifiers";
 import { logError } from "@/lib/log";
 import { sweepExpiredHolds } from "./orders-service";
 import { getOrderDetail, getOrdersOverview, type OrderDetail, type OrdersOverview } from "./queries";
+import { ordersOverviewSchema } from "./schemas";
 
 /** Yetkisizlikte `ForbiddenError` (403) fırlar; geçersiz kimlik ve olmayan kayıt 404 verir. */
-export async function loadOrdersOverview(eventId: string): Promise<OrdersOverview> {
+export async function loadOrdersOverview(eventId: string, search?: string): Promise<OrdersOverview> {
   const actor = await requirePolicyActor();
   authorize(actor, "ticketing", "view");
   if (!isUuid(eventId)) notFound();
   // Fırsatçı süpürme: süresi dolan tutmalar veritabanında da `expired` olur (sınırlı; hata listeyi bozmaz).
   await sweepExpiredHolds(db).catch((error: unknown) => logError("ticketing.sweepExpiredHolds", error));
+  const parsed = ordersOverviewSchema.shape.search.safeParse(search);
   try {
-    return await getOrdersOverview(db, actor, eventId);
+    return await getOrdersOverview(db, actor, eventId, { search: parsed.success ? parsed.data : undefined });
   } catch (error) {
     if (error instanceof DomainError && error.code === "not_found") notFound();
     throw error;

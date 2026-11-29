@@ -19,11 +19,12 @@ export const ALLOCATION_LABELS: Record<TableAllocation, string> = {
   closed: "Kapalı",
 };
 
-export const SALE_MODES = ["table", "seat"] as const;
+export const SALE_MODES = ["table", "quantity", "seat"] as const;
 export type SaleMode = (typeof SALE_MODES)[number];
 
 export const SALE_MODE_LABELS: Record<SaleMode, string> = {
   table: "Masa bazlı",
+  quantity: "Masa + adet",
   seat: "Sandalye bazlı",
 };
 

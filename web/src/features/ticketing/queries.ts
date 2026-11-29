@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { eventTables, orders, paymentAttempts, tableSeatSlots, tickets } from "@/db/schema";
 import { seatNoShown, type SaleCategory } from "@/domain/seating";
@@ -8,6 +8,7 @@ import { getEventOrThrow } from "@/features/events/service";
 import { getSaleSettings } from "@/features/seating/settings-service";
 import { DomainError } from "@/lib/action";
 import { byLabel } from "@/lib/compare";
+import { escapeLike } from "@/lib/identifiers";
 import { getSeatOccupancy } from "./occupancy";
 import { getSalesTotals } from "./stats";
 
@@ -128,16 +129,41 @@ function toListRow(order: OrderRecord, labels: string[], seatCount: number): Ord
   };
 }
 
+/** PNR veya alıcı adına göre arama; `XXXX-XXXX` biçimindeki PNR de tire olmadan eşleşir. */
+function searchCondition(term: string): SQL | undefined {
+  const pattern = `%${escapeLike(term)}%`;
+  const conditions: SQL[] = [
+    ilike(orders.pnr, pattern),
+    ilike(orders.buyerFirstName, pattern),
+    ilike(orders.buyerLastName, pattern),
+  ];
+  const compact = term.replace(/[^0-9a-z]/gi, "");
+  if (compact !== "" && compact !== term) conditions.push(ilike(orders.pnr, `%${escapeLike(compact)}%`));
+  return or(...conditions);
+}
+
 /** Etkinliğin iç sipariş ekranı: sipariş listesi, online masaların doluluğu ve satış toplamları. */
-export async function getOrdersOverview(ex: Db | Tx, actor: Actor, eventId: string): Promise<OrdersOverview> {
+export async function getOrdersOverview(
+  ex: Db | Tx,
+  actor: Actor,
+  eventId: string,
+  filter: { search?: string } = {},
+): Promise<OrdersOverview> {
   authorize(actor, "ticketing", "view");
   const event = await getEventOrThrow(ex, eventId);
   const { currency } = await getSaleSettings(ex, eventId);
 
+  const conditions: (SQL | undefined)[] = [eq(orders.eventId, eventId), listed];
+  const search = filter.search?.trim();
+  if (search) {
+    const condition = searchCondition(search);
+    if (condition) conditions.push(condition);
+  }
+
   const orderRows = await ex
     .select(orderColumns)
     .from(orders)
-    .where(and(eq(orders.eventId, eventId), listed))
+    .where(and(...conditions))
     .orderBy(desc(orders.createdAt), desc(orders.id));
 
   const labelsByOrder = new Map<string, string[]>();

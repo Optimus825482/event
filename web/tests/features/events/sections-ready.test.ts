@@ -10,6 +10,7 @@ describe("etkinlik bölümleri (fazlar hazır)", () => {
   it("bayraklar açılınca Finans ve Siparişler görünür", () =>
     expect(visibleEventSections(managerActor("entertainment")).map((s) => s.key)).toEqual([
       "overview",
+      "organization",
       "tables",
       "finance",
       "orders",

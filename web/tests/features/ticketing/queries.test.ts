@@ -152,4 +152,32 @@ describe("iç sipariş okuma", () => {
     const expDetail = await getOrderDetail(db, actor, { eventId: expMode.event.id, orderId: expHold.orderId });
     expect(expDetail.tickets[0]?.seatNo).toBeNull();
   });
+
+  it("liste: PNR ve alıcı adına göre arama; eşleşmeyende boş liste", async () => {
+    const {
+      event,
+      tables: [a1, b1],
+    } = await saleEvent({ tables: [{ label: "A1" }, { label: "B1" }] });
+    const actor = await persistActor(db, managerActor("entertainment"));
+    const orderA = await createPaidOrder(db, {
+      eventId: event.id,
+      items: [{ tableId: a1!.id, quantity: 1 }],
+      buyer: { firstName: "Mert", lastName: "Kaya", email: "mert@example.com" },
+    });
+    const orderB = await createPaidOrder(db, {
+      eventId: event.id,
+      items: [{ tableId: b1!.id, quantity: 1 }],
+      buyer: { firstName: "Zeynep", lastName: "Demir", email: "zeynep@example.com" },
+    });
+    const pnr = orderA.pnr;
+    expect(pnr).not.toBeNull();
+    const idsOf = async (search: string) =>
+      (await getOrdersOverview(db, actor, event.id, { search })).orders.map((o) => o.orderId);
+
+    expect(await idsOf(pnr!.toLowerCase())).toEqual([orderA.orderId]);
+    expect(await idsOf(`${pnr!.slice(0, 4)}-${pnr!.slice(4)}`)).toEqual([orderA.orderId]);
+    expect(await idsOf("kaya")).toEqual([orderA.orderId]);
+    expect(await idsOf("ZEYNEP")).toEqual([orderB.orderId]);
+    expect(await idsOf("eşleşmeyen-alıcı")).toEqual([]);
+  });
 });

@@ -30,6 +30,16 @@ describe("sistem ayarları", () => {
     expect(await db.select().from(systemSettings)).toHaveLength(1);
     expect(results[0]?.companyName).toBe("EventFlow");
     expect(results[0]?.smtpPasswordSet).toBe(false);
+    expect(results[0]?.eventStartLeadMinutes).toBe(180);
+    expect(results[0]?.eventCompleteDelayMinutes).toBe(60);
+  });
+
+  it("etkinlik yaşam döngüsü sürelerini günceller", async () => {
+    const admin = await actorOf(adminActor());
+    const out = await updateSettings(db, admin, { eventStartLeadMinutes: 0, eventCompleteDelayMinutes: 720 });
+    expect(out.eventStartLeadMinutes).toBe(0);
+    expect(out.eventCompleteDelayMinutes).toBe(720);
+    expect((await getSettings(db, admin)).eventCompleteDelayMinutes).toBe(720);
   });
 
   it("SMTP parolası getSettings çıktısında yok; yalnızca smtpPasswordSet var", async () => {
@@ -96,6 +106,12 @@ describe("sistem ayarları", () => {
     expect(updateSettingsSchema.safeParse({ smtpFromEmail: "gecersiz" }).success).toBe(false);
     expect(updateSettingsSchema.safeParse({ companyName: "   " }).success).toBe(false);
     expect(updateSettingsSchema.parse({ smtpHost: "  " }).smtpHost).toBeNull();
+    expect(updateSettingsSchema.safeParse({ eventStartLeadMinutes: -1 }).success).toBe(false);
+    expect(updateSettingsSchema.safeParse({ eventStartLeadMinutes: 721 }).success).toBe(false);
+    expect(updateSettingsSchema.safeParse({ eventStartLeadMinutes: 1.5 }).success).toBe(false);
+    expect(updateSettingsSchema.safeParse({ eventStartLeadMinutes: 0 }).success).toBe(true);
+    expect(updateSettingsSchema.safeParse({ eventCompleteDelayMinutes: 720 }).success).toBe(true);
+    expect(updateSettingsSchema.safeParse({ eventCompleteDelayMinutes: 721 }).success).toBe(false);
   });
 
   it("şema: logo ve şifreli alan istemciden kabul edilmez", () => {

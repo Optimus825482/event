@@ -37,6 +37,15 @@ async function allocationOf(id: string): Promise<TableAllocation> {
   return r.a;
 }
 
+async function releasedAtOf(id: string): Promise<Date | null> {
+  const [r] = await db
+    .select({ at: eventTables.releasedFromCasinoAt })
+    .from(eventTables)
+    .where(eq(eventTables.id, id));
+  if (!r) throw new Error("masa yok");
+  return r.at;
+}
+
 const slotsOf = async (id: string) =>
   db
     .select({ id: tableSeatSlots.id })
@@ -168,6 +177,21 @@ describe("Casino tahsisi", () => {
     expect(res.updated).toBe(2);
     expect(await allocationOf(a1.id)).toBe("pending");
     expect(await allocationOf(a2.id)).toBe("pending");
+  });
+
+  it("serbest bırakılan masa işaretlenir; yeniden Casino'ya ayırma işareti temizler", async () => {
+    const { event, casino, mk } = await setup();
+    const a1 = await mk("A1", "casino");
+    const a2 = await mk("A2", "casino");
+    expect(await releasedAtOf(a1.id)).toBeNull();
+
+    await releaseFromCasino(db, casino, { eventId: event.id, tableIds: [a1.id, a2.id] });
+    expect(await releasedAtOf(a1.id)).toBeInstanceOf(Date);
+    expect(await releasedAtOf(a2.id)).toBeInstanceOf(Date);
+
+    await allocateToCasino(db, casino, { eventId: event.id, tableIds: [a1.id] });
+    expect(await releasedAtOf(a1.id)).toBeNull();
+    expect(await releasedAtOf(a2.id)).toBeInstanceOf(Date);
   });
 
   it("casino olmayan masa serbest bırakılamaz", async () => {
@@ -329,6 +353,20 @@ describe("satış tahsisi", () => {
     expect(
       await setSaleAllocation(db, ent, { eventId: event.id, tableIds: [a1.id], allocation: "pending" }),
     ).toEqual({ updated: 1 });
+  });
+
+  it("satışa alınan (online/closed) masa Casino işaretini temizler", async () => {
+    const { event, casino, ent, mk } = await setup();
+    const a1 = await mk("A1", "casino");
+    const a2 = await mk("A2", "casino");
+    await releaseFromCasino(db, casino, { eventId: event.id, tableIds: [a1.id, a2.id] });
+    expect(await releasedAtOf(a1.id)).toBeInstanceOf(Date);
+    expect(await releasedAtOf(a2.id)).toBeInstanceOf(Date);
+
+    await setSaleAllocation(db, ent, { eventId: event.id, tableIds: [a1.id], allocation: "online" });
+    await setSaleAllocation(db, ent, { eventId: event.id, tableIds: [a2.id], allocation: "closed" });
+    expect(await releasedAtOf(a1.id)).toBeNull();
+    expect(await releasedAtOf(a2.id)).toBeNull();
   });
 
   it("casino masanın satış durumu değiştirilemez", async () => {

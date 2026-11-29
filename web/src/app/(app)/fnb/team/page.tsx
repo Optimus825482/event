@@ -17,7 +17,7 @@ import { getLeaderDashboard } from "@/features/reviews/leader-queries";
 import { canUseLeaderPanel } from "@/features/reviews/leader-scope";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
 
-export const metadata: Metadata = { title: "Lider Paneli | EventFlow" };
+export const metadata: Metadata = { title: "Kaptan Paneli | EventFlow" };
 
 export default async function LeaderDashboardPage() {
   const actor = await requirePolicyActor();
@@ -28,7 +28,7 @@ export default async function LeaderDashboardPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title={`Hoş geldin, ${actor.username}`}
-        description="Lider Paneli"
+        description="Kaptan Paneli"
         icon={
           <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white">
             <Award aria-hidden className="size-6" />
@@ -52,7 +52,7 @@ export default async function LeaderDashboardPage() {
         <EmptyState
           icon={<UsersRound />}
           title="Henüz bir takımınız yok"
-          description="Bir etkinlikte ekip lideri, süpervizör ya da kısım sorumlusu olarak atandığınızda takımınız ve etkinlikleriniz burada görünür."
+          description="Bir etkinlikte ekip kaptanı, şef ya da kısım sorumlusu olarak atandığınızda takımınız ve etkinlikleriniz burada görünür."
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">

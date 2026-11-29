@@ -32,7 +32,7 @@ export type ReviewBasis = "captain" | "supervisor" | "section_head" | "manager";
 
 export const REVIEW_BASIS_LABELS: Record<ReviewBasis, string> = {
   captain: "Kaptan",
-  supervisor: "Şef / Süpervizör",
+  supervisor: "Şef",
   section_head: "Kısım Sorumlusu",
   manager: "F&B Yönetimi",
 };

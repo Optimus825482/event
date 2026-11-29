@@ -3,7 +3,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { orders, tableSeatSlots, tickets } from "@/db/schema";
-import { createHold, type HoldItem } from "@/features/ticketing/orders-service";
+import { createHold, QUANTITY_SEAT_NOS_MESSAGE, type HoldItem } from "@/features/ticketing/orders-service";
 import { truncateAll } from "../../helpers/db";
 import { caughtSales, saleEvent } from "./fixtures";
 
@@ -91,6 +91,20 @@ describe("numaralı sandalye tutma", () => {
     const err = await caughtSales(hold(event.id, [{ tableId: t!.id, quantity: seats, seatNos: range(seats) }]));
     expect(err.salesCode).toBe("invalid");
     expect(await rowCounts()).toEqual({ orders: 0, tickets: 0 });
+  });
+
+  it("masa + adet kipinde seatNos açık hatayla reddedilir; adet sıradaki boş yuvalara gider", async () => {
+    const {
+      event,
+      tables: [a1],
+    } = await saleEvent({ settings: { saleMode: "quantity" } });
+    const err = await caughtSales(hold(event.id, [{ tableId: a1!.id, quantity: 2, seatNos: [1, 2] }]));
+    expect(err.salesCode).toBe("invalid");
+    expect(err.message).toBe(QUANTITY_SEAT_NOS_MESSAGE);
+    expect(err.details).toEqual({ tableId: a1!.id });
+    expect(await rowCounts()).toEqual({ orders: 0, tickets: 0 });
+    await hold(event.id, [{ tableId: a1!.id, quantity: 3 }]);
+    expect(await heldSeatNos(a1!.id)).toEqual([1, 2, 3]);
   });
 
   it("masa bazlı kipte masa bütün satılır (shared_tables açık olsa da)", async () => {

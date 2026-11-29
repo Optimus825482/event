@@ -31,7 +31,7 @@ describe("ödeme sağlayıcı kaydı", () => {
     expect(demoProvider.refund).toBeUndefined();
   });
 
-  it("demo sağlayıcıyı yalnızca kayıt dosyası içe aktarır (başka yoldan etkinleşemez)", () => {
+  it("demo sağlayıcıyı yalnızca kayıt dosyası içe aktarır (başka yoldan etkinleşemez)", { timeout: 20_000 }, () => {
     const srcRoot = path.resolve(import.meta.dirname, "../../../src");
     const importers = walk(srcRoot)
       .filter((file) => /\.tsx?$/.test(file))

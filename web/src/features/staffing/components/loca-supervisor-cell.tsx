@@ -29,14 +29,14 @@ export function LocaSupervisorCell({
       {canEdit && group ? (
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="sm" variant="ghost" aria-label={`${groupName ?? "Loca grubu"} süpervizörünü değiştir`}>
+            <Button size="sm" variant="ghost" aria-label={`${groupName ?? "Loca grubu"} şefini değiştir`}>
               Değiştir
             </Button>
           </DialogTrigger>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
             <DialogHeader>
-              <DialogTitle>{groupName ?? "Loca grubu"} — Süpervizör</DialogTitle>
-              <DialogDescription>Seçim taslağa yazılır; &quot;Tümünü kaydet&quot; ile kaydedilir.</DialogDescription>
+              <DialogTitle>{groupName ?? "Loca grubu"} — Şef</DialogTitle>
+              <DialogDescription>Seçim taslağa yazılır; &quot;Planı kaydet ve devret&quot; ile kaydedilir.</DialogDescription>
             </DialogHeader>
             <GroupSupervisorField groupId={groupId} readOnly={false} />
           </DialogContent>

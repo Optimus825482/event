@@ -29,7 +29,7 @@ export async function sendOrderEmail(
   db: Db,
   orderId: string,
   createTransport: TransportFactory = createSmtpTransport,
-  options: { siteUrl?: string | undefined } = {},
+  options: { siteUrl?: string | undefined; appUrl?: string | undefined } = {},
 ): Promise<{ sentTo: string }> {
   const [order] = await db
     .select({
@@ -81,6 +81,8 @@ export async function sendOrderEmail(
   const buyerName = `${order.buyerFirstName ?? ""} ${order.buyerLastName ?? ""}`.trim();
   const siteUrl = ("siteUrl" in options ? options.siteUrl : env.SALES_SITE_URL)?.replace(/\/+$/, "");
   const link = siteUrl ? `${siteUrl}/bilet/${signOrderToken(orderId)}` : null;
+  const appUrl = ("appUrl" in options ? options.appUrl : env.BETTER_AUTH_URL)?.replace(/\/+$/, "");
+  const findTableLink = appUrl ? `${appUrl}/masam` : null;
   const total = `${order.totalAmount} ${order.currency}`;
   const tableLines = perTable.map((t) =>
     t.seatNos.length > 0 ? `${t.label}: ${t.count} kişi · Sandalye ${t.seatNos.join(", ")}` : `${t.label}: ${t.count} kişi`,
@@ -98,6 +100,7 @@ export async function sendOrderEmail(
     `Toplam: ${total}`,
     "",
     entryNote,
+    ...(findTableLink ? [`Masanızı bulmak için: ${findTableLink}`] : []),
     ...(link ? [`Biletlerinizi görüntülemek için: ${link}`] : []),
     "",
     `Bu e-posta ${company} tarafından otomatik olarak gönderilmiştir.`,
@@ -119,7 +122,7 @@ ${order.isDemo ? `<p style="background:#fef3c7;border-radius:8px;padding:8px 12p
 <p>Toplam: <strong>${esc(total)}</strong></p>
 <p>${esc(entryNote)}</p>
 ${qrImages}
-${link ? `<p><a href="${esc(link)}">Biletlerinizi görüntüleyin</a></p>\n` : ""}<p style="color:#6b7280;font-size:12px">Bu e-posta ${esc(company)} tarafından otomatik olarak gönderilmiştir.</p>
+${findTableLink ? `<p><a href="${esc(findTableLink)}">Masanızı bulun</a></p>\n` : ""}${link ? `<p><a href="${esc(link)}">Biletlerinizi görüntüleyin</a></p>\n` : ""}<p style="color:#6b7280;font-size:12px">Bu e-posta ${esc(company)} tarafından otomatik olarak gönderilmiştir.</p>
 </div></body></html>`;
 
   const attachments: MailMessage["attachments"] = [];

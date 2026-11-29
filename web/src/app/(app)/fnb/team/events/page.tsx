@@ -15,7 +15,7 @@ import { listLeaderEvents } from "@/features/reviews/leader-queries";
 import { canUseLeaderPanel } from "@/features/reviews/leader-scope";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
 
-export const metadata: Metadata = { title: "Etkinlikler | Lider | EventFlow" };
+export const metadata: Metadata = { title: "Etkinlikler | Kaptan | EventFlow" };
 
 function first(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value) || undefined;
@@ -71,7 +71,7 @@ export default async function LeaderEventsPage({
         <EmptyState
           icon={<CalendarDays />}
           title="Etkinlik bulunamadı"
-          description="Kriterlere uyan atanmış etkinlik yok. Bir etkinlikte ekip lideri, süpervizör ya da kısım sorumlusu olarak atandığınızda burada görünür."
+          description="Kriterlere uyan atanmış etkinlik yok. Bir etkinlikte ekip kaptanı, şef ya da kısım sorumlusu olarak atandığınızda burada görünür."
         />
       ) : (
         <ul className="space-y-3">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Settings, UserCheck, UserMinus, UserX, Users } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -38,9 +39,7 @@ export default async function StaffPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requirePolicyActor();
-  if (!can(actor, "staff", "view")) {
-    return <p className="text-sm text-muted-foreground">Bu sayfayı görüntüleme yetkiniz yok.</p>;
-  }
+  if (!can(actor, "staff", "view")) notFound();
 
   const raw = await searchParams;
   const canReviews = can(actor, "reviews", "view");

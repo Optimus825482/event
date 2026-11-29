@@ -91,8 +91,8 @@ export async function updateGuestCount(
   raw: UpdateGuestCountInput,
 ): Promise<{ reservationId: string; guestCount: number }> {
   const input = updateGuestCountInput.parse(raw);
-  // Kişi sayısı rezervasyonu düzenler: `reservations:edit` gerekir.
-  authorize(actor, "reservations", "edit");
+  // Kapı personeli kişi sayısını check-in yetkisiyle düzeltir; genel rezervasyon düzenleme yetkisi gerekmez.
+  authorize(actor, "check_in", "edit");
   return db.transaction(async (tx) => {
     const [ref] = await tx
       .select({ eventId: reservations.eventId })

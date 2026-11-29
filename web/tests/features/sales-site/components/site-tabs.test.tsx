@@ -10,18 +10,27 @@ describe("SiteTabs ve parseSiteTab", () => {
   it("sipariş yetkisi yokken Siparişler bağlantısı çizilmez", () => {
     render(<SiteTabs eventId="ev-1" active="icerik" canSeeOrders={false} />);
     expect(screen.getByRole("link", { name: "Site içeriği" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "E-bilet & QR" }).getAttribute("href")).toBe("/sales-site/ev-1?tab=bilet");
     expect(screen.queryByRole("link", { name: "Siparişler" })).toBeNull();
   });
 
-  it("sipariş yetkisi varken iki sekme çizilir", () => {
+  it("sipariş yetkisi varken üç sekme çizilir", () => {
     render(<SiteTabs eventId="ev-1" active="siparisler" canSeeOrders={true} />);
     expect(screen.getByRole("link", { name: "Site içeriği" }).getAttribute("href")).toBe("/sales-site/ev-1");
+    expect(screen.getByRole("link", { name: "E-bilet & QR" }).getAttribute("href")).toBe("/sales-site/ev-1?tab=bilet");
     expect(screen.getByRole("link", { name: "Siparişler" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("bilet sekmesi aktifken işaretlenir", () => {
+    render(<SiteTabs eventId="ev-1" active="bilet" canSeeOrders={false} />);
+    expect(screen.getByRole("link", { name: "E-bilet & QR" }).getAttribute("aria-current")).toBe("page");
   });
 
   it.each([
     ["siparisler", true, "siparisler"],
     ["siparisler", false, "icerik"],
+    ["bilet", true, "bilet"],
+    ["bilet", false, "bilet"],
     [undefined, true, "icerik"],
     ["x", true, "icerik"],
     [["siparisler", "icerik"], true, "icerik"],

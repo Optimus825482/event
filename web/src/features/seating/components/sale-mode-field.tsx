@@ -4,11 +4,12 @@ import { SALE_MODES, SALE_MODE_LABELS, type SaleMode } from "@/domain/seating";
 import { cn } from "@/lib/utils";
 
 export const SALE_MODE_HINTS: Record<SaleMode, string> = {
-  table: "Her masa bütün olarak satılır",
-  seat: "Alıcı numaralı sandalyeleri tek tek seçer; localar bütün satılır",
+  table: "Masalar bütün olarak satılır.",
+  quantity: "Misafir masayı seçer, kişi sayısını belirler; sandalye numarası seçilmez.",
+  seat: "Masadan numaralı sandalye seçilir.",
 };
 
-/** Etkinlik satış şekli seçicisi: masa bazlı veya sandalye bazlı. */
+/** Etkinlik satış şekli seçicisi: masa bazlı, masa + adet veya sandalye bazlı. */
 export function SaleModeField({
   value,
   onChange,
@@ -28,7 +29,7 @@ export function SaleModeField({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium leading-none">Satış şekli</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-3">
         {SALE_MODES.map((mode) => {
           const inputId = `${idPrefix}sale-mode-${mode}`;
           const labelId = `${inputId}-label`;

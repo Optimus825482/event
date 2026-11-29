@@ -88,7 +88,7 @@ describe("hiyerarşik değerlendirme yetkisi", () => {
   it("dayanak etiketleri Türkçedir", () => {
     expect(REVIEW_BASIS_LABELS).toEqual({
       captain: "Kaptan",
-      supervisor: "Şef / Süpervizör",
+      supervisor: "Şef",
       section_head: "Kısım Sorumlusu",
       manager: "F&B Yönetimi",
     });

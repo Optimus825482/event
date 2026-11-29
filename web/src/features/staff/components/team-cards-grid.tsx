@@ -31,8 +31,8 @@ export function TeamCardsGrid({ teams, canOrganize }: { teams: TeamCard[]; canOr
           <dl className="space-y-1.5 text-sm text-slate-400">
             <div className="flex items-center gap-2">
               <Crown aria-hidden className="size-4 text-amber-400" />
-              <dt className="sr-only">Lider</dt>
-              <dd>{team.leaderName ?? "Lider atanmadı"}</dd>
+              <dt className="sr-only">Kaptan</dt>
+              <dd>{team.leaderName ?? "Kaptan atanmadı"}</dd>
             </div>
             <div className="flex items-center gap-2">
               <Users aria-hidden className="size-4 text-blue-400" />

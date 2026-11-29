@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory } from "@/domain/seating";
 import { cn } from "@/lib/utils";
 import type { SeatingTable } from "../queries";
-import { parseSellableInput } from "../view-model";
+import { isReleasedFromCasino, parseSellableInput } from "../view-model";
 import { AllocationBadge, INFO_TONES } from "./allocation-badge";
 
 export type ClassifyPatch = { category?: SaleCategory; sellableSeats?: number | null };
@@ -96,6 +96,7 @@ export function SeatingTableList({
   onToggleAll,
   onClassifyOne,
   onInvalidInput,
+  emptyMessage = "Bu etkinlikte henüz masa yok.",
 }: {
   tables: readonly SeatingTable[];
   selectedIds: ReadonlySet<string>;
@@ -106,12 +107,13 @@ export function SeatingTableList({
   onClassifyOne: (tableId: string, patch: ClassifyPatch) => Promise<boolean>;
   /** Satır içi alanda doğrulama hatası olunca eski sunucu hatasını temizlemek için. */
   onInvalidInput: () => void;
+  emptyMessage?: string;
 }) {
   const allSelected = tables.length > 0 && tables.every((t) => selectedIds.has(t.id));
   const someSelected = !allSelected && tables.some((t) => selectedIds.has(t.id));
 
   if (tables.length === 0) {
-    return <p className="p-4 text-sm text-muted-foreground">Bu etkinlikte henüz masa yok.</p>;
+    return <p className="p-4 text-sm text-muted-foreground">{emptyMessage}</p>;
   }
 
   return (
@@ -164,6 +166,11 @@ export function SeatingTableList({
                 {table.hasActiveReservation ? (
                   <Badge variant="outline" className={cn(INFO_TONES.reserved)}>
                     Rezervasyonlu
+                  </Badge>
+                ) : null}
+                {isReleasedFromCasino(table) ? (
+                  <Badge variant="outline" className={cn(INFO_TONES.released, "whitespace-nowrap")}>
+                    Casino&apos;dan bırakıldı
                   </Badge>
                 ) : null}
               </div>

@@ -5,6 +5,8 @@ import {
   ALLOCATION_COLORS,
   casinoMove,
   CATEGORY_COLORS,
+  filterSeatingTables,
+  isReleasedFromCasino,
   parseSellableInput,
   parseWholeNumber,
   planColors,
@@ -24,6 +26,7 @@ const t = (o: Partial<SeatingTable>): SeatingTable => ({
   allocation: "pending",
   isLoca: false,
   hasActiveReservation: false,
+  releasedFromCasinoAt: null,
   ...o,
 });
 
@@ -121,4 +124,27 @@ describe("Casino tahsis geçişi", () => {
     [{ allocation: "online", hasActiveReservation: false }, null],
     [{ allocation: "closed", hasActiveReservation: false }, null],
   ] as const)("casinoMove(%j) = %s", (table, move) => expect(casinoMove(table)).toBe(move));
+});
+
+describe("Casino'dan bırakılma işareti", () => {
+  const releasedAt = new Date("2026-11-29T18:00:00Z");
+
+  it.each([
+    [{ allocation: "pending", releasedFromCasinoAt: releasedAt }, true],
+    [{ allocation: "pending", releasedFromCasinoAt: null }, false],
+    [{ allocation: "online", releasedFromCasinoAt: releasedAt }, false],
+    [{ allocation: "casino", releasedFromCasinoAt: releasedAt }, false],
+  ] as const)("isReleasedFromCasino(%j) = %s", (table, expected) =>
+    expect(isReleasedFromCasino(t(table))).toBe(expected),
+  );
+
+  it("filtre yalnızca yeni bırakılanları gösterir; Tümü sıralamayı korur", () => {
+    const tables = [
+      t({ id: "a", label: "A1", releasedFromCasinoAt: releasedAt }),
+      t({ id: "b", label: "A2" }),
+      t({ id: "c", label: "A3", allocation: "online", releasedFromCasinoAt: releasedAt }),
+    ];
+    expect(filterSeatingTables(tables, "released").map((x) => x.id)).toEqual(["a"]);
+    expect(filterSeatingTables(tables, "all")).toEqual(tables);
+  });
 });

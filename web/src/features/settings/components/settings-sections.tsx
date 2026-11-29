@@ -172,6 +172,65 @@ export function BehaviorSection({ settings }: { settings: PublicSettings }) {
   );
 }
 
+export function LifecycleSection({ settings }: { settings: PublicSettings }) {
+  const { pending, state, save } = useSettingsSave("Etkinlik yaşam döngüsü ayarları kaydedildi");
+  const errors = state?.fieldErrors;
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    save(() =>
+      updateSettingsAction({
+        eventStartLeadMinutes: Number(text(data, "eventStartLeadMinutes")),
+        eventCompleteDelayMinutes: Number(text(data, "eventCompleteDelayMinutes")),
+      }),
+    );
+  }
+
+  return (
+    <SectionCard
+      title="Etkinlik yaşam döngüsü"
+      description="Etkinliklerin otomatik durum geçişleri"
+      state={state}
+      pending={pending}
+      onSubmit={onSubmit}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          id="eventStartLeadMinutes"
+          label="Başlangıçtan kaç dakika önce otomatik başlatılsın"
+          errors={errors?.eventStartLeadMinutes}
+          hint="Etkinlik başlangıcından bu kadar önce 'Başladı' durumuna geçer."
+        >
+          <Input
+            id="eventStartLeadMinutes"
+            name="eventStartLeadMinutes"
+            type="number"
+            min={0}
+            max={720}
+            defaultValue={settings.eventStartLeadMinutes}
+          />
+        </Field>
+        <Field
+          id="eventCompleteDelayMinutes"
+          label="Bitişten kaç dakika sonra otomatik tamamlansın"
+          errors={errors?.eventCompleteDelayMinutes}
+          hint="Etkinlik bitişinden bu kadar sonra 'Tamamlandı' durumuna geçer ve arşivlenir."
+        >
+          <Input
+            id="eventCompleteDelayMinutes"
+            name="eventCompleteDelayMinutes"
+            type="number"
+            min={0}
+            max={720}
+            defaultValue={settings.eventCompleteDelayMinutes}
+          />
+        </Field>
+      </div>
+    </SectionCard>
+  );
+}
+
 export function NotificationsSection({ settings }: { settings: PublicSettings }) {
   const { pending, state, save } = useSettingsSave("Bildirim ayarları kaydedildi");
 

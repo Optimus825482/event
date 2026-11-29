@@ -47,8 +47,13 @@ describe("şema: satış sitesi ekleri", () => {
     });
   });
 
-  it("sale_mode yalnızca table ya da seat olabilir", async () => {
+  it("sale_mode table, quantity ya da seat olabilir", async () => {
     await inRollback(async (tx) => {
+      for (const saleMode of ["table", "quantity", "seat"] as const) {
+        const event = await createEvent(tx);
+        const [row] = await tx.insert(eventSaleSettings).values({ eventId: event.id, saleMode }).returning();
+        expect(row?.saleMode).toBe(saleMode);
+      }
       const event = await createEvent(tx);
       await expectPgError(
         tx,

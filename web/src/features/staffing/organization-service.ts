@@ -164,7 +164,14 @@ export async function getOrganization(db: Db | Tx, actor: Actor, eventId: string
   }
 
   return {
-    event: { id: event.id, name: event.name, status: event.status, startsAt: event.startsAt },
+    event: {
+      id: event.id,
+      name: event.name,
+      status: event.status,
+      startsAt: event.startsAt,
+      reviewEnabled: event.reviewEnabled,
+      reviewHistoryVisible: event.reviewHistoryVisible,
+    },
     editable: event.status !== "completed" && event.status !== "cancelled",
     tables,
     teams: teamRows.map((t) => ({

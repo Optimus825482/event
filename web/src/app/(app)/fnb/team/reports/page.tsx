@@ -9,7 +9,7 @@ import { LeaderNoAccess, LeaderStat, Panel, SectionTitle, TrendText } from "@/fe
 import { getLeaderReport } from "@/features/reviews/leader-queries";
 import { canUseLeaderPanel } from "@/features/reviews/leader-scope";
 
-export const metadata: Metadata = { title: "Raporlar | Lider | EventFlow" };
+export const metadata: Metadata = { title: "Raporlar | Kaptan | EventFlow" };
 
 export default async function LeaderReportsPage() {
   const actor = await requirePolicyActor();
@@ -29,7 +29,7 @@ export default async function LeaderReportsPage() {
       {report.teamCount === 0 ? (
         <EmptyState
           title="Rapor için takım yok"
-          description="Bir etkinlikte ekip lideri, süpervizör ya da kısım sorumlusu olarak atandığınızda raporlar burada görünür."
+          description="Bir etkinlikte ekip kaptanı, şef ya da kısım sorumlusu olarak atandığınızda raporlar burada görünür."
         />
       ) : (
         <div className="space-y-6">

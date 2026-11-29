@@ -52,13 +52,13 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
                     className="h-9 w-10 rounded border border-input"
                   />
                   <NativeSelect
-                    aria-label="Ekip lideri"
+                    aria-label="Ekip kaptanı"
                     className="max-w-xs"
                     value={team.leaderStaffId ?? ""}
                     disabled={readOnly}
                     onChange={(e) => updateTeam(team.id, { leaderStaffId: e.target.value || null })}
                   >
-                    <option value="">Lider yok</option>
+                    <option value="">Kaptan yok</option>
                     {team.members.map((m) => (
                       <option key={m.staffId} value={m.staffId}>
                         {staff.find((s) => s.id === m.staffId)?.fullName ?? "Bilinmeyen personel"}

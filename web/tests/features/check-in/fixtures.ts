@@ -15,7 +15,7 @@ export async function actorOf(actor: Actor): Promise<Actor> {
 
 /** Walk-in yapan kapı personeli: check-in, müşteri ve rezervasyon yetkileri checkin tavanından gelir. */
 export function walkInStaffActor(): Actor {
-  return memberActor("checkin", { check_in: "vc--", customers: "vc--", reservations: "vce-" });
+  return memberActor("checkin", { check_in: "vce-", customers: "vc--", reservations: "vc--" });
 }
 
 /**

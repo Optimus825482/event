@@ -17,7 +17,16 @@ import type { ActionResult } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { classifyTablesAction, seatingOverviewAction, setSaleAllocationAction } from "../actions";
 import type { SeatingOverview } from "../queries";
-import { ALLOCATION_COLORS, CATEGORY_COLORS, planColors, seatingTotals, type SaleMove } from "../view-model";
+import {
+  ALLOCATION_COLORS,
+  CATEGORY_COLORS,
+  filterSeatingTables,
+  isReleasedFromCasino,
+  planColors,
+  seatingTotals,
+  type SaleMove,
+  type TableFilter,
+} from "../view-model";
 import { SaleSettingsForm } from "./sale-settings-form";
 import { SeatingBulkBar } from "./seating-bulk-bar";
 import { SeatingTableList, type ClassifyPatch } from "./seating-table-list";
@@ -27,6 +36,11 @@ type ColorMode = "allocation" | "category";
 const COLOR_MODES: { id: ColorMode; label: string }[] = [
   { id: "allocation", label: "Tahsis" },
   { id: "category", label: "Kategori" },
+];
+
+const TABLE_FILTERS: { id: TableFilter; label: string }[] = [
+  { id: "all", label: "Tümü" },
+  { id: "released", label: "Yeni bırakılanlar" },
 ];
 
 function unwrap<T>(result: ActionResult<T>): T {
@@ -61,12 +75,15 @@ export function SeatingConsole({
 
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [colorMode, setColorMode] = useState<ColorMode>("allocation");
+  const [tableFilter, setTableFilter] = useState<TableFilter>("all");
   const [busy, setBusy] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
 
   const { tables, plan, settings } = data;
   const totals = useMemo(() => seatingTotals(tables), [tables]);
   const colors = useMemo(() => planColors(tables, colorMode), [tables, colorMode]);
+  const releasedCount = useMemo(() => tables.filter(isReleasedFromCasino).length, [tables]);
+  const visibleTables = useMemo(() => filterSeatingTables(tables, tableFilter), [tables, tableFilter]);
   const selectedTables = useMemo(() => tables.filter((t) => selectedIds.has(t.id)), [tables, selectedIds]);
   const outlinedIds = useMemo(() => selectedTables.map((t) => t.id), [selectedTables]);
 
@@ -199,15 +216,45 @@ export function SeatingConsole({
         aria-label="Masa listesi"
         className="min-w-0 rounded-xl border border-border bg-card p-2 text-card-foreground"
       >
+        <div role="group" aria-label="Masa filtresi" className="flex flex-wrap items-center gap-2 p-2">
+          <span className="text-sm font-medium">Göster:</span>
+          {TABLE_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={tableFilter === f.id}
+              onClick={() => setTableFilter(f.id)}
+              className={cn(
+                "min-h-11 rounded-md border px-4 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                tableFilter === f.id
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-card-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {f.label}
+              {f.id === "released" ? ` (${releasedCount})` : null}
+            </button>
+          ))}
+        </div>
         <SeatingTableList
-          tables={tables}
+          tables={visibleTables}
           selectedIds={selectedIds}
           canEdit={canEdit}
           busy={busy}
           onToggle={toggle}
-          onToggleAll={(checked) => setSelectedIds(checked ? new Set(tables.map((t) => t.id)) : new Set())}
+          onToggleAll={(checked) =>
+            setSelectedIds((prev) => {
+              const next = new Set(prev);
+              for (const t of visibleTables) {
+                if (checked) next.add(t.id);
+                else next.delete(t.id);
+              }
+              return next;
+            })
+          }
           onClassifyOne={(tableId, patch) => classify([tableId], patch)}
           onInvalidInput={() => setLastError(null)}
+          emptyMessage={tableFilter === "released" ? "Casino'dan yeni bırakılmış masa yok." : undefined}
         />
       </section>
 

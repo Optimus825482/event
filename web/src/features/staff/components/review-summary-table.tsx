@@ -16,7 +16,7 @@ export function ReviewSummaryTable({ rows }: { rows: StaffReviewSummary[] }) {
       <EmptyState
         icon={<ClipboardCheck />}
         title="Henüz tamamlanmış değerlendirme yok"
-        description="Ekip liderleri değerlendirmeleri tamamladıkça personel özeti burada listelenir."
+        description="Ekip kaptanları değerlendirmeleri tamamladıkça personel özeti burada listelenir."
       />
     );
   }

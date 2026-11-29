@@ -1,0 +1,2 @@
+ALTER TABLE "event_sale_settings" DROP CONSTRAINT "event_sale_settings_sale_mode_valid";--> statement-breakpoint
+ALTER TABLE "event_sale_settings" ADD CONSTRAINT "event_sale_settings_sale_mode_valid" CHECK ("event_sale_settings"."sale_mode" IN ('table', 'quantity', 'seat'));

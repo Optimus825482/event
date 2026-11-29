@@ -77,6 +77,8 @@ describe("demo kalıcı silme", () => {
       }),
     );
 
+    // Demo konserleri günler sonrasına planlıdır; başlatma penceresi denetimi için yakınlaştırılır.
+    await db.update(events).set({ startsAt: new Date(Date.now() - 60_000) }).where(eq(events.id, demoId));
     await changeEventStatus(db, admin, { id: demoId, status: "active" });
     await changeEventStatus(db, admin, { id: demoId, status: "completed" });
     await db.insert(notifications).values({

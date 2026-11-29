@@ -107,7 +107,12 @@ describe("events service", () => {
         const allowed = canTransitionEvent(from, to);
         it(`${from} -> ${to} ${allowed ? "geçer" : "conflict"}`, async () => {
           const actor = await makeActor();
-          const ev = await f.createEvent(db, { organizerId: actor.id, status: from });
+          // Başlatma penceresi (varsayılan 180 dk) denetimi için başlangıç yakınlaştırılır.
+          const ev = await f.createEvent(db, {
+            organizerId: actor.id,
+            status: from,
+            ...(to === "active" ? { startsAt: new Date(Date.now() - 60_000) } : {}),
+          });
           if (allowed) {
             const res = await changeEventStatus(db, actor, { id: ev.id, status: to });
             expect(res.status).toBe(to);
@@ -128,6 +133,57 @@ describe("events service", () => {
       const err = await changeEventStatus(db, actor, { id: ev.id, status: "draft" }).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(DomainError);
       expect((err as DomainError).message).toMatch(/geçilemez/);
+    });
+
+    it("satışa açılmış etkinlik taslağa alınamaz", async () => {
+      const actor = await makeActor();
+      const ev = await f.createEvent(db, {
+        organizerId: actor.id,
+        status: "published",
+        planningStage: "on_sale",
+      });
+      await expect(changeEventStatus(db, actor, { id: ev.id, status: "draft" })).rejects.toMatchObject({
+        code: "conflict",
+        message: "Satışa açılmış etkinlik taslağa alınamaz",
+      });
+    });
+
+    it("satışı kapanmış etkinlik iptal edilemez", async () => {
+      const actor = await makeActor();
+      const ev = await f.createEvent(db, {
+        organizerId: actor.id,
+        status: "published",
+        planningStage: "sales_closed",
+      });
+      await expect(changeEventStatus(db, actor, { id: ev.id, status: "cancelled" })).rejects.toMatchObject({
+        code: "conflict",
+        message: "Satışa açılmış etkinlik iptal edilemez",
+      });
+    });
+
+    it("başlatma zamanı gelmeden active reddedilir", async () => {
+      const actor = await makeActor();
+      const ev = await f.createEvent(db, {
+        organizerId: actor.id,
+        status: "published",
+        startsAt: new Date(Date.now() + 4 * 3_600_000),
+      });
+      await expect(changeEventStatus(db, actor, { id: ev.id, status: "active" })).rejects.toMatchObject({
+        code: "conflict",
+        message: "Etkinlik başlatma zamanı gelmedi",
+      });
+    });
+
+    it("başlatma penceresine girince active kabul edilir", async () => {
+      const actor = await makeActor();
+      const ev = await f.createEvent(db, {
+        organizerId: actor.id,
+        status: "published",
+        startsAt: new Date(Date.now() + 2 * 3_600_000),
+      });
+      await expect(changeEventStatus(db, actor, { id: ev.id, status: "active" })).resolves.toMatchObject({
+        status: "active",
+      });
     });
   });
 

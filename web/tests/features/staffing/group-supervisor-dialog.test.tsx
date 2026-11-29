@@ -42,17 +42,17 @@ function renderDialog(store: ReturnType<typeof makeStore>, readOnly = false) {
 describe("grup penceresinde süpervizör seçimi", () => {
   afterEach(cleanup);
 
-  it("personel seçilir, taslak kirlenir; 'Süpervizörü kaldır' ile kalkar", () => {
+  it("personel seçilir, taslak kirlenir; 'Şefi kaldır' ile kalkar", () => {
     const store = makeStore();
     renderDialog(store);
-    expect(screen.getByText("Süpervizör yok")).toBeTruthy();
+    expect(screen.getByText("Şef yok")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Ayşe Yılmaz süpervizör seç" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ayşe Yılmaz şef seç" }));
     expect(store.getState().groups[0]?.supervisorStaffId).toBe("p1");
     expect(store.getState().dirty).toBe(true);
     expect(screen.getAllByText("Ayşe Yılmaz").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Süpervizörü kaldır" }));
+    fireEvent.click(screen.getByRole("button", { name: "Şefi kaldır" }));
     expect(store.getState().groups[0]?.supervisorStaffId).toBeNull();
   });
 
@@ -64,17 +64,17 @@ describe("grup penceresinde süpervizör seçimi", () => {
 
   it("salt okunur görünümde seçici ve kaldırma düğmesi yoktur", () => {
     renderDialog(makeStore("p2"), true);
-    expect(screen.queryByRole("button", { name: /süpervizör seç/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Süpervizörü kaldır" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /şef seç/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Şefi kaldır" })).toBeNull();
     expect(screen.getAllByText("Mehmet Kaya").length).toBeGreaterThan(0);
   });
 
   it("seçili kişi seçicide işaretlenir", () => {
     renderDialog(makeStore("p2"));
-    const row = screen.getByRole("button", { name: "Mehmet Kaya süpervizör seç" }).closest("li");
+    const row = screen.getByRole("button", { name: "Mehmet Kaya şef seç" }).closest("li");
     expect(row?.getAttribute("aria-current")).toBe("true");
     expect(row?.textContent).toContain("Seçili");
-    expect(screen.getByRole("button", { name: "Ayşe Yılmaz süpervizör seç" }).closest("li")?.getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("button", { name: "Ayşe Yılmaz şef seç" }).closest("li")?.getAttribute("aria-current")).toBeNull();
   });
 
   it("pasifleşmiş süpervizör gerçek adı ve Pasif rozetiyle gösterilir", () => {
@@ -115,7 +115,7 @@ describe("loca süpervizör hücresi", () => {
     expect(screen.queryByRole("button", { name: /değiştir/ })).toBeNull();
     cleanup();
     renderCell(makeStore("p1"), { groupId: "g1", savedName: null, canEdit: true });
-    fireEvent.click(screen.getByRole("button", { name: "Loca A süpervizörünü değiştir" }));
-    expect(screen.getByRole("button", { name: "Mehmet Kaya süpervizör seç" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Loca A şefini değiştir" }));
+    expect(screen.getByRole("button", { name: "Mehmet Kaya şef seç" })).toBeTruthy();
   });
 });

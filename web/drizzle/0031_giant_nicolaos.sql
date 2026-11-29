@@ -1,0 +1,1 @@
+ALTER TABLE "event_tables" ADD COLUMN "released_from_casino_at" timestamp with time zone;

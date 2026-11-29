@@ -9,7 +9,7 @@ import { TeamMemberList } from "@/features/reviews/components/team-member-list";
 import { listLeaderTeams } from "@/features/reviews/leader-queries";
 import { canUseLeaderPanel } from "@/features/reviews/leader-scope";
 
-export const metadata: Metadata = { title: "Ekip | Lider | EventFlow" };
+export const metadata: Metadata = { title: "Ekip | Kaptan | EventFlow" };
 
 export default async function LeaderTeamPage() {
   const actor = await requirePolicyActor();
@@ -28,7 +28,7 @@ export default async function LeaderTeamPage() {
         <EmptyState
           icon={<UsersRound />}
           title="Gösterilecek ekip yok"
-          description="Ekip lideri olduğunuz ekipler burada listelenir. Süpervizör ya da kısım sorumlusuysanız değerlendireceğiniz personele etkinlik sayfasından ulaşabilirsiniz."
+          description="Ekip kaptanı olduğunuz ekipler burada listelenir. Şef ya da kısım sorumlusuysanız değerlendireceğiniz personele etkinlik sayfasından ulaşabilirsiniz."
         />
       ) : (
         <>

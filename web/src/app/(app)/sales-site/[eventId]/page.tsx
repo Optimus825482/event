@@ -1,8 +1,12 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/PageContainer";
+import { env } from "@/env";
+import { EntryQrCard } from "@/features/sales-site/components/entry-qr-card";
 import { SiteContentForm } from "@/features/sales-site/components/site-content-form";
 import { SiteImageField } from "@/features/sales-site/components/site-image-field";
 import { SitePreview } from "@/features/sales-site/components/site-preview";
@@ -24,6 +28,9 @@ export default async function SalesSiteEventPage({
   const [{ eventId }, query] = await Promise.all([params, searchParams]);
   const { view, canEdit, canSeeOrders } = await loadSiteContent(eventId);
   const tab = parseSiteTab(query.tab, canSeeOrders);
+  const appUrl = env.BETTER_AUTH_URL.replace(/\/+$/, "");
+  const findTableUrl = appUrl ? `${appUrl}/masam` : null;
+  const findTableQr = tab === "bilet" && findTableUrl ? await QRCode.toDataURL(findTableUrl, { width: 280, margin: 1 }) : null;
 
   return (
     <PageContainer>
@@ -43,6 +50,25 @@ export default async function SalesSiteEventPage({
 
         {tab === "siparisler" ? (
           <OrdersLive initial={await loadOrdersOverview(eventId)} />
+        ) : tab === "bilet" ? (
+          <div className="space-y-6">
+            {findTableQr && findTableUrl ? <EntryQrCard qrSrc={findTableQr} url={findTableUrl} /> : null}
+            <section className="space-y-3 rounded-xl border bg-card p-4">
+              <h2 className="text-sm font-medium text-muted-foreground">Bilet/PNR araması</h2>
+              <p className="text-sm text-muted-foreground">
+                Misafir, e-bilet e-postasındaki PNR koduyla biletini ve masasını görür. Sipariş kaydını PNR veya alıcı
+                adıyla sipariş listesinde arayabilirsiniz.
+              </p>
+              {canSeeOrders ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/events/${eventId}/orders`}>
+                    <Search aria-hidden className="size-4" />
+                    Siparişlerde PNR ara
+                  </Link>
+                </Button>
+              ) : null}
+            </section>
+          </div>
         ) : (
           <div className="space-y-6">
             <SitePreview view={view} />

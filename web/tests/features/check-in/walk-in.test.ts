@@ -246,7 +246,7 @@ describe("walk-in yetki denetimi", () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it("reservations:edit olmadan kişi sayısı güncellenemez", async () => {
+  it("check_in:edit olmadan kişi sayısı güncellenemez", async () => {
     const { event, reservation } = await bookedGuest();
     const door = await actorOf(memberActor("checkin", { check_in: "vc--", customers: "vc--", reservations: "vc--" }));
 

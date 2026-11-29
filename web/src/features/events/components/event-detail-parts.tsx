@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardList, Layout, Mail, ScanLine, Timer, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, Layout, Mail, ScanLine, Timer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -93,29 +93,23 @@ function SummaryCard({
 type SummaryProps = {
   eventId: string;
   tableCount: number;
-  capacity: number;
   assignmentCount: number;
   reservationCount: number;
 };
 
-/** Alan, ekip ve rezervasyon özet kartları (ilgili alt sayfalara bağlanır) + davetiye/check-in kısayolları. */
-export function EventSummaryCards({ eventId, tableCount, capacity, assignmentCount, reservationCount }: SummaryProps) {
+/** Organizasyon alanı ve rezervasyon özet kartları (ilgili alt sayfalara bağlanır) + davetiye/check-in kısayolları. */
+export function EventSummaryCards({ eventId, tableCount, assignmentCount, reservationCount }: SummaryProps) {
   return (
     <section aria-label="Etkinlik bölümleri" className="space-y-3">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <SummaryCard
-          href={`/events/${eventId}/venue`}
+          href={`/events/${eventId}/organization`}
           icon={<Layout className="h-5 w-5" aria-hidden />}
-          title="Masa yerleşimi"
-          value={tableCount > 0 ? `${tableCount} masa · ${capacity} kişi` : "Henüz yerleşim yok"}
-          ready={tableCount > 0}
-        />
-        <SummaryCard
-          href={`/events/${eventId}/team-organization`}
-          icon={<Users className="h-5 w-5" aria-hidden />}
-          title="Ekip organizasyonu"
-          value={assignmentCount > 0 ? `${assignmentCount} personel atandı` : "Henüz atama yok"}
-          ready={assignmentCount > 0}
+          title="Organizasyon Alanı"
+          value="Salon düzeni ve ekip organizasyonu"
+          ready={tableCount > 0 && assignmentCount > 0}
+          readyLabel="Hazır"
+          pendingLabel="Eksik"
         />
         <SummaryCard
           href={`/reservations/${eventId}`}

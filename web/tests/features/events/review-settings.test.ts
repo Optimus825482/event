@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
+import { ForbiddenError } from "@/features/auth/errors";
 import type { Actor } from "@/features/auth/session";
 import { eventActionDefs } from "@/features/events/action-defs";
 import { getEvent, listEventBoard, setReviewSettings } from "@/features/events/service";
@@ -9,7 +10,7 @@ import { truncateAll } from "../../helpers/db";
 import { setStage } from "../../helpers/planning";
 import * as f from "../../helpers/factories";
 
-async function makeActor(actor: Actor = managerActor("entertainment")): Promise<Actor> {
+async function makeActor(actor: Actor = managerActor("fnb")): Promise<Actor> {
   return persistActor(db, actor);
 }
 
@@ -36,14 +37,31 @@ describe("setReviewSettings", () => {
     expect(third).toMatchObject({ reviewEnabled: false, reviewHistoryVisible: true });
   });
 
-  it("tamamlanmış etkinlikte de değişir (değerlendirme bitişten sonra açılabilir)", async () => {
+  it("tamamlanmış veya iptal edilmiş etkinlikte reddeder", async () => {
     const actor = await makeActor();
-    const ev = await f.createEvent(db, { organizerId: actor.id, status: "completed" });
-    const row = await setReviewSettings(db, actor, { id: ev.id, reviewEnabled: true });
-    expect(row.reviewEnabled).toBe(true);
+    const completed = await f.createEvent(db, { organizerId: actor.id, status: "completed" });
+    await expect(
+      setReviewSettings(db, actor, { id: completed.id, reviewEnabled: true }),
+    ).rejects.toMatchObject({ code: "conflict" });
+    const cancelled = await f.createEvent(db, { organizerId: actor.id, status: "cancelled" });
+    await expect(
+      setReviewSettings(db, actor, { id: cancelled.id, reviewHistoryVisible: true }),
+    ).rejects.toMatchObject({ code: "conflict" });
   });
 
-  it("admin ve Entertainment yöneticisi başkasının oluşturduğu etkinlikte değiştirebilir", async () => {
+  it("reviews:edit olmayan kullanıcı (Entertainment) reddedilir", async () => {
+    const fnb = await makeActor();
+    const entertainment = await makeActor(managerActor("entertainment"));
+    const ev = await f.createEvent(db, { organizerId: fnb.id });
+    await expect(
+      setReviewSettings(db, entertainment, { id: ev.id, reviewEnabled: true }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      setReviewSettings(db, await makeActor(noAccessActor()), { id: ev.id, reviewEnabled: true }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("admin ve F&B yöneticisi başkasının oluşturduğu etkinlikte değiştirebilir", async () => {
     const owner = await makeActor();
     const admin = await makeActor(adminActor());
     const ev = await f.createEvent(db, { organizerId: owner.id });
@@ -66,11 +84,29 @@ describe("setEventReviewSettingsAction", () => {
     await truncateAll();
   });
 
-  it("Entertainment yöneticisi ayarı değiştirir", async () => {
+  it("F&B yöneticisi ayarı değiştirir", async () => {
     const actor = await makeActor();
     const ev = await f.createEvent(db, { organizerId: actor.id });
     const res = await reviewAction(actor)({ id: ev.id, reviewEnabled: true });
     expect(res).toMatchObject({ ok: true, data: { id: ev.id, reviewEnabled: true, reviewHistoryVisible: false } });
+  });
+
+  it("reviews:edit olmayan Entertainment yöneticisi forbidden", async () => {
+    const actor = await makeActor(managerActor("entertainment"));
+    const ev = await f.createEvent(db);
+    expect(await reviewAction(actor)({ id: ev.id, reviewEnabled: true })).toMatchObject({
+      ok: false,
+      code: "forbidden",
+    });
+  });
+
+  it("tamamlanmış etkinlikte conflict", async () => {
+    const actor = await makeActor();
+    const ev = await f.createEvent(db, { organizerId: actor.id, status: "completed" });
+    expect(await reviewAction(actor)({ id: ev.id, reviewEnabled: true })).toMatchObject({
+      ok: false,
+      code: "conflict",
+    });
   });
 
   it("üyeliksiz kullanıcı forbidden", async () => {

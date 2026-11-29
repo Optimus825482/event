@@ -39,7 +39,11 @@ describe("tamamlanınca arşivleme", () => {
 
   it("tamamlanma dışındaki geçişler arşiv yazmaz", async () => {
     const actor = await persistActor(db, managerActor("entertainment"));
-    const a = await f.createEvent(db, { status: "draft" });
+    const a = await f.createEvent(db, {
+      status: "draft",
+      // Başlatma penceresi denetimi için başlangıç yakınlaştırılır.
+      startsAt: new Date(Date.now() - 60_000),
+    });
     await changeEventStatus(db, actor, { id: a.id, status: "published" });
     await changeEventStatus(db, actor, { id: a.id, status: "active" });
     const b = await f.createEvent(db, { status: "active" });

@@ -1,10 +1,20 @@
 import { and, asc, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { eventStaffAssignments, eventTables, events, orders, reservations } from "@/db/schema";
+import {
+  eventInvitations,
+  eventSiteContent,
+  eventStaffAssignments,
+  eventTables,
+  events,
+  orders,
+  reservations,
+  systemSettings,
+} from "@/db/schema";
 import { canTransitionEvent } from "@/domain/event-status";
 import { resolveArtist } from "@/features/artists/resolve";
 import { mapArchiveWriteError } from "@/features/archive/errors";
 import { archiveEvent } from "@/features/archive/snapshot";
+import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { DomainError } from "@/lib/action";
 import { escapeLike } from "@/lib/identifiers";
@@ -22,6 +32,9 @@ type Executor = Db | Tx;
 export type EventRow = typeof events.$inferSelect;
 
 const DEFAULT_PAGE_SIZE = 20;
+
+/** `system_settings` satırı yoksa kullanılan varsayılan başlatma penceresi. */
+const DEFAULT_EVENT_START_LEAD_MINUTES = 180;
 
 const NOT_FOUND = "Etkinlik bulunamadı";
 
@@ -100,16 +113,20 @@ export async function updateEvent(db: Db, actor: Actor, input: UpdateEventInput)
   });
 }
 
-/** Değerlendirme anahtarları: durumdan bağımsız (etkinlik bittikten sonra da açılıp kapanabilir). */
+/** Değerlendirme anahtarları F&B (`reviews:edit`) tarafından yönetilir; kapanmış etkinlikte değişmez. */
 export async function setReviewSettings(db: Db, actor: Actor, input: ReviewSettingsInput): Promise<EventRow> {
+  authorize(actor, "reviews", "edit");
   return db.transaction(async (tx) => {
     const [locked] = await tx.select().from(events).where(eq(events.id, input.id)).for("update");
-    if (!locked) throw new DomainError("not_found", NOT_FOUND);
+    const event = locked ?? (await getEventOrThrow(tx, input.id));
+    if (event.status === "completed" || event.status === "cancelled") {
+      throw new DomainError("conflict", "Tamamlanmış veya iptal edilmiş etkinlikte değerlendirme ayarları değiştirilemez");
+    }
     const [row] = await tx
       .update(events)
       .set({
-        reviewEnabled: input.reviewEnabled ?? locked.reviewEnabled,
-        reviewHistoryVisible: input.reviewHistoryVisible ?? locked.reviewHistoryVisible,
+        reviewEnabled: input.reviewEnabled ?? event.reviewEnabled,
+        reviewHistoryVisible: input.reviewHistoryVisible ?? event.reviewHistoryVisible,
         updatedAt: new Date(),
       })
       .where(eq(events.id, input.id))
@@ -137,11 +154,29 @@ async function changeEventStatusTx(db: Db, actor: Actor, input: ChangeEventStatu
     // Eşzamanlı iki geçişin aynı eski durumu görmemesi için satır kilitlenir.
     const [locked] = await tx.select().from(events).where(eq(events.id, input.id)).for("update");
     if (!locked) throw new DomainError("not_found", NOT_FOUND);
+    // Satışa açılmış etkinlik geri alınamaz: taslağa çevrilemez, iptal edilemez.
+    const saleOpened = locked.planningStage === "on_sale" || locked.planningStage === "sales_closed";
+    if (saleOpened && input.status === "draft") {
+      throw new DomainError("conflict", "Satışa açılmış etkinlik taslağa alınamaz");
+    }
+    if (saleOpened && input.status === "cancelled") {
+      throw new DomainError("conflict", "Satışa açılmış etkinlik iptal edilemez");
+    }
     if (!canTransitionEvent(locked.status, input.status)) {
       throw new DomainError(
         "conflict",
         `Etkinlik "${EVENT_STATUS_LABELS[locked.status]}" durumundan "${EVENT_STATUS_LABELS[input.status]}" durumuna geçilemez`,
       );
+    }
+    if (input.status === "active") {
+      const [settings] = await tx
+        .select({ leadMinutes: systemSettings.eventStartLeadMinutes })
+        .from(systemSettings)
+        .limit(1);
+      const leadMinutes = settings?.leadMinutes ?? DEFAULT_EVENT_START_LEAD_MINUTES;
+      if (Date.now() < locked.startsAt.getTime() - leadMinutes * 60_000) {
+        throw new DomainError("conflict", "Etkinlik başlatma zamanı gelmedi");
+      }
     }
     const [row] = await tx
       .update(events)
@@ -238,13 +273,21 @@ const BOARD_LIMIT = 500;
  * Alan hazır = en az bir masa; ekip hazır = en az bir personel ataması.
  */
 export async function listEventBoard(db: Executor, actor: Actor, filter: { search?: string | undefined }) {
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [eq(events.isDemo, false)];
   if (filter.search) conditions.push(ilike(events.name, `%${escapeLike(filter.search)}%`));
-  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  const where = and(...conditions);
 
   const reservationCount = sql<number>`(select count(*)::int from ${reservations} where ${reservations.eventId} = "events"."id")`;
   const tableCount = sql<number>`(select count(*)::int from ${eventTables} where ${eventTables.eventId} = "events"."id")`;
   const assignmentCount = sql<number>`(select count(*)::int from ${eventStaffAssignments} where ${eventStaffAssignments.eventId} = "events"."id")`;
+  // Satış sitesi hazır = kapak görseli ve site özeti dolu; davetiye hazır = etkinliğe ait tasarım satırı var.
+  const salesSiteReady = sql<boolean>`(${events.coverImage} is not null and ${events.coverImage} <> '' and exists (
+    select 1 from ${eventSiteContent}
+    where ${eventSiteContent.eventId} = "events"."id"
+      and ${eventSiteContent.summary} is not null
+      and ${eventSiteContent.summary} <> ''
+  ))`;
+  const invitationReady = sql<boolean>`exists (select 1 from ${eventInvitations} where ${eventInvitations.eventId} = "events"."id")`;
 
   return db
     .select({
@@ -262,6 +305,8 @@ export async function listEventBoard(db: Executor, actor: Actor, filter: { searc
       tableCount,
       assignmentCount,
       isDemo: events.isDemo,
+      salesSiteReady,
+      invitationReady,
     })
     .from(events)
     .where(where)

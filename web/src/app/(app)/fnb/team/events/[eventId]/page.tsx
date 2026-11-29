@@ -21,7 +21,7 @@ import { canUseLeaderPanel } from "@/features/reviews/leader-scope";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
 import { isUuid } from "@/lib/identifiers";
 
-export const metadata: Metadata = { title: "Etkinlik | Lider | EventFlow" };
+export const metadata: Metadata = { title: "Etkinlik | Kaptan | EventFlow" };
 
 export default async function LeaderEventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;

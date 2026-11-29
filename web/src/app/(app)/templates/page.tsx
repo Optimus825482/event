@@ -1,5 +1,6 @@
 import { Mail } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "Davetiye şablonları | EventFlow" }
 
 export default async function TemplatesPage() {
   const [actor, templates] = await Promise.all([requirePolicyActor(), loadTemplates()]);
+  if (!can(actor, "invitations", "view")) notFound();
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader

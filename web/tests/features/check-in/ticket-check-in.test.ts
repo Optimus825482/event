@@ -300,7 +300,19 @@ describe("bilet bazında giriş", () => {
     expect(second.seatNo).toBe(5);
   });
 
-  it("masa bazlı kipte ve locada bilet girişi yanıtında seatNo null", async () => {
+  it("masa bazlı, masa + adet ve loca kipinde bilet girişi yanıtında seatNo null", async () => {
+    const quantityMode = await saleEvent({ settings: { saleMode: "quantity" } });
+    const quantityOrder = await createPaidOrder(db, {
+      eventId: quantityMode.event.id,
+      items: [{ tableId: quantityMode.tables[0]!.id, quantity: 3 }],
+    });
+    const quantityRes = await checkIn(db, door, {
+      eventId: quantityMode.event.id,
+      idempotencyKey: key(),
+      token: quantityOrder.tickets[0]!.qrPayload,
+    });
+    expect(quantityRes.seatNo).toBeNull();
+
     const tableMode = await saleEvent({ settings: { saleMode: "table" } });
     const tableOrder = await createPaidOrder(db, {
       eventId: tableMode.event.id,

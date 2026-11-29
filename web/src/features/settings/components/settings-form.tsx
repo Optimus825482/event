@@ -10,7 +10,7 @@ import { DemoSection } from "./demo-section";
 import { EmailSection } from "./email-section";
 import { LogoForm } from "./logo-form";
 import { SecurityTab } from "./security-tab";
-import { BehaviorSection, GeneralSection, NotificationsSection } from "./settings-sections";
+import { BehaviorSection, GeneralSection, LifecycleSection, NotificationsSection } from "./settings-sections";
 
 const TRIGGER = "data-[state=active]:bg-amber-600 data-[state=active]:text-white";
 
@@ -73,8 +73,9 @@ export function SettingsForm({
         </Card>
         <GeneralSection settings={settings} />
       </TabsContent>
-      <TabsContent value="behavior" className="mt-6">
+      <TabsContent value="behavior" className="mt-6 space-y-6">
         <BehaviorSection settings={settings} />
+        <LifecycleSection settings={settings} />
       </TabsContent>
       <TabsContent value="email" className="mt-6">
         <EmailSection settings={settings} />

@@ -58,10 +58,10 @@ export type NavGroup = {
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   { key: "entertainment", label: "Entertainment", accent: "blue", icon: "calendar", departments: ["entertainment"], extraPrefixes: [] },
-  { key: "fnb", label: "Food & Beverage", accent: "cyan", icon: "star", departments: ["fnb"], extraPrefixes: ["/import/assignments", "/import/template"] },
+  { key: "fnb", label: "Food & Beverage", accent: "cyan", icon: "star", departments: ["fnb"], extraPrefixes: ["/import/assignments", "/import/template", "/settings/organization"] },
   { key: "casino", label: "Casino", accent: "purple", icon: "ticket", departments: ["casino"], extraPrefixes: ["/import/reservations"] },
   { key: "check_in", label: "Check-in", accent: "emerald", icon: "scan-line", departments: ["checkin"], extraPrefixes: [] },
-  { key: "admin", label: "Sistem Yönetimi", accent: "amber", icon: "shield", departments: null, extraPrefixes: ["/settings/organization"] },
+  { key: "admin", label: "Sistem Yönetimi", accent: "amber", icon: "shield", departments: null, extraPrefixes: [] },
   { key: "general", label: "Genel", accent: "slate", icon: "bell", departments: null, extraPrefixes: [] },
 ];
 
@@ -77,15 +77,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/artists", label: "Sanatçılar", module: "archive", group: "entertainment", icon: "music", ready: ARCHIVE_READY },
   { href: "/reports", label: "Raporlar", module: "archive", group: "entertainment", icon: "bar-chart", ready: ARCHIVE_READY },
   { href: "/sales-site", label: "Satış Sitesi", module: "events", group: "entertainment", icon: "ticket", ready: SALES_SITE_READY },
-  { href: "/fnb", label: "Etkinlikler", module: "venues", alsoRequires: "events", group: "fnb", icon: "calendar" },
+  { href: "/fnb", label: "Pano", module: "venues", alsoRequires: "events", group: "fnb", icon: "layout-dashboard" },
   { href: "/venues", label: "Yerleşim Şablonları", module: "venues", group: "fnb", icon: "layout-template" },
   { href: "/settings/table-types", label: "Masa Tipleri", module: "venues", verb: "edit", group: "fnb", icon: "table" },
   { href: "/staff", label: "Ekipler", module: "staff", group: "fnb", icon: "users" },
+  { href: "/settings/organization", label: "Organizasyon Katalogları", module: "staff", group: "fnb", icon: "users" },
   { href: "/fnb/team", label: "Ekip Panosu", module: "reviews", group: "fnb", icon: "layout-dashboard" },
   { href: "/fnb/team/events", label: "Ekip Etkinlikleri", module: "reviews", group: "fnb", icon: "calendar" },
   { href: "/fnb/team/members", label: "Ekibim", module: "reviews", group: "fnb", icon: "users" },
   { href: "/fnb/team/reviews", label: "Değerlendirmeler", module: "reviews", group: "fnb", icon: "star" },
   { href: "/fnb/team/reports", label: "Raporlar", module: "reviews", group: "fnb", icon: "bar-chart" },
+  { href: "/casino", label: "Pano", module: "reservations", group: "casino", icon: "layout-dashboard" },
   { href: "/reservations", label: "Rezervasyonlar", module: "reservations", group: "casino", icon: "ticket" },
   { href: "/customers", label: "Müşteriler", module: "customers", group: "casino", icon: "user-round" },
   { href: "/guests", label: "Misafirler", module: "customers", group: "casino", icon: "contact" },

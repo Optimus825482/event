@@ -71,7 +71,10 @@ describe("e-bilet e-postası", () => {
       ],
     });
     const { sent, factory } = capture();
-    const res = await sendOrderEmail(db, paid.orderId, factory, { siteUrl: "https://bilet.example.test" });
+    const res = await sendOrderEmail(db, paid.orderId, factory, {
+      siteUrl: "https://bilet.example.test",
+      appUrl: "https://app.example.test",
+    });
     expect(res).toEqual({ sentTo: "ayse@example.com" });
     expect(sent).toHaveLength(1);
     const mail = sent[0]!;
@@ -85,7 +88,10 @@ describe("e-bilet e-postası", () => {
       expect(body).toContain("A1");
       expect(body).toContain("B1");
       expect(body).toContain(`https://bilet.example.test/bilet/${signOrderToken(paid.orderId)}`);
+      expect(body).toContain("https://app.example.test/masam");
     }
+    expect(mail.text).toContain("Masanızı bulmak için: https://app.example.test/masam");
+    expect(mail.html).toContain(">Masanızı bulun</a>");
     expect(mail.text).toContain("A1: 2 kişi");
     expect(mail.text).toContain("B1: 1 kişi");
     expect(mail.text).toContain("Girişte her misafir kendi QR kodunu gösterir.");
@@ -143,6 +149,15 @@ describe("e-bilet e-postası", () => {
     await sendOrderEmail(db, paid.orderId, factory, { siteUrl: undefined });
     expect(sent[0]!.html).not.toContain("/bilet/");
     expect(sent[0]!.text).not.toContain("/bilet/");
+  });
+
+  it("ana uygulama adresi yoksa 'Masanızı bulun' bağlantısı eklenmez", async () => {
+    await configureSmtp();
+    const { paid } = await oneTicketOrder();
+    const { sent, factory } = capture();
+    await sendOrderEmail(db, paid.orderId, factory, { appUrl: undefined });
+    expect(sent[0]!.html).not.toContain("/masam");
+    expect(sent[0]!.text).not.toContain("/masam");
   });
 
   it("etkinlik adı ve alıcı adı HTML'de kaçırılır", async () => {
@@ -247,6 +262,7 @@ describe("e-bilet e-postası", () => {
 
   it.each([
     ["masa bazlı kip", { settings: { saleMode: "table" } }, 8],
+    ["masa + adet kipi", { settings: { saleMode: "quantity" } }, 8],
     ["loca", { tables: [{ isLoca: true, capacity: 6 }], settings: { locaOnline: true } }, 6],
   ] as const)("%s: e-postada sandalye yazmaz", async (_n, o, seats) => {
     await configureSmtp();

@@ -45,10 +45,14 @@ export type BoardEvent = {
   tableCount: number;
   assignmentCount: number;
   isDemo: boolean;
+  salesSiteReady: boolean;
+  invitationReady: boolean;
 };
 
 export const hasVenue = (e: Pick<BoardEvent, "tableCount">) => e.tableCount > 0;
 export const hasTeam = (e: Pick<BoardEvent, "assignmentCount">) => e.assignmentCount > 0;
+export const hasSalesSite = (e: Pick<BoardEvent, "salesSiteReady">) => e.salesSiteReady;
+export const hasInvitation = (e: Pick<BoardEvent, "invitationReady">) => e.invitationReady;
 
 /**
  * Eski panodaki gibi: bugünden önceki (ya da tamamlanmış/iptal) etkinlikler "tamamlanan";

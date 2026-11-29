@@ -1,5 +1,6 @@
 import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { db } from "@/db/client";
 import { can } from "@/features/auth/policy";
@@ -20,13 +21,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
  */
 export default async function GuestsPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await requirePolicyActor();
-  if (!can(actor, "customers", "view")) {
-    return (
-      <p role="alert" className="text-sm text-muted-foreground">
-        Bu sayfaya erişim yetkiniz yok.
-      </p>
-    );
-  }
+  if (!can(actor, "customers", "view")) notFound();
 
   const params = await searchParams;
   const q = first(params.q)?.trim() || undefined;

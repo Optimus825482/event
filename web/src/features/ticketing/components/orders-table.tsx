@@ -70,13 +70,14 @@ export function OrdersTable({ eventId, rows }: { eventId: string; rows: OrderLis
 }
 
 /** Özet kartları + doluluk + sipariş tablosu; `order.paid` / `seats.changed` olaylarında yenilenir. */
-export function OrdersLive({ initial }: { initial: OrdersOverview }) {
+export function OrdersLive({ initial, search }: { initial: OrdersOverview; search?: string }) {
   const { eventId } = initial;
   useEventStream(eventId);
   const query = useQuery({
-    queryKey: realtimeKeys.orders(eventId),
+    // Arama önbellek anahtarına girer: süzgeç değişince sunucudan gelen filtreli liste kullanılır.
+    queryKey: [...realtimeKeys.orders(eventId), search ?? ""],
     queryFn: async (): Promise<OrdersOverview> => {
-      const result = await ordersOverviewAction({ eventId });
+      const result = await ordersOverviewAction({ eventId, search });
       if (!result.ok) throw new Error(result.message);
       return result.data;
     },

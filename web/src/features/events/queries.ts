@@ -1,13 +1,12 @@
 import { notFound } from "next/navigation";
 import { db } from "@/db/client";
 import { authorize, can } from "@/features/auth/policy";
+import { inDepartment, isAdmin } from "@/features/auth/scope";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
 import type { WizardTemplate } from "./board";
 import { listEventsFilterSchema } from "./schemas";
-import { canOpenTeamOrganization } from "@/features/staffing/team-organization-access";
-import { listOrganizationTemplates } from "@/features/staffing/templates-service";
 import { listVenueTemplates } from "@/features/venue/templates-service";
 import { getEvent, listEventBoard, listEventTables, listEvents } from "./service";
 
@@ -44,37 +43,29 @@ export async function loadEventBoard(search: string | undefined) {
     canCreate: can(actor, "events", "create"),
     canEdit: can(actor, "events", "edit"),
     canDelete: can(actor, "events", "delete"),
+    canEditVenue: can(actor, "venues", "edit"),
+    // Satış sitesi sayfası entertainment guard'lı; F&B ve casino kullanıcısına adım linki gösterilmez.
+    canViewSalesSite: can(actor, "events", "view") && (isAdmin(actor) || inDepartment(actor, "entertainment")),
+    canViewInvitation: can(actor, "invitations", "view"),
   };
 }
 
-/** Yeni etkinlik sihirbazı seçenekleri: yalnızca kullanıcının görebildiği şablonlar. */
+/** Yeni etkinlik sihirbazı seçenekleri: yalnızca kullanıcının görebildiği salon şablonları. */
 export async function loadWizardOptions() {
   const actor = await requirePolicyActor();
   if (!can(actor, "events", "create")) notFound();
   const canVenue = can(actor, "venues", "view");
-  const canTeam = can(actor, "staff", "view");
-  const [venue, team] = await Promise.all([
-    canVenue ? listVenueTemplates(db, actor) : Promise.resolve([]),
-    canTeam ? listOrganizationTemplates(db, actor) : Promise.resolve([]),
-  ]);
+  const venue = canVenue ? await listVenueTemplates(db, actor) : [];
   const venueTemplates: WizardTemplate[] = venue.map((t) => ({
     id: t.id,
     name: t.name,
     description: t.description,
     detail: `${t.tableCount} masa · ${t.capacity} kişi`,
   }));
-  const teamTemplates: WizardTemplate[] = team.map((t) => ({
-    id: t.id,
-    name: t.name,
-    description: t.description,
-    detail: t.isDefault ? "Varsayılan şablon" : "Kişisel şablon",
-  }));
   return {
     venueTemplates,
-    teamTemplates,
     canApplyVenue: can(actor, "venues", "edit") && canVenue,
-    canApplyTeam: can(actor, "staff", "edit") && canTeam,
     canInvite: can(actor, "events", "view"),
-    canOrganizeTeam: canOpenTeamOrganization(actor),
+    canEditSalesSite: can(actor, "events", "edit"),
   };
 }

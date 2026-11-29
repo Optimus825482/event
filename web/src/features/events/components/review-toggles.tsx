@@ -20,16 +20,16 @@ const OPTIONS: { key: Key; label: string; description: string }[] = [
   {
     key: "reviewEnabled",
     label: "Personel değerlendirmesi açık",
-    description: "Ekip liderleri bu etkinlikte personeli puanlayabilir.",
+    description: "Ekip kaptanları bu etkinlikte personeli puanlayabilir.",
   },
   {
     key: "reviewHistoryVisible",
     label: "Geçmiş değerlendirmeler görünsün",
-    description: "Liderler değerlendirme sırasında personelin önceki puanlarını görür.",
+    description: "Kaptanlar değerlendirme sırasında personelin önceki puanlarını görür.",
   },
 ];
 
-/** Değerlendirme anahtarları (eski etkinlik ayrıntısındaki ayarlar). */
+/** Değerlendirme anahtarları (ekip organizasyonu sayfasındaki F&B ayarları). */
 export function ReviewToggles({ id, reviewEnabled, reviewHistoryVisible, canEdit }: Props) {
   const router = useRouter();
   const toast = useToast();

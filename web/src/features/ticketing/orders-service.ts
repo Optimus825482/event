@@ -67,6 +67,7 @@ export class SalesError extends DomainError {
 }
 
 export const SEAT_TAKEN_MESSAGE = "Seçtiğiniz sandalyelerden biri az önce alındı";
+export const QUANTITY_SEAT_NOS_MESSAGE = "Masa + adet satışında sandalye numarası seçilemez";
 
 /** Aynı masanın kalemlerini birleştirir; masa kimliğine göre artan sıralar (kilit sırası). */
 function mergeItems(items: readonly HoldItem[]): HoldItem[] {
@@ -238,6 +239,9 @@ export async function createHoldWithOutcome(
         }
         const { total: seats, free: slots } = slotMap.get(table.id) ?? { total: 0, free: [] };
         const wholeOnly = wholeOnlyOf({ saleMode: settings.saleMode, sharedTables: settings.sharedTables, isLoca: table.isLoca });
+        if (settings.saleMode === "quantity" && item.seatNos) {
+          throw new SalesError("invalid", { tableId: table.id }, QUANTITY_SEAT_NOS_MESSAGE);
+        }
         if (wholeOnly && item.seatNos) throw new SalesError("invalid");
         if (wholeOnly && item.quantity !== seats) {
           throw new SalesError("whole_table_required", { tableId: table.id, seats });

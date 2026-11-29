@@ -13,12 +13,18 @@ vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/features/auth/permissions", () => ({ requirePolicyActor: mocks.requirePolicyActor }));
 
 import FnbLayout from "@/app/(app)/fnb/layout";
+import DashboardLayout from "@/app/(app)/dashboard/layout";
+import CasinoLayout from "@/app/(app)/casino/layout";
+import CheckInLayout from "@/app/(app)/check-in/layout";
 import SalesSiteLayout from "@/app/(app)/sales-site/layout";
 import VenuesLayout from "@/app/(app)/venues/layout";
 
 const child = "içerik";
 
 const layouts = [
+  { name: "Entertainment panosu", Layout: DashboardLayout, department: "entertainment" },
+  { name: "Casino panosu", Layout: CasinoLayout, department: "casino" },
+  { name: "Check-in", Layout: CheckInLayout, department: "checkin" },
   { name: "F&B", Layout: FnbLayout, department: "fnb" },
   { name: "Satış Sitesi", Layout: SalesSiteLayout, department: "entertainment" },
   { name: "Yerleşim şablonları", Layout: VenuesLayout, department: "fnb" },

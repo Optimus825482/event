@@ -12,7 +12,13 @@ import { setSaleSettings } from "../../helpers/seating";
 
 async function setup() {
   const event = await f.createEvent(db);
-  await f.createTable(db, event.id, { label: "A10", capacity: 6, allocation: "pending" });
+  const releasedAt = new Date("2026-11-29T10:00:00Z");
+  await f.createTable(db, event.id, {
+    label: "A10",
+    capacity: 6,
+    allocation: "pending",
+    releasedFromCasinoAt: releasedAt,
+  });
   await f.createTable(db, event.id, {
     label: "A2",
     capacity: 8,
@@ -21,7 +27,7 @@ async function setup() {
     allocation: "online",
   });
   const a1 = await f.createTable(db, event.id, { label: "A1", capacity: 8, allocation: "casino" });
-  return { event, a1 };
+  return { event, a1, releasedAt };
 }
 
 describe("masa genel bakış okuma modeli", () => {
@@ -30,7 +36,7 @@ describe("masa genel bakış okuma modeli", () => {
   });
 
   it("genel bakış masaları etiket sırasıyla ve türetilmiş alanlarla döner", async () => {
-    const { event, a1 } = await setup();
+    const { event, a1, releasedAt } = await setup();
     const customer = await f.createCustomer(db);
     await f.createReservation(db, { eventId: event.id, tableId: a1.id, customerId: customer.id });
     const actor = await persistActor(db, managerActor("entertainment"));
@@ -43,8 +49,15 @@ describe("masa genel bakış okuma modeli", () => {
       category: "vip",
       allocation: "online",
       hasActiveReservation: false,
+      releasedFromCasinoAt: null,
     });
-    expect(t1).toMatchObject({ effectiveSellable: 8, hasActiveReservation: true, allocation: "casino" });
+    expect(t1).toMatchObject({
+      effectiveSellable: 8,
+      hasActiveReservation: true,
+      allocation: "casino",
+      releasedFromCasinoAt: null,
+    });
+    expect(overview.tables.find((t) => t.label === "A10")?.releasedFromCasinoAt).toEqual(releasedAt);
   });
 
   it("iptal rezervasyon masayı rezervasyonlu göstermez", async () => {

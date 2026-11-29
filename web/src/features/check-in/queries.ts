@@ -26,9 +26,9 @@ export async function loadCheckInConsole(eventId: string) {
       event,
       stats,
       canWrite,
-      // Walk-in müşteri + rezervasyon yazar; kişi sayısı rezervasyonu düzenler.
+      // Walk-in müşteri + rezervasyon yazar; kişi sayısı check-in düzenleme yetkisiyle değişir.
       canWalkIn: canWrite && can(actor, "reservations", "create") && can(actor, "customers", "create"),
-      canEditGuestCount: canWrite && can(actor, "reservations", "edit"),
+      canEditGuestCount: can(actor, "check_in", "edit"),
     };
   } catch (error) {
     if (error instanceof DomainError && error.code === "not_found") notFound();

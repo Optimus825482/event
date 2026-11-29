@@ -44,6 +44,8 @@ export const updateSettingsSchema = z.object({
   smtpFromName: optionalText(255).optional(),
   smtpSecure: z.boolean().optional(),
   smtpPassword: z.string().max(500).nullable().optional(),
+  eventStartLeadMinutes: z.number().int().min(0).max(720).optional(),
+  eventCompleteDelayMinutes: z.number().int().min(0).max(720).optional(),
 });
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;

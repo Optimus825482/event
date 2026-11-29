@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { can } from "@/features/auth/policy";
+import { requirePolicyActor } from "@/features/auth/permissions";
+import { ReviewToggles } from "@/features/events/components/review-toggles";
 import { PlanningStagePanel } from "@/features/planning/components/stage-panel";
 import { loadPlanningPanel } from "@/features/planning/queries";
 import { TeamOrganizationWizard } from "@/features/staffing/components/wizard";
@@ -10,10 +13,20 @@ import { loadTeamOrganization } from "@/features/staffing/queries";
 
 export const metadata: Metadata = { title: "Ekip organizasyonu | EventFlow" };
 
-export default async function TeamOrganizationPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function TeamOrganizationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const adim = query.adim;
+  const initialStepSlug = Array.isArray(adim) ? adim[0] : adim;
+  const actor = await requirePolicyActor();
   const [data, planning] = await Promise.all([loadTeamOrganization(id), loadPlanningPanel(id)]);
   const { event } = data.organization;
+  const canReviewEdit = can(actor, "reviews", "edit");
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -51,7 +64,15 @@ export default async function TeamOrganizationPage({ params }: { params: Promise
           Tamamlanmış veya iptal edilmiş etkinlik: organizasyon yalnızca görüntülenir.
         </p>
       )}
-      <TeamOrganizationWizard data={data} />
+      <div className="mb-4">
+        <ReviewToggles
+          id={event.id}
+          reviewEnabled={event.reviewEnabled}
+          reviewHistoryVisible={event.reviewHistoryVisible}
+          canEdit={canReviewEdit}
+        />
+      </div>
+      <TeamOrganizationWizard data={data} initialStepSlug={initialStepSlug} />
     </div>
   );
 }

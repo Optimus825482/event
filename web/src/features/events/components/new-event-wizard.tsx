@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Check, Layout, Mail, Users } from "lucide-react";
+import { Calendar, Check, Layout, Mail, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,28 +10,25 @@ import { useToast } from "@/components/ui/toast";
 import type { SaleMode } from "@/domain/seating";
 import { setSaleModeAction } from "@/features/seating/actions";
 import { SaleModeField } from "@/features/seating/components/sale-mode-field";
-import { applyTemplateAction } from "@/features/staffing/actions";
 import { applyVenueTemplateAction } from "@/features/venue/actions";
 import { cn } from "@/lib/utils";
 import type { WizardTemplate } from "../board";
 import { EventForm } from "./event-form";
+import { WizardSalesSiteStep } from "./wizard-sales-site-step";
 import { WizardTemplateStep, type ApplyOutcome } from "./wizard-template-step";
 
 const STEPS = [
   { id: 1, title: "Temel Bilgiler", description: "Etkinlik adı, tarih ve tür", icon: Calendar },
-  { id: 2, title: "Alan Şablonu", description: "Mekan yerleşim planı", icon: Layout },
-  { id: 3, title: "Ekip Ataması", description: "Servis ekibi organizasyonu", icon: Users },
+  { id: 2, title: "Salon / Alan Seçimi", description: "Organizasyonun yapılacağı salon veya alan", icon: Layout },
+  { id: 3, title: "Bilet Satış Sitesi", description: "Satış sitesi görselleri ve tanıtım bilgileri", icon: Store },
   { id: 4, title: "E-Davetiye", description: "Davetiye tasarımı ve gönderim", icon: Mail },
 ] as const;
 
 type Props = {
   venueTemplates: WizardTemplate[];
-  teamTemplates: WizardTemplate[];
   canApplyVenue: boolean;
-  canApplyTeam: boolean;
   canInvite: boolean;
-  /** Ekip organizasyonu sayfası için staff ve events görüntüleme izni var mı? */
-  canOrganizeTeam: boolean;
+  canEditSalesSite: boolean;
 };
 
 function Stepper({ current }: { current: number }) {
@@ -71,8 +68,8 @@ function Stepper({ current }: { current: number }) {
   );
 }
 
-/** Eski "yeni etkinlik" sihirbazı: temel bilgiler -> alan şablonu -> ekip ataması -> e-davetiye. */
-export function NewEventWizard({ venueTemplates, teamTemplates, canApplyVenue, canApplyTeam, canInvite, canOrganizeTeam }: Props) {
+/** "Yeni etkinlik" sihirbazı: temel bilgiler -> salon/alan seçimi -> bilet satış sitesi -> e-davetiye. */
+export function NewEventWizard({ venueTemplates, canApplyVenue, canInvite, canEditSalesSite }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [step, setStep] = useState(1);
@@ -83,14 +80,7 @@ export function NewEventWizard({ venueTemplates, teamTemplates, canApplyVenue, c
     if (!eventId) return { ok: false, message: "Önce etkinlik oluşturulmalı" };
     const res = await applyVenueTemplateAction({ eventId, templateId });
     if (!res.ok) return { ok: false, message: res.message };
-    return { ok: true, message: `Alan şablonu uygulandı (${res.data.tables.length} masa, ${res.data.totalCapacity} kişi)` };
-  }
-
-  async function applyTeam(templateId: string): Promise<ApplyOutcome> {
-    if (!eventId) return { ok: false, message: "Önce etkinlik oluşturulmalı" };
-    const res = await applyTemplateAction({ eventId, templateId });
-    if (!res.ok) return { ok: false, message: res.message };
-    return { ok: true, message: `Ekip şablonu uygulandı (${res.data.teams} ekip, ${res.data.assignments} atama)` };
+    return { ok: true, message: `Salon yerleşimi uygulandı (${res.data.tables.length} masa, ${res.data.totalCapacity} kişi)` };
   }
 
   function finish() {
@@ -140,25 +130,15 @@ export function NewEventWizard({ venueTemplates, teamTemplates, canApplyVenue, c
             canApply={canApplyVenue}
             apply={applyVenue}
             onNext={() => setStep(3)}
-            emptyTitle="Uygulanabilir alan şablonu yok"
-            emptyDescription="Yerleşimi etkinlik oluşturulduktan sonra düzenleyiciden de çizebilirsiniz."
+            emptyTitle="Uygulanabilir salon/alan yok"
+            emptyDescription="Salonu etkinlik oluşturulduktan sonra yerleşim düzenleyicisinden de seçebilirsiniz."
             manualHref={`/events/${eventId}/venue`}
             manualLabel="Yerleşimi elle düzenle"
           />
         ) : null}
 
         {step === 3 && eventId ? (
-          <WizardTemplateStep
-            icon={<Users aria-hidden />}
-            templates={teamTemplates}
-            canApply={canApplyTeam}
-            apply={applyTeam}
-            onNext={() => setStep(4)}
-            emptyTitle="Uygulanabilir ekip şablonu yok"
-            emptyDescription="Ekibi etkinlik oluşturulduktan sonra ekip organizasyonu sayfasından kurabilirsiniz."
-            manualHref={canOrganizeTeam ? `/events/${eventId}/team-organization` : null}
-            manualLabel="Ekibi elle düzenle"
-          />
+          <WizardSalesSiteStep eventId={eventId} canEdit={canEditSalesSite} onNext={() => setStep(4)} />
         ) : null}
 
         {step === 4 && eventId ? (

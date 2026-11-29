@@ -44,7 +44,7 @@ export const eventSaleSettings = pgTable(
   (t) => [
     check("event_sale_settings_hold_minutes_range", sql`${t.holdMinutes} BETWEEN 5 AND 30`),
     check("event_sale_settings_max_seats_range", sql`${t.maxSeatsPerOrder} BETWEEN 1 AND 50`),
-    check("event_sale_settings_sale_mode_valid", sql`${t.saleMode} IN ('table', 'seat')`),
+    check("event_sale_settings_sale_mode_valid", sql`${t.saleMode} IN ('table', 'quantity', 'seat')`),
     check(
       "event_sale_settings_window_valid",
       sql`${t.saleEndsAt} IS NULL OR ${t.saleStartsAt} IS NULL OR ${t.saleEndsAt} > ${t.saleStartsAt}`,

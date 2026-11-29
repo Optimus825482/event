@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight, ClipboardList, FolderOpen, Layers, Sofa, UserCog, UserPlus, Users } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,15 @@ import { ExtraStaffStep } from "./extra-staff-step";
 import { GroupsStep } from "./groups-step";
 import { HistoryControls } from "./history-controls";
 import { LocaStep } from "./loca-step";
-import { createOrganizationStore, OrganizationStoreContext, useOrganization, WIZARD_STEPS, type WizardStepId } from "./store";
+import {
+  createOrganizationStore,
+  OrganizationStoreContext,
+  resolveWizardStep,
+  useOrganization,
+  WIZARD_STEPS,
+  wizardStepSlug,
+  type WizardStepId,
+} from "./store";
 import { SummaryStep } from "./summary-step";
 import { TeamsStep } from "./teams-step";
 import { TemplatePanel } from "./template-panel";
@@ -27,8 +36,8 @@ const STEP_ICONS: Record<WizardStepId, ComponentType<{ className?: string; "aria
 };
 
 /** Ekip organizasyonu sihirbazı: her adım ayrı bileşen, taslak tek Zustand deposunda. */
-export function TeamOrganizationWizard({ data }: { data: TeamOrganizationData }) {
-  const [store] = useState(() => createOrganizationStore(data.organization));
+export function TeamOrganizationWizard({ data, initialStepSlug }: { data: TeamOrganizationData; initialStepSlug?: string }) {
+  const [store] = useState(() => createOrganizationStore(data.organization, resolveWizardStep(initialStepSlug)));
 
   // Kayıt / şablon uygulama sonrası `router.refresh()` yeni sunucu verisi getirir: taslak yenilenir.
   useEffect(() => {
@@ -99,14 +108,28 @@ function Stepper({ current, onSelect }: { current: WizardStepId; onSelect: (id: 
 function WizardBody({ data }: { data: TeamOrganizationData }) {
   const step = useOrganization((s) => s.step);
   const setStep = useOrganization((s) => s.setStep);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const readOnly = !data.permissions.edit;
   const index = WIZARD_STEPS.findIndex((s) => s.id === step);
   const eventId = data.organization.event.id;
   const current = WIZARD_STEPS[index];
 
+  // Adımı URL'de tutar. `router.replace` yerine `replaceState`: sunucu yeniden çalışırsa
+  // `data.organization` kimliği değişip taslak sıfırlanırdı; adres çubuğu yine geçmişe eklemeden güncellenir.
+  const changeStep = useCallback(
+    (next: WizardStepId) => {
+      setStep(next);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("adim", wizardStepSlug(next));
+      window.history.replaceState(window.history.state, "", `${pathname}?${params.toString()}`);
+    },
+    [pathname, searchParams, setStep],
+  );
+
   return (
     <div className="space-y-6">
-      <Stepper current={step} onSelect={setStep} />
+      <Stepper current={step} onSelect={changeStep} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-white">{current?.title}</h2>
@@ -150,7 +173,7 @@ function WizardBody({ data }: { data: TeamOrganizationData }) {
           disabled={index <= 0}
           onClick={() => {
             const prev = WIZARD_STEPS[index - 1];
-            if (prev) setStep(prev.id);
+            if (prev) changeStep(prev.id);
           }}
         >
           <ChevronLeft aria-hidden className="size-4" />
@@ -160,7 +183,7 @@ function WizardBody({ data }: { data: TeamOrganizationData }) {
           disabled={index >= WIZARD_STEPS.length - 1}
           onClick={() => {
             const next = WIZARD_STEPS[index + 1];
-            if (next) setStep(next.id);
+            if (next) changeStep(next.id);
           }}
         >
           İleri

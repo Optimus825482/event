@@ -17,6 +17,7 @@ export const ALLOCATION_TONES: Record<TableAllocation, string> = {
 export const INFO_TONES = {
   loca: "border-amber-700 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-400/15 dark:text-amber-100",
   reserved: "border-sky-700 bg-sky-100 text-sky-950 dark:border-sky-400 dark:bg-sky-400/15 dark:text-sky-100",
+  released: "border-amber-700 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-400/15 dark:text-amber-100",
 } as const;
 
 export function AllocationBadge({ allocation, className }: { allocation: TableAllocation; className?: string }) {

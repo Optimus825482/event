@@ -71,6 +71,23 @@ export function casinoMove(table: Pick<SeatingTable, "allocation" | "hasActiveRe
   return null;
 }
 
+/** Casino'dan yeni bırakılmış (işaretli) ve henüz satışa alınmamış masa. */
+export function isReleasedFromCasino(
+  table: Pick<SeatingTable, "allocation" | "releasedFromCasinoAt">,
+): boolean {
+  return table.allocation === "pending" && table.releasedFromCasinoAt !== null;
+}
+
+export type TableFilter = "all" | "released";
+
+/** Masa listesi hızlı filtresi; `released` yalnızca Casino'dan yeni bırakılanları gösterir. */
+export function filterSeatingTables(
+  tables: readonly SeatingTable[],
+  filter: TableFilter,
+): SeatingTable[] {
+  return filter === "released" ? tables.filter(isReleasedFromCasino) : [...tables];
+}
+
 /** Masa kimliği -> plan dolgusu, seçilen kipe göre. */
 export function planColors(tables: readonly SeatingTable[], mode: "allocation" | "category"): Record<string, string> {
   return Object.fromEntries(

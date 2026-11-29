@@ -146,5 +146,20 @@ describe("bilet okuma", () => {
     const paidTable = await createPaidOrder(db, { eventId: tableEvent.id, items: [{ tableId: t1!.id, quantity: 4 }] });
     const tableTickets = await listOrderTickets(db, paidTable.orderId);
     expect(tableTickets.every((t) => t.seatNo === null)).toBe(true);
+
+    const {
+      event: quantityEvent,
+      tables: [q1],
+    } = await saleEvent({
+      tables: [{ label: "Q1", capacity: 6 }],
+      settings: { saleMode: "quantity" } as Record<string, unknown>,
+    });
+    const paidQuantity = await createPaidOrder(db, {
+      eventId: quantityEvent.id,
+      items: [{ tableId: q1!.id, quantity: 3 }],
+    });
+    const quantityTickets = await listOrderTickets(db, paidQuantity.orderId);
+    expect(quantityTickets).toHaveLength(3);
+    expect(quantityTickets.every((t) => t.seatNo === null)).toBe(true);
   });
 });

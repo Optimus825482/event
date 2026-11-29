@@ -61,7 +61,7 @@ describe("grup süpervizörü (sunucu)", () => {
       }),
       "conflict",
     );
-    expect(err.message).toBe("Süpervizör etkin bir personel olmalı");
+    expect(err.message).toBe("Şef etkin bir personel olmalı");
     expect(await supervisorOf(event.id)).toEqual([]);
   });
 

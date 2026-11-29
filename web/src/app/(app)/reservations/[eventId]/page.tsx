@@ -15,6 +15,7 @@ import { ReservationList } from "@/features/reservations/components/reservation-
 import { ReservationMap } from "@/features/reservations/components/reservation-map";
 import { RESERVATION_STATUS_LABELS } from "@/features/reservations/labels";
 import { loadInvitationRecipients, loadReservationList, loadReservationMap } from "@/features/reservations/queries";
+import { AutoRefresh } from "@/features/realtime/components/auto-refresh";
 import { cn } from "@/lib/utils";
 import { isAdmin } from "@/features/auth/scope";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
@@ -69,6 +70,7 @@ export default async function EventReservationsPage({ params, searchParams }: { 
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <AutoRefresh eventId={eventId} />
       <Link href="/reservations" className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white">
         <ArrowLeft className="size-4" />
         Rezervasyonlar

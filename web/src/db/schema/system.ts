@@ -33,6 +33,8 @@ export const systemSettings = pgTable("system_settings", {
   smtpFromName: text("smtp_from_name"),
   smtpSecure: boolean("smtp_secure").notNull().default(false),
   salesDemoEnabled: boolean("sales_demo_enabled").notNull().default(false),
+  eventStartLeadMinutes: integer("event_start_lead_minutes").notNull().default(180),
+  eventCompleteDelayMinutes: integer("event_complete_delay_minutes").notNull().default(60),
   ...timestamps(),
 });
 
@@ -59,6 +61,8 @@ export const notificationType = pgEnum("notification_type", [
   "sales_opened",
   "sales_closed",
   "casino_tables_released",
+  "event_started",
+  "event_completed",
 ]);
 export const notificationPriority = pgEnum("notification_priority", ["low", "medium", "high", "urgent"]);
 export const notificationAudience = pgEnum("notification_audience", ["all", "admin", "entertainment", "fnb", "casino", "checkin"]);

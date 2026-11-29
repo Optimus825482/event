@@ -9,7 +9,7 @@ export function GroupSupervisorLine({ group }: { group: DraftGroup }) {
   if (!info) return null;
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-      Süpervizör: <SupervisorLabel info={info} />
+      Şef: <SupervisorLabel info={info} />
     </p>
   );
 }

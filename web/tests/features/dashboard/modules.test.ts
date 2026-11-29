@@ -26,9 +26,9 @@ describe("launcherModules", () => {
     ]);
   });
 
-  it("Entertainment yöneticisi panoya, Casino yöneticisi rezervasyonlara gider", () => {
+  it("Entertainment ve Casino yöneticisi panolara gider", () => {
     expect(cards(managerActor("entertainment"))[0]).toMatchObject({ key: "entertainment", href: "/dashboard" });
-    expect(cards(managerActor("casino"))[0]).toMatchObject({ key: "casino", href: "/reservations" });
+    expect(cards(managerActor("casino"))[0]).toMatchObject({ key: "casino", href: "/casino" });
   });
 
   it("Entertainment kartının açıklaması yeni kapsamı anlatır", () => {
@@ -37,7 +37,7 @@ describe("launcherModules", () => {
 
   it("panel adreslerine yönlendirir", () => {
     const hrefs = Object.fromEntries(cards(adminActor()).map((m) => [m.key, m.href]));
-    expect(hrefs).toMatchObject({ entertainment: "/dashboard", fnb: "/fnb", casino: "/reservations", admin: "/admin", check_in: "/check-in" });
+    expect(hrefs).toMatchObject({ entertainment: "/dashboard", fnb: "/fnb", casino: "/casino", admin: "/admin", check_in: "/check-in" });
   });
 
   it("etkinlik izni olmayan Entertainment kullanıcısı için panoyu atlar", () => {
@@ -73,7 +73,7 @@ describe("launcherModules", () => {
 
 describe("landingFor", () => {
   it("tek modül grubu varsa onun ilk öğesi", () => {
-    expect(landingFor(memberActor("casino", { reservations: "v---" }))).toBe("/reservations");
+    expect(landingFor(memberActor("casino", { reservations: "v---" }))).toBe("/casino");
     expect(landingFor(memberActor("fnb", { reviews: "v---" }, { staffId: "s1" }))).toBe("/fnb/team");
   });
 
@@ -84,7 +84,7 @@ describe("landingFor", () => {
   });
 
   it("bildirim grubu modül sayılmaz", () => {
-    expect(landingFor(memberActor("casino", { reservations: "v---", notifications: "v---" }))).toBe("/reservations");
+    expect(landingFor(memberActor("casino", { reservations: "v---", notifications: "v---" }))).toBe("/casino");
   });
 
   it("çok grup ya da hiç grup varsa ana sayfa", () => {

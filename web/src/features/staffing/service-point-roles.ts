@@ -19,7 +19,7 @@ export const SERVICE_POINT_ROLE_OPTIONS = [
   { value: "barboy", label: "Barboy" },
   { value: "security", label: "Güvenlik" },
   { value: "runner", label: "Runner" },
-  { value: "supervisor", label: "Süpervizör" },
+  { value: "supervisor", label: "Şef" },
 ] as const;
 
 export const MAX_ROLES_PER_POINT = 30;

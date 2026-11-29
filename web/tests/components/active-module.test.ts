@@ -68,7 +68,7 @@ describe("buildCrumbs F&B ekip yolları", () => {
       { label: "Ekip Panosu", href: "/fnb/team" },
       { label: "Raporlar", href: null },
     ]);
-    expect(buildCrumbs("/fnb", navLinks)).toEqual([{ label: "Etkinlikler", href: null }]);
+    expect(buildCrumbs("/fnb", navLinks)).toEqual([{ label: "Pano", href: null }]);
   });
 
   it("değerlendirme kurulu kırıntıları Türkçe ve menü etiketiyle aynıdır", () => {

@@ -21,10 +21,10 @@ function detailsOf(fieldErrors: Record<string, string[]> | undefined): string[] 
 
 function SupervisorName({ staffId }: { staffId: string | null }) {
   const info = useSupervisorInfo(staffId);
-  if (!info) return <span className="text-muted-foreground">Süpervizör yok</span>;
+  if (!info) return <span className="text-muted-foreground">Şef yok</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-muted-foreground">
-      Süpervizör: <SupervisorLabel info={info} />
+      Şef: <SupervisorLabel info={info} />
     </span>
   );
 }
@@ -57,7 +57,7 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
       : []),
     ...groups
       .filter((g) => g.supervisorStaffId && !staff.some((p) => p.id === g.supervisorStaffId))
-      .map((g) => `"${g.name}" grubunun süpervizörü pasif: ${supervisorNames[g.supervisorStaffId ?? ""] ?? "bilinmeyen personel"}`),
+      .map((g) => `"${g.name}" grubunun şefi pasif: ${supervisorNames[g.supervisorStaffId ?? ""] ?? "bilinmeyen personel"}`),
     ...extras.filter((e) => e.fullName.trim() === "").map(() => "Adı boş ekstra personel var"),
   ];
 
@@ -97,11 +97,11 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
         )}
       </Section>
 
-      <Section title="Süpervizörler">
+      <Section title="Şefler">
         {groups.length === 0 ? (
           <p className="text-sm text-muted-foreground">Grup yok.</p>
         ) : (
-          <ul className="space-y-1 text-sm" aria-label="Grup süpervizörleri">
+          <ul className="space-y-1 text-sm" aria-label="Grup şefleri">
             {groups.map((g) => (
               <li key={g.id} className="flex flex-wrap gap-x-2">
                 <span className="font-medium">{g.name || "Adsız grup"}</span>
@@ -125,7 +125,7 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={save} disabled={pending}>
             <Save aria-hidden className="size-4" />
-            {pending ? "Kaydediliyor…" : "Tümünü kaydet"}
+            {pending ? "Kaydediliyor…" : "Planı kaydet ve devret"}
           </Button>
           {dirty ? <span className="text-sm text-muted-foreground">Kaydedilmemiş değişiklikler var.</span> : null}
         </div>

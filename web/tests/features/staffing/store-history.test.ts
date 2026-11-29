@@ -9,7 +9,14 @@ const SP = "00000000-0000-4000-8000-0000000000b1";
 
 function fakeOrganization(): Organization {
   return {
-    event: { id: "00000000-0000-4000-8000-0000000000e1", name: "Etkinlik", status: "draft", startsAt: new Date() },
+    event: {
+      id: "00000000-0000-4000-8000-0000000000e1",
+      name: "Etkinlik",
+      status: "draft",
+      startsAt: new Date(),
+      reviewEnabled: false,
+      reviewHistoryVisible: false,
+    },
     editable: true,
     tables: [
       { id: T1, label: "1", capacity: 10, x: 0, y: 0, isLoca: false },

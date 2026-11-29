@@ -110,6 +110,8 @@ export const eventTables = pgTable(
     sellableSeats: integer("sellable_seats"),
     /** Tahsis (`TABLE_ALLOCATIONS`): masanın Casino'ya mı online satışa mı ayrıldığı. */
     allocation: text("allocation").$type<TableAllocation>().notNull().default("pending"),
+    /** Casino'dan serbest bırakılma zamanı; Entertainment'ın "satışa aç" listesini işaretler. */
+    releasedFromCasinoAt: tstz("released_from_casino_at"),
     ...timestamps(),
   },
   (t) => [

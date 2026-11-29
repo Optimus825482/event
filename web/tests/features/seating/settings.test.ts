@@ -161,6 +161,8 @@ describe("satış ayarları", () => {
     const actor = await persistActor(db, managerActor("entertainment"));
     await saveSaleSettings(db, actor, input(event.id, { saleMode: "table" }));
     expect((await db.select().from(eventSaleSettings))[0]).toMatchObject({ saleMode: "table", sharedTables: false });
+    const quantity = await saveSaleSettings(db, actor, input(event.id, { saleMode: "quantity" }));
+    expect(quantity).toMatchObject({ saleMode: "quantity", sharedTables: true });
     const saved = await saveSaleSettings(db, actor, input(event.id, { saleMode: "seat" }));
     expect(saved).toMatchObject({ saleMode: "seat", sharedTables: true });
   });
@@ -173,7 +175,10 @@ describe("satış ayarları", () => {
     expect(saved).toMatchObject({ saleMode: "seat", sharedTables: true });
   });
 
-  it("şema: satış şekli zorunludur ve yalnızca table ya da seat olabilir", () => {
+  it("şema: satış şekli zorunludur; table, quantity ya da seat olabilir", () => {
+    for (const saleMode of ["table", "quantity", "seat"] as const) {
+      expect(fieldErrorsOf({ saleMode })).toBeNull();
+    }
     expect(fieldErrorsOf({ saleMode: "row" })?.saleMode).toEqual(["Geçersiz satış şekli"]);
     expect(fieldErrorsOf({ saleMode: undefined })?.saleMode).toBeDefined();
   });
@@ -211,6 +216,7 @@ describe("satış ayarları", () => {
     const actor = await persistActor(db, managerActor("entertainment"));
     await setStage(db, event.id, "priced");
     expect((await saveSaleSettings(db, actor, input(event.id, { saleMode: "seat" }))).saleMode).toBe("seat");
+    expect((await saveSaleSettings(db, actor, input(event.id, { saleMode: "quantity" }))).saleMode).toBe("quantity");
     expect((await saveSaleSettings(db, actor, input(event.id, { saleMode: "table" }))).saleMode).toBe("table");
     expect((await saveSaleSettings(db, actor, input(event.id, { saleMode: "seat" }))).saleMode).toBe("seat");
   });
@@ -232,6 +238,8 @@ describe("satış ayarları", () => {
     await saveSaleSettings(db, actor, input(event.id, { holdMinutes: 20, saleMode: "seat" }));
     const updated = await setSaleMode(db, actor, { eventId: event.id, saleMode: "table" });
     expect(updated).toMatchObject({ holdMinutes: 20, saleMode: "table", sharedTables: false });
+    const quantity = await setSaleMode(db, actor, { eventId: event.id, saleMode: "quantity" });
+    expect(quantity).toMatchObject({ holdMinutes: 20, saleMode: "quantity", sharedTables: true });
   });
 
   it("setSaleMode: Casino yöneticisi ForbiddenError; satışta conflict; tamamlanmış etkinlikte conflict; olmayan etkinlik not_found", async () => {

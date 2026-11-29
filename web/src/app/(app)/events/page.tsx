@@ -1,6 +1,5 @@
 import { Calendar, Search } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
@@ -8,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { groupBoard, parseBoardTab } from "@/features/events/board";
 import { EventBoard } from "@/features/events/components/event-board";
 import { loadEventBoard } from "@/features/events/queries";
+import { AutoRefresh } from "@/features/realtime/components/auto-refresh";
 
 export const metadata: Metadata = { title: "Etkinlikler | EventFlow" };
 
@@ -27,6 +27,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
 
   return (
     <PageContainer>
+      <AutoRefresh />
       <PageHeader
         title="Etkinlikler"
         description="Etkinliklerinizi planlayın, hazırlık durumunu izleyin"
@@ -47,11 +48,6 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
             <button type="submit" className={cn(buttonVariants({ variant: "outline" }), "border-slate-600 bg-transparent")}>
               Ara
             </button>
-            {board.canCreate ? (
-              <Link href="/events/new" className={buttonVariants()}>
-                Adım adım oluştur
-              </Link>
-            ) : null}
           </form>
         }
       />
@@ -63,6 +59,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
         canCreate={board.canCreate}
         canEdit={board.canEdit}
         canDelete={board.canDelete}
+        canEditVenue={board.canEditVenue}
+        canViewSalesSite={board.canViewSalesSite}
+        canViewInvitation={board.canViewInvitation}
       />
     </PageContainer>
   );

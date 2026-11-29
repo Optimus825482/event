@@ -43,14 +43,14 @@ export function GroupSupervisorField({ groupId, readOnly }: { groupId: string; r
   if (!group) return null;
 
   return (
-    <section className="space-y-2" aria-label="Süpervizör">
-      <h3 className="text-sm font-medium text-white">Süpervizör</h3>
+    <section className="space-y-2" aria-label="Şef">
+      <h3 className="text-sm font-medium text-white">Şef</h3>
       <div className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
-        {info ? <SupervisorLabel info={info} /> : <span>Süpervizör yok</span>}
+        {info ? <SupervisorLabel info={info} /> : <span>Şef yok</span>}
         {info && !readOnly ? (
           <Button size="sm" variant="ghost" onClick={() => setSupervisor(group.id, null)}>
             <UserX aria-hidden className="size-4" />
-            Süpervizörü kaldır
+            Şefi kaldır
           </Button>
         ) : null}
       </div>
@@ -58,7 +58,7 @@ export function GroupSupervisorField({ groupId, readOnly }: { groupId: string; r
         <StaffPicker
           compact
           selectedId={group.supervisorStaffId}
-          pickLabel="Süpervizör seç"
+          pickLabel="Şef seç"
           hints={hints}
           availability={() => ({ ok: true, existingId: null })}
           onPick={(pick) => setSupervisor(group.id, pick.staffId)}

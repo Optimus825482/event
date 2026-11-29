@@ -16,7 +16,7 @@ const EVENT = "11111111-1111-4111-8111-111111111111";
 
 function org(): Organization {
   return {
-    event: { id: EVENT, name: "E", status: "draft", startsAt: new Date() },
+    event: { id: EVENT, name: "E", status: "draft", startsAt: new Date(), reviewEnabled: false, reviewHistoryVisible: false },
     editable: true,
     tables: [],
     teams: [],

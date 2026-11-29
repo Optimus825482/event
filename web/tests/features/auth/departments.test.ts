@@ -38,8 +38,8 @@ const MATRIX: Record<Department, Record<Module, string>> = {
     ticketing: "----", finance: "----", archive: "----",
   },
   checkin: {
-    events: "----", invitations: "----", notifications: "----", venues: "----",
-    staff: "----", reviews: "----", reservations: "vce-", customers: "vc--",
+    events: "----", invitations: "----", notifications: "v---", venues: "----",
+    staff: "----", reviews: "----", reservations: "vc--", customers: "vc--",
     check_in: "vced", users: "----", settings: "----",
     ticketing: "----", finance: "----", archive: "----",
   },
@@ -66,7 +66,7 @@ describe("departman tavanı", () => {
   });
   it("checkin departmanı check_in ile walk-in için reservations ve customers açar; diğer departmanlarda check_in yoktur", () => {
     expect(ceilingOf("checkin", "check_in")).toEqual(["view", "create", "edit", "delete"]);
-    expect(ceilingOf("checkin", "reservations")).toEqual(["view", "create", "edit"]);
+    expect(ceilingOf("checkin", "reservations")).toEqual(["view", "create"]);
     expect(ceilingOf("checkin", "customers")).toEqual(["view", "create"]);
     for (const d of ["entertainment", "fnb", "casino"] as const) expect(ceilingOf(d, "check_in")).toEqual([]);
   });
@@ -85,7 +85,8 @@ describe("departman tavanı", () => {
       { department: "casino", level: "manager" },
     ]);
     expect(g).toEqual({
-      reservations: ["view", "create", "edit"],
+      notifications: ["view"],
+      reservations: ["view", "create"],
       customers: ["view", "create"],
       check_in: ["view", "create", "edit"],
     });

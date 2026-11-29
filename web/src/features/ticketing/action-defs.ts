@@ -21,6 +21,6 @@ export const ticketingActionDefs = {
     module: "ticketing",
     verb: "view",
     input: ordersOverviewSchema,
-    handler: ({ actor, input }) => getOrdersOverview(db, actor, input.eventId),
+    handler: ({ actor, input }) => getOrdersOverview(db, actor, input.eventId, { search: input.search }),
   }),
 };

@@ -19,15 +19,17 @@ describe("NAV_ITEMS", () => {
       ["/artists", "Sanatçılar", "archive", "entertainment"],
       ["/reports", "Raporlar", "archive", "entertainment"],
       ["/sales-site", "Satış Sitesi", "events", "entertainment"],
-      ["/fnb", "Etkinlikler", "venues", "fnb"],
+      ["/fnb", "Pano", "venues", "fnb"],
       ["/venues", "Yerleşim Şablonları", "venues", "fnb"],
       ["/settings/table-types", "Masa Tipleri", "venues", "fnb"],
       ["/staff", "Ekipler", "staff", "fnb"],
+      ["/settings/organization", "Organizasyon Katalogları", "staff", "fnb"],
       ["/fnb/team", "Ekip Panosu", "reviews", "fnb"],
       ["/fnb/team/events", "Ekip Etkinlikleri", "reviews", "fnb"],
       ["/fnb/team/members", "Ekibim", "reviews", "fnb"],
       ["/fnb/team/reviews", "Değerlendirmeler", "reviews", "fnb"],
       ["/fnb/team/reports", "Raporlar", "reviews", "fnb"],
+      ["/casino", "Pano", "reservations", "casino"],
       ["/reservations", "Rezervasyonlar", "reservations", "casino"],
       ["/customers", "Müşteriler", "customers", "casino"],
       ["/guests", "Misafirler", "customers", "casino"],
@@ -37,7 +39,7 @@ describe("NAV_ITEMS", () => {
       ["/admin/settings", "Sistem Ayarları", "settings", "admin"],
       ["/notifications", "Bildirimler", "notifications", "general"],
     ]);
-    expect(NAV_ITEMS).toHaveLength(24);
+    expect(NAV_ITEMS).toHaveLength(26);
   });
 
   it("Satış Sitesi öğesi bayrak kapalıyken admin dahil kimseye görünmez", () => {
@@ -69,7 +71,7 @@ describe("NAV_ITEMS", () => {
       ["general", "Genel", null],
     ]);
     const prefixes = Object.fromEntries(NAV_GROUPS.map((g) => [g.key, g.extraPrefixes]));
-    expect(prefixes.fnb).toEqual(["/import/assignments", "/import/template"]);
+    expect(prefixes.fnb).toEqual(["/import/assignments", "/import/template", "/settings/organization"]);
     expect(prefixes.casino).toEqual(["/import/reservations"]);
   });
 
@@ -92,8 +94,10 @@ describe("departman grupları", () => {
     expect(groupKeys(managerActor("casino"))).toEqual(["casino", "general"]);
   });
 
-  it("Check-in yöneticisi yalnızca Kapı · Check-in grubunu görür", () => {
-    expect(groupKeys(managerActor("checkin"))).toEqual(["check_in"]);
+  it("Check-in yöneticisi Kapı · Check-in grubunu ve bildirimleri görür", () => {
+    const keys = groupKeys(managerActor("checkin"));
+    expect(keys).toEqual(expect.arrayContaining(["check_in", "general"]));
+    expect(keys).toHaveLength(2);
   });
 
   it("Check-in öğesi yalnızca Check-in departmanında görünür", () => {
@@ -110,7 +114,7 @@ describe("departman grupları", () => {
 
   it("Casino kullanıcısı yalnızca izinli öğeleri görür", () => {
     const a = memberActor("casino", { reservations: "v---" });
-    expect(hrefs(a)).toEqual(["/reservations"]);
+    expect(hrefs(a)).toEqual(["/casino", "/reservations"]);
   });
 
   it("F&B yöneticisi menüdeki tüm F&B öğelerini görür", () => {
@@ -119,6 +123,7 @@ describe("departman grupları", () => {
       "/venues",
       "/settings/table-types",
       "/staff",
+      "/settings/organization",
       "/fnb/team",
       "/fnb/team/events",
       "/fnb/team/members",
@@ -139,7 +144,7 @@ describe("departman grupları", () => {
 
   it("kendi ekibiyle sınırlı kullanıcı, izin verilen F&B öğeleriyle ekip öğelerini birlikte görür", () => {
     const a = memberActor("fnb", { reviews: "v---", venues: "v---", staff: "v---" }, { staffId: "s1" });
-    expect(hrefs(a)).toEqual(["/venues", "/staff", "/fnb/team", "/fnb/team/events", "/fnb/team/members", "/fnb/team/reviews", "/fnb/team/reports"]);
+    expect(hrefs(a)).toEqual(["/venues", "/staff", "/settings/organization", "/fnb/team", "/fnb/team/events", "/fnb/team/members", "/fnb/team/reviews", "/fnb/team/reports"]);
   });
 
   it("events:view olmayan F&B kullanıcısı /fnb görmez, /venues görür", () => {
@@ -185,9 +190,9 @@ describe("departman grupları", () => {
 
 describe("kullanıcı düzeyi izinleri", () => {
   it("kullanıcı düzeyi izinler yalnızca kendi departmanının modüllerini açar", () => {
-    expect(hrefs(memberActor("casino", { reservations: "v---" }))).toEqual(["/reservations"]);
+    expect(hrefs(memberActor("casino", { reservations: "v---" }))).toEqual(["/casino", "/reservations"]);
     expect(hrefs(memberActor("checkin", { check_in: "v---" }))).toEqual(["/check-in"]);
-    expect(hrefs(memberActor("casino", { reservations: "v---", check_in: "vc--" }))).toEqual(["/reservations"]);
+    expect(hrefs(memberActor("casino", { reservations: "v---", check_in: "vc--" }))).toEqual(["/casino", "/reservations"]);
   });
 
   it("üyeliksiz kullanıcı hiçbir öğe görmez; izin satırı tek başına öğe açmaz", () => {

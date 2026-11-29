@@ -26,6 +26,8 @@ export type SeatingTable = {
   allocation: TableAllocation;
   isLoca: boolean;
   hasActiveReservation: boolean;
+  /** Casino'dan serbest bırakılma zamanı; Entertainment'ın "satışa aç" listesi için işaret. */
+  releasedFromCasinoAt: Date | null;
 };
 
 export type SeatingOverview = {
@@ -65,6 +67,7 @@ export async function getSeatingOverview(ex: Db | Tx, actor: Actor, eventId: str
         allocation: row.allocation,
         isLoca: row.isLoca,
         hasActiveReservation: reserved.has(row.id),
+        releasedFromCasinoAt: row.releasedFromCasinoAt,
       }),
     )
     .sort((a, b) => a.label.localeCompare(b.label, "tr", { numeric: true }));

@@ -86,7 +86,7 @@ export function TrendText({ trend }: { trend: Trend | null }) {
 export function LeaderNoAccess() {
   return (
     <EmptyState
-      title="Lider paneli kullanılamıyor"
+      title="Kaptan paneli kullanılamıyor"
       description="Hesabınız bir personel kaydına bağlı değil ya da bu bölüme yetkiniz yok. Yöneticinizle iletişime geçin."
     />
   );

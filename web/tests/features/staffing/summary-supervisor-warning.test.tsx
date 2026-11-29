@@ -40,13 +40,13 @@ describe("özet adımı: süpervizör", () => {
 
   it("pasif süpervizör gerçek adıyla uyarılır ve Pasif rozetiyle listelenir", () => {
     renderSummary(store("gone"));
-    expect(screen.getByText('"Salon" grubunun süpervizörü pasif: Eski Çalışan')).toBeInTheDocument();
+    expect(screen.getByText('"Salon" grubunun şefi pasif: Eski Çalışan')).toBeInTheDocument();
     expect(screen.getByText("Pasif")).toBeInTheDocument();
   });
 
   it("etkin süpervizörde uyarı yoktur", () => {
     renderSummary(store("p1"));
-    expect(screen.queryByText(/süpervizörü pasif/)).toBeNull();
+    expect(screen.queryByText(/şefi pasif/)).toBeNull();
     expect(screen.getAllByText("Ayşe Yılmaz").length).toBeGreaterThan(0);
   });
 });

@@ -16,14 +16,23 @@ export type DraftExtra = Organization["extraStaff"][number];
 export type DraftPointRoles = Organization["servicePointRoles"][number];
 
 export const WIZARD_STEPS = [
-  { id: "groups", title: "Masa Grupları", description: "Masaları gruplara ayırın" },
-  { id: "loca", title: "Localar", description: "Loca grupları ve personeli" },
-  { id: "teams", title: "Ekipler", description: "Ekipleri kurun ve gruplara bağlayın" },
-  { id: "assignments", title: "Personel Atama", description: "Masa, özel görev ve servis noktası" },
-  { id: "extra", title: "Ekstra Personel", description: "Kadro dışı geçici personel" },
-  { id: "summary", title: "Özet ve Kaydet", description: "Kontrol edin, kaydedin, şablon" },
+  { id: "groups", slug: "gruplar", title: "Masa Grupları", description: "Masaları gruplara ayırın" },
+  { id: "loca", slug: "localar", title: "Localar", description: "Loca grupları ve personeli" },
+  { id: "teams", slug: "ekipler", title: "Ekipler", description: "Ekipleri kurun ve gruplara bağlayın" },
+  { id: "assignments", slug: "atamalar", title: "Personel Atama", description: "Masa, özel görev ve servis noktası" },
+  { id: "extra", slug: "ekstra", title: "Ekstra Personel", description: "Kadro dışı geçici personel" },
+  { id: "summary", slug: "ozet", title: "Özet ve Kaydet", description: "Kontrol edin, kaydedin, şablon" },
 ] as const;
 export type WizardStepId = (typeof WIZARD_STEPS)[number]["id"];
+
+/** URL'deki `adim` değerini adım kimliğine çevirir; bilinmeyen değerde `undefined`. */
+export function resolveWizardStep(slug: string | null | undefined): WizardStepId | undefined {
+  return WIZARD_STEPS.find((s) => s.slug === slug)?.id;
+}
+
+export function wizardStepSlug(id: WizardStepId): string {
+  return WIZARD_STEPS.find((s) => s.id === id)?.slug ?? "gruplar";
+}
 
 const COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4", "#ec4899", "#84cc16"];
 const pickColor = (n: number) => COLORS[n % COLORS.length] ?? "#3b82f6";
@@ -132,7 +141,7 @@ const replaceById = <T extends { id: string }>(list: T[], id: string, patch: Par
 
 const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
 
-export function createOrganizationStore(org: Organization): StoreApi<OrganizationState> {
+export function createOrganizationStore(org: Organization, initialStep: WizardStepId = "groups"): StoreApi<OrganizationState> {
   return createStore<OrganizationState>()((set, get) => {
     /** Taslağı değiştiren her eylem buradan geçer: önce geçmişe kayıt, sonra değişiklik. */
     const change = (updater: (s: OrganizationState) => Partial<Draft>, key: string | null = null) =>
@@ -144,7 +153,7 @@ export function createOrganizationStore(org: Organization): StoreApi<Organizatio
     return {
       ...draftOf(org),
       reference: { tables: org.tables, staff: org.staff, shifts: org.shifts, servicePoints: org.servicePoints, reviewHints: org.reviewHints, supervisorNames: org.supervisorNames },
-      step: "groups",
+      step: initialStep,
       dirty: false,
       history: emptyHistory<Draft>(),
       undo: () =>

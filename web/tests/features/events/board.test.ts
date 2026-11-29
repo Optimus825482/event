@@ -1,11 +1,15 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "@/db/client";
+import { eventInvitations, eventSiteContent, events } from "@/db/schema";
 import {
   boardTabOf,
   countdownLabel,
   countdownParts,
   eventTypeBadge,
   groupBoard,
+  hasInvitation,
+  hasSalesSite,
   parseBoardTab,
   type BoardEvent,
 } from "@/features/events/board";
@@ -32,6 +36,8 @@ function ev(over: Partial<BoardEvent> = {}): BoardEvent {
     tableCount: 0,
     assignmentCount: 0,
     isDemo: false,
+    salesSiteReady: false,
+    invitationReady: false,
     ...over,
   };
 }
@@ -121,20 +127,58 @@ describe("parseBoardTab / eventTypeBadge", () => {
 });
 
 describe("etkinlik listesi demo işareti", () => {
-  it("etkinlik panosu demo etkinliği işaretiyle listeler", async () => {
+  it("etkinlik panosu demo etkinliğini listelemez, normal liste işaretiyle listeler", async () => {
     await truncateAll();
     const admin = await persistActor(db, adminActor());
     const real = await createEvent(db, { organizerId: admin.id, name: "Gerçek" });
     const demo = await createEvent(db, { organizerId: admin.id, name: "Demo", isDemo: true });
 
     const board = await listEventBoard(db, admin, {});
-    const byId = new Map(board.map((e) => [e.id, e]));
-    expect(byId.get(real.id)?.isDemo).toBe(false);
-    expect(byId.get(demo.id)?.isDemo).toBe(true);
+    expect(board.map((e) => e.id)).toEqual([real.id]);
+    expect(board[0]?.isDemo).toBe(false);
 
     const listed = await listEvents(db, admin, {});
     const listedById = new Map(listed.items.map((e) => [e.id, e]));
     expect(listedById.get(real.id)?.isDemo).toBe(false);
     expect(listedById.get(demo.id)?.isDemo).toBe(true);
+  });
+
+  it("arama süzgeci demo filtresiyle birlikte çalışır", async () => {
+    await truncateAll();
+    const admin = await persistActor(db, adminActor());
+    await createEvent(db, { organizerId: admin.id, name: "Demo Gala", isDemo: true });
+    const real = await createEvent(db, { organizerId: admin.id, name: "Gerçek Gala" });
+
+    expect((await listEventBoard(db, admin, { search: "gala" })).map((e) => e.id)).toEqual([real.id]);
+    expect(await listEventBoard(db, admin, { search: "yok" })).toEqual([]);
+  });
+});
+
+describe("hasSalesSite / hasInvitation", () => {
+  it("satış sitesi ve davetiye bayraklarını döner", () => {
+    expect(hasSalesSite(ev({ salesSiteReady: true }))).toBe(true);
+    expect(hasSalesSite(ev())).toBe(false);
+    expect(hasInvitation(ev({ invitationReady: true }))).toBe(true);
+    expect(hasInvitation(ev())).toBe(false);
+  });
+});
+
+describe("etkinlik panosu satış sitesi ve davetiye hazırlığı", () => {
+  it("kapak görseli ve özet varsa satış sitesi, davetiye satırı varsa davetiye hazırdır", async () => {
+    await truncateAll();
+    const admin = await persistActor(db, adminActor());
+    const full = await createEvent(db, { organizerId: admin.id, name: "Tam" });
+    const coverOnly = await createEvent(db, { organizerId: admin.id, name: "Kapak" });
+    await createEvent(db, { organizerId: admin.id, name: "Boş" });
+    await db.update(events).set({ coverImage: "/afis.jpg" }).where(eq(events.id, full.id));
+    await db.update(events).set({ coverImage: "/afis.jpg" }).where(eq(events.id, coverOnly.id));
+    await db.insert(eventSiteContent).values({ eventId: full.id, summary: "Özet" });
+    await db.insert(eventSiteContent).values({ eventId: coverOnly.id, summary: "" });
+    await db.insert(eventInvitations).values({ eventId: full.id });
+
+    const byName = Object.fromEntries((await listEventBoard(db, admin, {})).map((e) => [e.name, e]));
+    expect(byName["Tam"]).toMatchObject({ salesSiteReady: true, invitationReady: true });
+    expect(byName["Kapak"]).toMatchObject({ salesSiteReady: false, invitationReady: false });
+    expect(byName["Boş"]).toMatchObject({ salesSiteReady: false, invitationReady: false });
   });
 });

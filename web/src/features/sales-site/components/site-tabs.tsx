@@ -28,6 +28,13 @@ export function SiteTabs({
       >
         Site içeriği
       </Link>
+      <Link
+        href={`/sales-site/${eventId}?tab=bilet`}
+        aria-current={active === "bilet" ? "page" : undefined}
+        className={linkClass(active === "bilet")}
+      >
+        E-bilet & QR
+      </Link>
       {canSeeOrders ? (
         <Link
           href={`/sales-site/${eventId}?tab=siparisler`}

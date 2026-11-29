@@ -65,9 +65,14 @@ async function lockForAllocation(tx: Tx, actor: Actor, input: AllocationRequest)
   return { event, tables };
 }
 
-async function setAllocation(tx: Tx, tableIds: string[], allocation: TableAllocation): Promise<void> {
+async function setAllocation(
+  tx: Tx,
+  tableIds: string[],
+  allocation: TableAllocation,
+  patch: { releasedFromCasinoAt?: Date | null } = {},
+): Promise<void> {
   if (tableIds.length === 0) return;
-  await tx.update(eventTables).set({ allocation }).where(inArray(eventTables.id, tableIds));
+  await tx.update(eventTables).set({ allocation, ...patch }).where(inArray(eventTables.id, tableIds));
 }
 
 /** Toplu işlem tek olay yayar; yalnızca tek masa değiştiyse olay masa kimliğini taşır. */
@@ -87,7 +92,7 @@ export async function allocateToCasino(db: Db, actor: Actor, input: AllocationRe
     if (invalid.length > 0) throw conflictWith(MSG.notPending, invalid);
 
     const ids = tables.map((t) => t.id);
-    await setAllocation(tx, ids, "casino");
+    await setAllocation(tx, ids, "casino", { releasedFromCasinoAt: null });
     await publishChange(tx, input.eventId, ids);
     return { updated: ids.length };
   });
@@ -131,7 +136,7 @@ export async function releaseFromCasino(
         );
       }
 
-      await setAllocation(tx, ids, "pending");
+      await setAllocation(tx, ids, "pending", { releasedFromCasinoAt: new Date() });
       const notification =
         ids.length === 0
           ? null
@@ -185,7 +190,13 @@ export async function setSaleAllocation(
     const ids = changed.map((t) => t.id);
 
     await removeSeatSlots(tx, input.eventId, leavingOnline);
-    await setAllocation(tx, ids, input.allocation);
+    // Satışa alınan (online/closed) masa "yeni bırakıldı" işaretini kaybeder; pending'de işaret korunur.
+    await setAllocation(
+      tx,
+      ids,
+      input.allocation,
+      input.allocation === "pending" ? {} : { releasedFromCasinoAt: null },
+    );
     if (input.allocation === "online") await syncSeatSlots(tx, input.eventId, ids);
 
     await publishChange(tx, input.eventId, ids);

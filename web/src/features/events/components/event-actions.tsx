@@ -24,16 +24,27 @@ type Props = {
   canDelete: boolean;
   /** Silinebilir mi (taslak ve rezervasyonsuz)? Son söz sunucudadır. */
   deletable: boolean;
+  /** Planlama aşaması satışta/satış kapalı: taslağa alma ve iptal kapalıdır. */
+  saleOpened: boolean;
 };
 
-export function EventActions({ id, status, canEdit, canDelete, deletable }: Props) {
+/** Satışa açılmış etkinlikte geri dönüşü olmayan hedeflerin gerekçesi. */
+function blockedReason(to: EventStatus, saleOpened: boolean): string | undefined {
+  if (!saleOpened) return undefined;
+  if (to === "draft") return "Satışa açılmış etkinlik taslağa alınamaz";
+  if (to === "cancelled") return "Satışa açılmış etkinlik iptal edilemez";
+  return undefined;
+}
+
+export function EventActions({ id, status, canEdit, canDelete, deletable, saleOpened }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<EventStatus | null>(null);
-  const targets = EVENT_STATUSES.filter((to) => canTransitionEvent(status, to));
+  // Başlatma sistemin zamanlanmış geçişidir; elle hedef listesinde yer almaz.
+  const targets = EVENT_STATUSES.filter((to) => to !== "active" && canTransitionEvent(status, to));
 
   async function run(
     task: () => Promise<{ ok: boolean; message?: string }>,
@@ -66,19 +77,23 @@ export function EventActions({ id, status, canEdit, canDelete, deletable }: Prop
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {canEdit
-          ? targets.map((to) => (
-              <Button
-                key={to}
-                variant={to === "cancelled" ? "destructive" : "outline"}
-                size="sm"
-                disabled={pending}
-                onClick={() =>
-                  transitionConfirmation(to) ? setConfirmStatus(to) : void run(() => changeEventStatusAction({ id, status: to }), STATUS_TOAST[to])
-                }
-              >
-                {EVENT_TRANSITION_ACTIONS[to].label}
-              </Button>
-            ))
+          ? targets.map((to) => {
+              const blocked = blockedReason(to, saleOpened);
+              return (
+                <Button
+                  key={to}
+                  variant={to === "cancelled" ? "destructive" : "outline"}
+                  size="sm"
+                  disabled={pending || Boolean(blocked)}
+                  title={blocked}
+                  onClick={() =>
+                    transitionConfirmation(to) ? setConfirmStatus(to) : void run(() => changeEventStatusAction({ id, status: to }), STATUS_TOAST[to])
+                  }
+                >
+                  {EVENT_TRANSITION_ACTIONS[to].label}
+                </Button>
+              );
+            })
           : null}
         {canDelete && deletable ? (
           <Button variant="destructive" size="sm" disabled={pending} onClick={() => setConfirmDelete(true)}>

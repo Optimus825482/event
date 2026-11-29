@@ -46,7 +46,7 @@ export function LocaStep({ rows, eventId, canEdit }: { rows: LocaStaffingView[];
                 <th className="py-2 pr-3 font-medium">Loca</th>
                 <th className="py-2 pr-3 font-medium">Kat</th>
                 <th className="py-2 pr-3 font-medium">Grup</th>
-                <th className="py-2 pr-3 font-medium">Süpervizör</th>
+                <th className="py-2 pr-3 font-medium">Şef</th>
                 <th className="py-2 font-medium">Personel</th>
               </tr>
             </thead>

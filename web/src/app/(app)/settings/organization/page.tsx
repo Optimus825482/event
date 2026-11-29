@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Building2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { db } from "@/db/client";
@@ -13,9 +14,7 @@ export const metadata: Metadata = { title: "Kuruluş ayarları | EventFlow" };
 // `settings` modülü yalnızca yöneticiye açıktır.
 export default async function OrganizationSettingsPage() {
   const actor = await requirePolicyActor();
-  if (!can(actor, "staff", "view")) {
-    return <p className="text-sm text-slate-400">Bu sayfayı görüntüleme yetkiniz yok.</p>;
-  }
+  if (!can(actor, "staff", "view")) notFound();
 
   const catalogs = await getOrganizationCatalogs(db, actor);
 

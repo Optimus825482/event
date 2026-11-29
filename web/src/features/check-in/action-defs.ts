@@ -52,7 +52,7 @@ export const checkInActionDefs = {
   }),
   updateGuestCount: def({
     module: "check_in",
-    verb: "create",
+    verb: "edit",
     input: updateGuestCountInput,
     handler: async ({ actor, input, db }) => updateGuestCount(db, actor, input),
   }),

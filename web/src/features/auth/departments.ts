@@ -53,7 +53,8 @@ const CEILING: Record<Department, Ceiling> = {
     customers: ["view", "create", "edit", "delete"],
   },
   checkin: {
-    reservations: ["view", "create", "edit"],
+    notifications: ["view"],
+    reservations: ["view", "create"],
     customers: ["view", "create"],
     check_in: ["view", "create", "edit", "delete"],
   },

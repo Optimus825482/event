@@ -23,8 +23,8 @@ describe("buildShellNav", () => {
       "Sistem Yönetimi",
     ]);
     const fnb = nav.modules.find((g) => g.key === "fnb");
-    expect(fnb?.extraPrefixes).toEqual(["/import/assignments", "/import/template"]);
-    expect(fnb?.items[0]).toEqual({ href: "/fnb", label: "Etkinlikler", icon: "calendar" });
+    expect(fnb?.extraPrefixes).toEqual(["/import/assignments", "/import/template", "/settings/organization"]);
+    expect(fnb?.items[0]).toEqual({ href: "/fnb", label: "Pano", icon: "layout-dashboard" });
     expect(Object.keys(fnb ?? {}).sort()).toEqual(["accent", "extraPrefixes", "icon", "items", "key", "label"]);
   });
 

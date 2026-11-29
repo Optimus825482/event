@@ -204,6 +204,27 @@
       "when": 1795920001000,
       "tag": "0028_mysterious_ezekiel_stane",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795941638504,
+      "tag": "0029_normal_juggernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795949418950,
+      "tag": "0030_windy_warpath",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795952240052,
+      "tag": "0031_giant_nicolaos",
+      "breakpoints": true
     }
   ]
 }

@@ -22,7 +22,7 @@ import { RATING_KEYS } from "@/features/reviews/score";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
 import { isUuid } from "@/lib/identifiers";
 
-export const metadata: Metadata = { title: "Performans analizi | Lider | EventFlow" };
+export const metadata: Metadata = { title: "Performans analizi | Kaptan | EventFlow" };
 
 export default async function LeaderMemberPage({ params }: { params: Promise<{ staffId: string }> }) {
   const { staffId } = await params;
