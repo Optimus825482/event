@@ -22,6 +22,11 @@ const wallClock = (date: Date | null) =>
 
 const SWITCHES = [
   {
+    key: "sharedTables",
+    label: "Masalar paylaşıma açık",
+    hint: "Kapalıyken masa bütün olarak satılır; açıkken koltuk paylaşımına izin verilir.",
+  },
+  {
     key: "blockSingleLeftover",
     label: "Tek sandalye bırakan alımı engelle",
     hint: null,
@@ -47,6 +52,7 @@ export function SaleSettingsForm({
   const [pending, startTransition] = useTransition();
   const [saleMode, setSaleMode] = useState<SaleMode>(settings.saleMode);
   const [flags, setFlags] = useState({
+    sharedTables: settings.sharedTables,
     blockSingleLeftover: settings.blockSingleLeftover,
     locaOnline: settings.locaOnline,
   });
@@ -61,6 +67,10 @@ export function SaleSettingsForm({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
+  /** Masa bazlı satışta paylaşım kavramı yoktur: anahtar kapalı görünür ve açık kabul edilir. */
+  const switchLocked = (key: keyof typeof flags) => key === "sharedTables" && saleMode === "table";
+  const switchValue = (key: keyof typeof flags) => (switchLocked(key) ? true : flags[key]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!canEdit) return;
@@ -71,6 +81,7 @@ export function SaleSettingsForm({
           eventId,
           saleMode,
           ...flags,
+          sharedTables: switchValue("sharedTables"),
           holdMinutes: parseWholeNumber(holdMinutes),
           maxSeatsPerOrder: parseWholeNumber(maxSeatsPerOrder),
           saleStartsAt: saleStartsAt === "" ? null : saleStartsAt,
@@ -154,6 +165,8 @@ export function SaleSettingsForm({
         <ul className="space-y-1">
           {SWITCHES.map(({ key, label, hint }) => {
             const id = `sale-${key}`;
+            const locked = switchLocked(key);
+            const checked = switchValue(key);
             return (
               <li
                 key={key}
@@ -177,12 +190,12 @@ export function SaleSettingsForm({
                     className="w-10 text-right text-sm text-muted-foreground"
                     aria-hidden="true"
                   >
-                    {flags[key] ? "Açık" : "Kapalı"}
+                    {checked ? "Açık" : "Kapalı"}
                   </span>
                   <Switch
                     id={id}
-                    checked={flags[key]}
-                    disabled={!canEdit}
+                    checked={checked}
+                    disabled={!canEdit || locked}
                     aria-describedby={hint ? `${id}-hint` : undefined}
                     onCheckedChange={(checked) =>
                       setFlags((prev) => ({ ...prev, [key]: checked }))

@@ -4,6 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { can } from "@/features/auth/policy";
 import { ReservationEditForm } from "@/features/reservations/components/reservation-edit-form";
+import { SeatGuestButton, SeatedBadge } from "@/features/reservations/components/seat-guest-button";
 import { ReservationStatusActions } from "@/features/reservations/components/status-actions";
 import { RESERVATION_STATUS_LABELS } from "@/features/reservations/labels";
 import { loadReservationDetail } from "@/features/reservations/queries";
@@ -43,9 +44,12 @@ export default async function ReservationDetailPage({ params }: { params: Params
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">{reservation.guestName ?? customer?.fullName ?? "Misafir"}</h1>
-          <span className="rounded-full border border-border px-3 py-1 text-sm">
-            {RESERVATION_STATUS_LABELS[reservation.status]}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {reservation.seatedAt ? <SeatedBadge seatedAt={reservation.seatedAt} /> : null}
+            <span className="rounded-full border border-border px-3 py-1 text-sm">
+              {RESERVATION_STATUS_LABELS[reservation.status]}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -101,13 +105,18 @@ export default async function ReservationDetailPage({ params }: { params: Params
         </figure>
       </div>
 
-      <ReservationStatusActions
-        id={reservation.id}
-        status={reservation.status}
-        canEdit={canEdit && event.status !== "completed"}
-        canOverrideBlacklist={isAdmin(actor)}
-        isBlacklisted={isBlacklisted}
-      />
+      <div className="flex flex-wrap items-start gap-3">
+        <ReservationStatusActions
+          id={reservation.id}
+          status={reservation.status}
+          canEdit={canEdit && event.status !== "completed"}
+          canOverrideBlacklist={isAdmin(actor)}
+          isBlacklisted={isBlacklisted}
+        />
+        {canEdit && reservation.status === "checked_in" && !reservation.seatedAt ? (
+          <SeatGuestButton eventId={eventId} reservationId={reservation.id} />
+        ) : null}
+      </div>
 
       {editable ? (
         <section className="space-y-3">

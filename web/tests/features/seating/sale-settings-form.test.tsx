@@ -46,29 +46,65 @@ function makeSettings(overrides: Partial<SaleSettings> = {}): SaleSettings {
 }
 
 describe("SaleSettingsForm", () => {
-  it("Paylaşımlı masa anahtarı yoktur; Satış şekli vardır", () => {
+  it("Paylaşım anahtarı ve Satış şekli formda görünür", () => {
     render(
       <SaleSettingsForm eventId={eventId} settings={makeSettings()} canEdit saleModeLocked={false} onSaved={() => {}} />,
     );
-    expect(screen.queryByLabelText("Paylaşımlı masa")).toBeNull();
+    expect(screen.getByRole("switch", { name: "Masalar paylaşıma açık" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Satış şekli" })).toBeTruthy();
   });
 
-  it("kayıt gövdesi saleMode taşır, sharedTables taşımaz", async () => {
+  it("kayıt gövdesi saleMode ve sharedTables taşır", async () => {
     render(
       <SaleSettingsForm
         eventId={eventId}
-        settings={makeSettings({ saleMode: "seat" })}
+        settings={makeSettings({ saleMode: "seat", sharedTables: false })}
+        canEdit
+        saleModeLocked={false}
+        onSaved={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Kuralları kaydet" }));
+    await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1));
+    expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({ eventId, saleMode: "seat", sharedTables: false }));
+  });
+
+  it("paylaşım anahtarı kullanıcıyla değişir", async () => {
+    render(
+      <SaleSettingsForm
+        eventId={eventId}
+        settings={makeSettings({ saleMode: "seat", sharedTables: true })}
+        canEdit
+        saleModeLocked={false}
+        onSaved={() => {}}
+      />,
+    );
+    const shared = screen.getByRole("switch", { name: "Masalar paylaşıma açık" });
+    expect(shared.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(shared);
+    expect(shared.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Kuralları kaydet" }));
+    await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1));
+    expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({ saleMode: "seat", sharedTables: false }));
+  });
+
+  it("masa bazlı satışta paylaşım anahtarı kapalıdır ve açık gönderilir", async () => {
+    render(
+      <SaleSettingsForm
+        eventId={eventId}
+        settings={makeSettings({ saleMode: "seat", sharedTables: false })}
         canEdit
         saleModeLocked={false}
         onSaved={() => {}}
       />,
     );
     fireEvent.click(screen.getByRole("radio", { name: /Masa bazlı/ }));
+    const shared = screen.getByRole("switch", { name: "Masalar paylaşıma açık" });
+    expect((shared as HTMLButtonElement).disabled).toBe(true);
+    expect(shared.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Kuralları kaydet" }));
     await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1));
-    expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({ eventId, saleMode: "table" }));
-    expect(saveMock.mock.calls[0]![0]).not.toHaveProperty("sharedTables");
+    expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({ saleMode: "table", sharedTables: true }));
   });
 
   it("saleModeLocked iken seçenek kapalıdır ama diğer kurallar kaydedilir", async () => {

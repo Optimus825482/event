@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ReservationStatus } from "@/domain/reservation-status";
 import { ReservationStatusBadge } from "./status-badge";
+import { SeatedBadge } from "./seat-guest-button";
 
 export type ReservationRowData = {
   id: string;
@@ -19,6 +20,7 @@ export type ReservationRowData = {
   guestCount: number;
   specialRequests: string | null;
   isBlacklisted: boolean;
+  seatedAt: Date | null;
 };
 
 export function displayName(row: Pick<ReservationRowData, "guestName" | "customerName">): string {
@@ -59,6 +61,7 @@ export function ReservationDetailDialog({
               <dt className="text-muted-foreground">Durum</dt>
               <dd className="flex flex-wrap items-center gap-2">
                 <ReservationStatusBadge status={row.status} />
+                {row.seatedAt ? <SeatedBadge seatedAt={row.seatedAt} /> : null}
                 {row.isBlacklisted ? <span className="text-xs text-destructive">Kara listede</span> : null}
               </dd>
               {row.specialRequests ? (

@@ -68,6 +68,9 @@ export const reservations = pgTable(
     checkedInBy: uuid("checked_in_by").references(() => users.id, { onDelete: "set null" }),
     /** Girişin yapıldığı kapı (1–9); kapı seçilmemişse ya da eski kayıtta boş. */
     checkInGate: smallint("check_in_gate"),
+    /** Misafirin masasına ulaştırıldığı an; check-in sonrası, bir kez yazılır. */
+    seatedAt: tstz("seated_at"),
+    seatedBy: uuid("seated_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps(),
   },
   (t) => [
@@ -92,6 +95,7 @@ export const reservations = pgTable(
     index("reservations_event_status_idx").on(t.eventId, t.status),
     index("reservations_customer_id_idx").on(t.customerId),
     index("reservations_checked_in_by_idx").on(t.checkedInBy),
+    index("reservations_seated_by_idx").on(t.seatedBy),
   ],
 );
 

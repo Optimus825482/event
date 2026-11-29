@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { isLayoutLockedStage, isSaleOpenStage } from "@/domain/planning-stage";
+import { isLayoutLockedStage } from "@/domain/planning-stage";
 import { eventTables, events, tableTypes, venueTemplates } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
@@ -9,7 +9,6 @@ import { syncSeatSlots } from "@/features/seating/slots";
 import { publish } from "@/features/realtime/publish";
 import {
   assertLayoutChangeAllowed,
-  assertSaveLayoutAllowed,
   assertTemplateApplyAllowed,
   frozenTableIds,
 } from "@/features/planning/layout-lock";
@@ -45,14 +44,13 @@ export type SaveLayoutServiceInput = { eventId: string; tables: TableInput[]; de
  * girdide olmayanlar silinir. Kullanımdaki (rezervasyon/atama/grup) bir masa silinmek istenirse
  * hiçbir değişiklik yazılmaz ve `conflict` mesajı masa etiketlerini listeler.
  * `events.total_capacity` aynı transaction'da masalardan yeniden hesaplanır.
- * Satışa açık (`on_sale`) aşamada tüm kayıt reddedilir (`assertSaveLayoutAllowed`); satış kapalıyken
- * taahhütlü masalarda yasak değişiklik varsa da hiçbir şey yazılmaz (`assertLayoutChangeAllowed`).
+ * Satış başladıktan sonra da kayıt serbesttir; yalnızca taahhütlü masalarda yasak değişiklik varsa
+ * hiçbir şey yazılmaz (`assertLayoutChangeAllowed`).
  */
 export async function saveLayout(db: Db, actor: Actor, input: SaveLayoutServiceInput): Promise<WriteLayoutResult> {
   try {
     return await db.transaction(async (tx) => {
       const event = await lockEditableEvent(tx, actor, input.eventId);
-      assertSaveLayoutAllowed(event);
       await assertLayoutChangeAllowed(tx, event, input.tables);
       const result = await writeLayout(tx, input.eventId, input.tables, input.decor);
       await syncSeatSlots(tx, input.eventId);
@@ -75,9 +73,9 @@ export type VenueLayout = {
    * Satış kilidi `layoutLocked` / `frozenTableIds` ile ayrıca taşınır (ad, planın gereği korundu).
    */
   lockedTableIds: string[];
-  /** Satış başladığı için yerleşim kilidi etkin (`on_sale`/`sales_closed`). */
+  /** Satış başladığı için yerleşim kilidi etkin (`on_sale`/`sales_closed`): taahhütlü masalar kilitli. */
   layoutLocked: boolean;
-  /** Satışa açık (`on_sale`): alan düzenlemesi tamamen kilitlidir; `sales_closed`ta `false` ve düzenleme taahhüt kurallarıyla serbesttir. */
+  /** Tam kilit yok: satış açıkken de alan düzenlenebilir (taahhütlü masalar hariç). Geriye dönük uyum için her zaman `false`. */
   layoutReadOnly: boolean;
   /** Kilit altında değiştirilemeyen (taahhütlü) masalar; kilit yoksa boş. */
   frozenTableIds: string[];
@@ -101,7 +99,7 @@ export async function getVenueLayout(db: Db, actor: Actor, eventId: string): Pro
     decor: parseDecor(event.layoutDecor),
     lockedTableIds: tables.filter((t) => used.has(t.id)).map((t) => t.id),
     layoutLocked: isLayoutLockedStage(event.planningStage),
-    layoutReadOnly: isSaleOpenStage(event.planningStage),
+    layoutReadOnly: false,
     frozenTableIds: await frozenTableIds(db, event),
     editable: isLayoutEditable(event),
     totalCapacity: await totalCapacity(db, eventId),
@@ -116,9 +114,10 @@ export type ApplyTemplateResult = WriteLayoutResult & {
 };
 
 /**
- * Şablonu etkinliğe uygular. Rezervasyonu/ataması olan mevcut masalar korunur (konumları dahil);
- * diğer masalar silinir ve şablon masaları eklenir. Korunan masayla etiketi çakışan şablon masası
- * atlanır. Dekor şablondakiyle değiştirilir; şablonun kullanım sayısı artar.
+ * Şablonu etkinliğe uygular. Satış açıkken de uygulanabilir; taahhütlü (rezervasyon, Casino tahsisi,
+ * satılan/tutulan bilet) ve kullanımdaki mevcut masalar korunur (konumları dahil); diğer masalar
+ * silinir ve şablon masaları eklenir. Korunan masayla etiketi çakışan şablon masası atlanır.
+ * Dekor şablondakiyle değiştirilir; şablonun kullanım sayısı artar.
  */
 export async function applyVenueTemplate(db: Db, actor: Actor, input: ApplyTemplateInput): Promise<ApplyTemplateResult> {
   try {
@@ -135,6 +134,8 @@ export async function applyVenueTemplate(db: Db, actor: Actor, input: ApplyTempl
         input.eventId,
         existing.map((t) => t.id),
       );
+      // Satış açıkken taahhütlü masalar şablonla değiştirilmez (kilitli aşama dışında `[]`).
+      for (const id of await frozenTableIds(tx, event)) used.add(id);
       const kept = existing.filter((t) => used.has(t.id));
       const keptKeys = new Set(kept.map((t) => normalizeLabel(t.label)));
       const knownTypes = await existingTableTypeIds(tx, layout);

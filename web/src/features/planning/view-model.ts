@@ -37,7 +37,7 @@ export type ActionButton = {
 };
 
 const CONFIRMS: Partial<Record<PlanningStage, string>> = {
-  on_sale: "Satış açılınca taahhütlü (rezervasyonlu) masaların yerleşimi kilitlenir. Devam edilsin mi?",
+  on_sale: "Satış açılınca yalnız satılmış, rezerve edilmiş ve Casino'ya ayrılmış masaların yerleşimi kilitlenir; diğer masalar düzenlenebilir. Devam edilsin mi?",
   sales_closed: "Satış kapatılsın mı?",
 };
 

@@ -208,6 +208,7 @@ export default async function EventReservationsPage({ params, searchParams }: { 
                 guestCount: r.guestCount,
                 specialRequests: r.specialRequests,
                 isBlacklisted: r.isBlacklisted,
+                seatedAt: r.seatedAt,
               }))}
             />
           )}

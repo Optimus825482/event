@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { customers, reservations } from "@/db/schema";
-import { can } from "@/features/auth/policy";
+import { authorize, can } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { findOrCreateCustomer } from "@/features/customers/find-or-create";
 import { DomainError } from "@/lib/action";
@@ -26,7 +26,7 @@ import {
   type ReservationRow,
 } from "./internal";
 import { signQrToken } from "./qr-token";
-import type { CreateReservationInput, UpdateReservationInput } from "./schemas";
+import type { CreateReservationInput, MarkReservationSeatedInput, UpdateReservationInput } from "./schemas";
 
 export { availableTables, lookupReservationByQr, type AvailableTable, type QrLookup } from "./read-service";
 export { cancelReservation, cancelReservations, changeReservationStatus, markNoShows } from "./status-service";
@@ -156,6 +156,42 @@ export async function updateReservation(
         guestEmail: pick(input.guestEmail, reservation.guestEmail),
         specialRequests: pick(input.specialRequests, reservation.specialRequests),
       })
+      .where(eq(reservations.id, reservation.id))
+      .returning();
+    if (!row) throw new DomainError("not_found", MSG.reservationNotFound);
+    await publishReservationChange(tx, event.id, row.id);
+    return row;
+  });
+}
+
+const SEATED_REQUIRES_CHECK_IN = "Misafir masaya ulaştırılmadan önce check-in yapılmalı.";
+
+/**
+ * Check-in yapılmış rezervasyonun misafirini masasına ulaştırıldı olarak işaretler. Etkinlik
+ * `FOR SHARE`, rezervasyon `FOR UPDATE` kilitlenir; ikinci çağrı idempotent olarak mevcut kaydı döndürür.
+ */
+export async function markReservationSeated(
+  db: Executor,
+  actor: Actor,
+  input: MarkReservationSeatedInput,
+): Promise<ReservationRow> {
+  authorize(actor, "reservations", "edit");
+  return inTransaction(db, async (tx) => {
+    const event = await lockEvent(tx, actor, input.eventId, MSG.reservationNotFound);
+    const [reservation] = await tx
+      .select()
+      .from(reservations)
+      .where(and(eq(reservations.id, input.reservationId), eq(reservations.eventId, event.id)))
+      .for("update");
+    if (!reservation) throw new DomainError("not_found", MSG.reservationNotFound);
+    if (reservation.status !== "checked_in") throw new DomainError("conflict", SEATED_REQUIRES_CHECK_IN);
+    // Zaten masaya ulaştırılmışsa yazma ve yayın tekrarlanmaz.
+    if (reservation.seatedAt) return reservation;
+
+    const now = new Date();
+    const [row] = await tx
+      .update(reservations)
+      .set({ seatedAt: now, seatedBy: actor.id, updatedAt: now })
       .where(eq(reservations.id, reservation.id))
       .returning();
     if (!row) throw new DomainError("not_found", MSG.reservationNotFound);

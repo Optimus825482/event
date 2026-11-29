@@ -74,6 +74,7 @@ export async function listReservations(db: Executor, actor: Actor, raw: ListRese
         customerName: customers.fullName,
         isBlacklisted: customers.isBlacklisted,
         createdAt: reservations.createdAt,
+        seatedAt: reservations.seatedAt,
       })
       .from(reservations)
       .innerJoin(eventTables, joinTable)

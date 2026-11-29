@@ -239,6 +239,13 @@
       "when": 1795962804663,
       "tag": "0033_curious_darkhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795969682239,
+      "tag": "0034_groovy_doctor_faustus",
+      "breakpoints": true
     }
   ]
 }

@@ -101,7 +101,7 @@ export function isLayoutLockedStage(stage: PlanningStage): boolean {
   return stage === "on_sale" || stage === "sales_closed";
 }
 
-/** Satışa açık aşama: alan düzenlemesi (masalar + decor) tamamen kilitlidir. */
+/** Satışa açık aşama: yalnız taahhütlü masalar (bilet, rezervasyon, Casino tahsisi) kilitlidir; taahhütsüz masalar ve decor düzenlenebilir. */
 export function isSaleOpenStage(stage: PlanningStage): boolean {
   return stage === "on_sale";
 }

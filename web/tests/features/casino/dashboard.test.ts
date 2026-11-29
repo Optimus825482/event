@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { eventTables } from "@/db/schema";
+import { eventTables, reservations } from "@/db/schema";
 import { getCasinoDashboard } from "@/features/casino/dashboard";
 import { adminActor } from "../../helpers/actors";
 import { truncateAll } from "../../helpers/db";
@@ -95,5 +95,99 @@ describe("getCasinoDashboard bırakılabilir masalar", () => {
     expect(data.releasableTables).toBe(51);
     expect(data.releasable).toHaveLength(1);
     expect(data.releasable[0]?.tables).toHaveLength(50);
+  });
+});
+
+describe("getCasinoDashboard karşılama", () => {
+  beforeEach(truncateAll);
+
+  it("yalnızca check-in yapılmış ve masaya ulaştırılmamış misafirleri gruplar", async () => {
+    const event = await f.createEvent(db, { name: "Gala", status: "active", startsAt: STARTS_AT });
+    const waitingTable = await f.createTable(db, event.id, { label: "M-1" });
+    const seatedTable = await f.createTable(db, event.id, { label: "M-2" });
+    const confirmedTable = await f.createTable(db, event.id, { label: "M-3" });
+    const customer = await f.createCustomer(db, { fullName: "Ayşe Yılmaz" });
+    const checkedInAt = new Date("2027-01-10T18:30:00Z");
+    const waiting = await f.createReservation(db, {
+      eventId: event.id,
+      tableId: waitingTable.id,
+      customerId: customer.id,
+      status: "checked_in",
+      checkedInAt,
+    });
+    await f.createReservation(db, {
+      eventId: event.id,
+      tableId: seatedTable.id,
+      customerId: customer.id,
+      status: "checked_in",
+      checkedInAt,
+      seatedAt: new Date("2027-01-10T18:40:00Z"),
+    });
+    await f.createReservation(db, {
+      eventId: event.id,
+      tableId: confirmedTable.id,
+      customerId: customer.id,
+      status: "confirmed",
+    });
+    // Tamamlanmış etkinlikteki karşılama bekleyen misafir listelenmez.
+    const completed = await f.createEvent(db, { status: "completed" });
+    const completedTable = await f.createTable(db, completed.id);
+    await f.createReservation(db, {
+      eventId: completed.id,
+      tableId: completedTable.id,
+      customerId: customer.id,
+      status: "checked_in",
+      checkedInAt,
+    });
+
+    const data = await getCasinoDashboard(db, adminActor());
+    expect(data.awaitingSeating).toEqual([
+      {
+        eventId: event.id,
+        eventName: "Gala",
+        startsAt: STARTS_AT.toISOString(),
+        rows: [
+          {
+            reservationId: waiting.id,
+            guestName: "Ayşe Yılmaz",
+            tableLabel: "M-1",
+            checkedInAt: checkedInAt.toISOString(),
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("etkinlik başına karşılama listesini 50 satırla sınırlar", async () => {
+    const event = await f.createEvent(db, { name: "Kalabalık", status: "active", startsAt: STARTS_AT });
+    const customer = await f.createCustomer(db);
+    const tables = await db
+      .insert(eventTables)
+      .values(
+        Array.from({ length: 51 }, (_, index) => ({
+          eventId: event.id,
+          label: `K-${index + 1}`,
+          capacity: 4,
+          x: 0,
+          y: 0,
+          allocation: "casino" as const,
+        })),
+      )
+      .returning({ id: eventTables.id });
+    await db.insert(reservations).values(
+      tables.map((table, index) => ({
+        eventId: event.id,
+        tableId: table.id,
+        customerId: customer.id,
+        guestCount: 2,
+        status: "checked_in" as const,
+        qrToken: `qr-seating-${index}-${event.id}`,
+        checkedInAt: new Date(STARTS_AT.getTime() + index * 60_000),
+      })),
+    );
+
+    const data = await getCasinoDashboard(db, adminActor());
+    expect(data.awaitingSeating).toHaveLength(1);
+    expect(data.awaitingSeating[0]?.rows).toHaveLength(50);
   });
 });

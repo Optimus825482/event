@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SELECT_CLASS } from "@/features/users/components/field";
 import { saveEventInvitationAction } from "../actions";
 import { InvitationEditor } from "./editor/invitation-editor";
@@ -28,17 +29,24 @@ export function EventInvitationEditor({ eventId, eventName, eventDescription, in
   const [chosen, setChosen] = useState(templateId ?? "");
   // Şablon yüklenince düzenleyici yeni başlangıç tasarımıyla yeniden kurulur.
   const [start, setStart] = useState({ design: initial, version: 0 });
+  const [confirmTemplate, setConfirmTemplate] = useState(false);
 
   function loadTemplate() {
+    if (!templates.some((t) => t.id === chosen)) return;
+    setConfirmTemplate(true);
+  }
+
+  function applyTemplate() {
     const template = templates.find((t) => t.id === chosen);
     if (!template) return;
-    if (!window.confirm("Mevcut tasarım seçili şablonla değiştirilecek. Kaydedilmemiş değişiklikler kaybolur. Devam edilsin mi?")) return;
     setStart((current) => ({ design: template.design, version: current.version + 1 }));
+    setConfirmTemplate(false);
   }
 
   return (
-    <InvitationEditor
-      key={start.version}
+    <>
+      <InvitationEditor
+        key={start.version}
       initial={start.design}
       eventName={eventName}
       eventDescription={eventDescription}
@@ -79,6 +87,16 @@ export function EventInvitationEditor({ eventId, eventName, eventDescription, in
         if (res.ok) router.refresh();
         return res;
       }}
-    />
+      />
+      <ConfirmDialog
+        open={confirmTemplate}
+        onOpenChange={setConfirmTemplate}
+        title="Şablon yüklensin mi?"
+        description="Mevcut tasarım seçili şablonla değiştirilecek. Kaydedilmemiş değişiklikler kaybolur."
+        confirmText="Şablonu yükle"
+        variant="warning"
+        onConfirm={applyTemplate}
+      />
+    </>
   );
 }

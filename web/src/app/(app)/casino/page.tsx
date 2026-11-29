@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, FileText, LayoutGrid, Ticket, UserRound, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, FileText, LayoutGrid, Ticket, UserCheck, UserRound, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -129,6 +129,47 @@ export default async function CasinoDashboardPage() {
                 <LayoutGrid aria-hidden className="size-4" />
                 Masa tahsisi
               </Link>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {data.awaitingSeating.length > 0 && (
+        <section aria-label="Karşılama" className="space-y-3">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300">
+            <UserCheck aria-hidden="true" className="h-4 w-4 text-emerald-400" />
+            Karşılama
+          </h2>
+          {data.awaitingSeating.map((item) => (
+            <article key={item.eventId} className="min-w-0 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-semibold text-white">{item.eventName}</h3>
+                <p className="truncate text-xs text-slate-400">{dateFormat.format(new Date(item.startsAt))}</p>
+              </div>
+              <ul aria-label={`${item.eventName} karşılanmayı bekleyen misafirler`} className="mt-2 divide-y divide-slate-700/60">
+                {item.rows.map((row) => (
+                  <li
+                    key={row.reservationId}
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-white">{row.guestName ?? "Misafir"}</p>
+                      <p className="truncate text-xs text-slate-400">
+                        {row.tableLabel}
+                        {row.checkedInAt ? ` · Giriş ${dateFormat.format(new Date(row.checkedInAt))}` : ""}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/reservations/${item.eventId}/${row.reservationId}`}
+                      aria-label={`${row.guestName ?? "Misafir"} masaya ulaştır`}
+                      className={linkClass}
+                    >
+                      <UserCheck aria-hidden className="size-4" />
+                      Masaya ulaştır
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </article>
           ))}
         </section>

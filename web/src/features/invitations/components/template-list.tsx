@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FileText, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { SELECT_CLASS } from "@/features/users/components/field";
 import { createTemplateAction, deleteTemplateAction, setDefaultTemplateAction } from "../actions";
@@ -34,12 +35,14 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
   const [size, setSize] = useState<InvitationSizeKey>("A5");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
 
   async function run(task: () => Promise<Outcome>, success: string) {
     setBusy(true);
     setMessage(null);
     const res = await task();
     setBusy(false);
+    setConfirmDelete(null);
     if (!res.ok) return setMessage({ ok: false, text: res.message });
     setMessage({ ok: true, text: success });
     router.refresh();
@@ -146,11 +149,7 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
                   size="sm"
                   variant="destructive"
                   disabled={busy}
-                  onClick={() => {
-                    if (window.confirm(`"${t.name}" şablonu silinecek. Devam edilsin mi?`)) {
-                      void run(() => deleteTemplateAction({ id: t.id }), "Şablon silindi");
-                    }
-                  }}
+                  onClick={() => setConfirmDelete({ id: t.id, name: t.name })}
                 >
                   <Trash2 aria-hidden="true" />
                   Sil
@@ -160,6 +159,20 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
           </li>
         ))}
       </ul>
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDelete(null);
+        }}
+        title="Şablon silinsin mi?"
+        description={confirmDelete ? `"${confirmDelete.name}" şablonu silinecek. Devam edilsin mi?` : ""}
+        confirmText="Sil"
+        variant="destructive"
+        loading={busy}
+        onConfirm={() => {
+          if (confirmDelete) void run(() => deleteTemplateAction({ id: confirmDelete.id }), "Şablon silindi");
+        }}
+      />
     </div>
   );
 }

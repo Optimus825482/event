@@ -48,7 +48,7 @@ describe("actionButtons", () => {
         kind: "advance",
         to: "on_sale",
         label: "Satışı aç",
-        confirm: "Satış açılınca taahhütlü (rezervasyonlu) masaların yerleşimi kilitlenir. Devam edilsin mi?",
+        confirm: "Satış açılınca yalnız satılmış, rezerve edilmiş ve Casino'ya ayrılmış masaların yerleşimi kilitlenir; diğer masalar düzenlenebilir. Devam edilsin mi?",
         needsNote: false,
       },
       { kind: "revert", to: "casino_allocated", label: "Geri al", confirm: null, needsNote: true },

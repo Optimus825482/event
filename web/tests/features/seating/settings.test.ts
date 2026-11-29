@@ -156,7 +156,7 @@ describe("satış ayarları", () => {
     expect(await db.select().from(eventSaleSettings).where(eq(eventSaleSettings.eventId, event.id))).toHaveLength(0);
   });
 
-  it("satış şekli kaydedilir; shared_tables ondan türetilir", async () => {
+  it("sharedTables verilmezse satış şeklinden türetilir", async () => {
     const event = await f.createEvent(db);
     const actor = await persistActor(db, managerActor("entertainment"));
     await saveSaleSettings(db, actor, input(event.id, { saleMode: "table" }));
@@ -167,7 +167,18 @@ describe("satış ayarları", () => {
     expect(saved).toMatchObject({ saleMode: "seat", sharedTables: true });
   });
 
-  it("eski tutarsız satır (seat + shared_tables=false) kaydedilince düzelir", async () => {
+  it("açıkça gönderilen sharedTables satış şeklinden bağımsız kaydedilir", async () => {
+    const event = await f.createEvent(db);
+    const actor = await persistActor(db, managerActor("entertainment"));
+    for (const saleMode of ["seat", "quantity"] as const) {
+      const saved = await saveSaleSettings(db, actor, input(event.id, { saleMode, sharedTables: false }));
+      expect(saved).toMatchObject({ saleMode, sharedTables: false });
+    }
+    const enabled = await saveSaleSettings(db, actor, input(event.id, { saleMode: "table", sharedTables: true }));
+    expect(enabled).toMatchObject({ saleMode: "table", sharedTables: true });
+  });
+
+  it("sharedTables göndermeyen eski istemci için değer satış şeklinden türetilir", async () => {
     const event = await f.createEvent(db);
     const actor = await persistActor(db, managerActor("entertainment"));
     await setSaleSettings(db, event.id, { saleMode: "seat", sharedTables: false });
@@ -232,14 +243,14 @@ describe("satış ayarları", () => {
     });
   });
 
-  it("setSaleMode var olan satırda yalnızca kipi değiştirir", async () => {
+  it("setSaleMode var olan satırda yalnızca kipi değiştirir, sharedTables korunur", async () => {
     const event = await f.createEvent(db);
     const actor = await persistActor(db, managerActor("entertainment"));
-    await saveSaleSettings(db, actor, input(event.id, { holdMinutes: 20, saleMode: "seat" }));
+    await saveSaleSettings(db, actor, input(event.id, { holdMinutes: 20, saleMode: "seat", sharedTables: false }));
     const updated = await setSaleMode(db, actor, { eventId: event.id, saleMode: "table" });
     expect(updated).toMatchObject({ holdMinutes: 20, saleMode: "table", sharedTables: false });
     const quantity = await setSaleMode(db, actor, { eventId: event.id, saleMode: "quantity" });
-    expect(quantity).toMatchObject({ holdMinutes: 20, saleMode: "quantity", sharedTables: true });
+    expect(quantity).toMatchObject({ holdMinutes: 20, saleMode: "quantity", sharedTables: false });
   });
 
   it("setSaleMode: Casino yöneticisi ForbiddenError; satışta conflict; tamamlanmış etkinlikte conflict; olmayan etkinlik not_found", async () => {

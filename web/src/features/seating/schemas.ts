@@ -33,6 +33,8 @@ export const saleSettingsSchema = z
   .object({
     eventId: z.uuid("Geçersiz etkinlik"),
     saleMode: z.enum(SALE_MODES, "Geçersiz satış şekli"),
+    /** Verilmezse satış şeklinden türetilir; açıkça gönderilen değer korunur. */
+    sharedTables: z.boolean().optional(),
     blockSingleLeftover: z.boolean(),
     locaOnline: z.boolean(),
     holdMinutes: z.number(HOLD_MESSAGE).int(HOLD_MESSAGE).min(5, HOLD_MESSAGE).max(30, HOLD_MESSAGE),

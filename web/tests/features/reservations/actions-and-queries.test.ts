@@ -113,6 +113,25 @@ describe("rezervasyon sorguları", () => {
     expect((await listReservations(db, admin, { eventId: event.id, status: "cancelled" })).total).toBe(1);
   });
 
+  it("liste ve detay seatedAt alanını taşır", async () => {
+    const admin = await actorOf(adminActor());
+    const { event, table, customer } = await bookable();
+    const seatedAt = new Date("2026-06-01T19:30:00Z");
+    const row = await seedReservation(db, {
+      eventId: event.id,
+      tableId: table.id,
+      customerId: customer.id,
+      status: "checked_in",
+      checkedInAt: seatedAt,
+      seatedAt,
+    });
+
+    const list = await listReservations(db, admin, { eventId: event.id });
+    expect(list.items[0]?.seatedAt?.toISOString()).toBe(seatedAt.toISOString());
+    const detail = await getReservationDetail(db, admin, row.id);
+    expect(detail?.reservation.seatedAt?.toISOString()).toBe(seatedAt.toISOString());
+  });
+
   it("Casino yöneticisi tüm etkinliklerin rezervasyonlarını listeler", async () => {
     const manager = await actorOf(managerActor("casino"));
     const creatorA = await actorOf(managerActor("entertainment"));

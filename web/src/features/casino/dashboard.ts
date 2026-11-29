@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, notExists, notInArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, notExists, notInArray, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { customers, eventTables, events, reservations } from "@/db/schema";
 import { ACTIVE_RESERVATION_STATUSES } from "@/domain/reservation-status";
@@ -9,6 +9,25 @@ type Executor = Db | Tx;
 
 /** Listede gösterilen etkinlik başına masa etiketleri; sorgu maliyetini sınırlar. */
 const RELEASABLE_TABLE_LIMIT = 50;
+
+/** Karşılama listesinde etkinlik başına gösterilecek en fazla misafir. */
+const AWAITING_SEATING_LIMIT = 50;
+
+export type CasinoAwaitingSeatingRow = {
+  reservationId: string;
+  guestName: string | null;
+  tableLabel: string;
+  /** ISO 8601; eski kayıtta giriş zamanı boş olabilir. */
+  checkedInAt: string | null;
+};
+
+export type CasinoAwaitingSeatingEvent = {
+  eventId: string;
+  eventName: string;
+  /** ISO 8601. */
+  startsAt: string;
+  rows: CasinoAwaitingSeatingRow[];
+};
 
 export type CasinoReleasableEvent = {
   eventId: string;
@@ -28,6 +47,8 @@ export type CasinoDashboard = {
   releasableTables: number;
   /** Bırakılabilir masaların etkinlik bazında listesi (başlangıca göre sıralı, en fazla 50 masa). */
   releasable: CasinoReleasableEvent[];
+  /** Check-in yapılmış ama masasına ulaştırılmamış misafirler (etkinlik başına en fazla 50). */
+  awaitingSeating: CasinoAwaitingSeatingEvent[];
 };
 
 /** Casino panosu özeti: hafif sayımlar; müşteri sayısı yalnızca `customers:view` ile döner. */
@@ -40,7 +61,8 @@ export async function getCasinoDashboard(db: Executor, actor: Actor): Promise<Ca
     .where(notInArray(reservations.status, ["cancelled"]));
 
   let customerCount: number | null = null;
-  if (can(actor, "customers", "view")) {
+  const seeCustomers = can(actor, "customers", "view");
+  if (seeCustomers) {
     const [customerRow] = await db.select({ n: count() }).from(customers);
     customerCount = customerRow?.n ?? 0;
   }
@@ -97,10 +119,72 @@ export async function getCasinoDashboard(db: Executor, actor: Actor): Promise<Ca
     entry.tables.push(row.label);
   }
 
+  // Karşılama: check-in yapılmış, masasına ulaştırılmamış misafirler. Etkinlik başına en fazla 50
+  // satır için pencere işleviyle sıralanır; açık (tamamlanmamış/iptal edilmemiş) etkinlikler.
+  const awaitingBase = db
+    .select({
+      eventId: sql<string>`${events.id}`.as("event_id"),
+      eventName: events.name,
+      startsAt: events.startsAt,
+      reservationId: sql<string>`${reservations.id}`.as("reservation_id"),
+      guestName: (
+        seeCustomers
+          ? sql<string | null>`coalesce(${reservations.guestName}, ${customers.fullName})`
+          : sql<string | null>`${reservations.guestName}`
+      ).as("guest_name"),
+      tableLabel: eventTables.label,
+      checkedInAt: reservations.checkedInAt,
+      rank: sql<number>`row_number() over (
+        partition by ${reservations.eventId} order by ${reservations.checkedInAt} asc nulls last, ${reservations.id}
+      )`.as("rank"),
+    })
+    .from(reservations)
+    .innerJoin(events, eq(events.id, reservations.eventId))
+    .innerJoin(
+      eventTables,
+      and(eq(eventTables.eventId, reservations.eventId), eq(eventTables.id, reservations.tableId)),
+    )
+    .leftJoin(customers, eq(customers.id, reservations.customerId))
+    .where(
+      and(
+        eq(reservations.status, "checked_in"),
+        isNull(reservations.seatedAt),
+        notInArray(events.status, ["completed", "cancelled"]),
+      ),
+    )
+    .as("awaiting_seating");
+
+  const awaitingRows = await db
+    .select()
+    .from(awaitingBase)
+    .where(sql`${awaitingBase.rank} <= ${AWAITING_SEATING_LIMIT}`)
+    .orderBy(asc(awaitingBase.startsAt), asc(awaitingBase.eventId), asc(awaitingBase.checkedInAt));
+
+  const awaitingByEvent = new Map<string, CasinoAwaitingSeatingEvent>();
+  for (const row of awaitingRows) {
+    let entry = awaitingByEvent.get(row.eventId);
+    if (!entry) {
+      entry = {
+        eventId: row.eventId,
+        eventName: row.eventName,
+        startsAt: row.startsAt.toISOString(),
+        rows: [],
+      };
+      awaitingByEvent.set(row.eventId, entry);
+    }
+    entry.rows.push({
+      reservationId: row.reservationId,
+      guestName: row.guestName,
+      tableLabel: row.tableLabel,
+      checkedInAt: row.checkedInAt?.toISOString() ?? null,
+    });
+  }
+
   return {
     reservationCount: reservationRow?.n ?? 0,
     customerCount,
     releasableTables: releasableRow?.n ?? 0,
     releasable: [...byEvent.values()],
+    awaitingSeating: [...awaitingByEvent.values()],
   };
 }

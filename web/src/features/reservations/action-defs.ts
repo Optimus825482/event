@@ -5,6 +5,7 @@ import {
   changeReservationStatusInput,
   createReservationInput,
   eventIdInput,
+  markReservationSeatedSchema,
   reservationIdInput,
   updateReservationInput,
 } from "./schemas";
@@ -14,6 +15,7 @@ import {
   changeReservationStatus,
   createReservation,
   markNoShows,
+  markReservationSeated,
   updateReservation,
 } from "./service";
 
@@ -73,5 +75,14 @@ export const reservationActionDefs = {
     verb: "edit",
     input: eventIdInput,
     handler: async ({ actor, input, db }) => markNoShows(db, actor, input),
+  }),
+  markSeated: def({
+    module: "reservations",
+    verb: "edit",
+    input: markReservationSeatedSchema,
+    handler: async ({ actor, input, db }) => {
+      const row = await markReservationSeated(db, actor, input);
+      return { id: row.id, seatedAt: row.seatedAt?.toISOString() ?? null };
+    },
   }),
 };

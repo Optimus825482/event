@@ -96,7 +96,7 @@ export async function saveSaleSettings(db: Db, actor: Actor, input: SaleSettings
 
     const values = {
       saleMode: input.saleMode,
-      sharedTables: input.saleMode !== "table",
+      sharedTables: input.sharedTables ?? input.saleMode !== "table",
       blockSingleLeftover: input.blockSingleLeftover,
       locaOnline: input.locaOnline,
       holdMinutes: input.holdMinutes,
@@ -121,9 +121,13 @@ export async function setSaleMode(db: Db, actor: Actor, input: SaleModeInput): P
 
   return db.transaction(async (tx) => {
     await lockAndCheckSaleMode(tx, input.eventId, input.saleMode);
+    const [current] = await tx
+      .select({ sharedTables: eventSaleSettings.sharedTables })
+      .from(eventSaleSettings)
+      .where(eq(eventSaleSettings.eventId, input.eventId));
     const values = {
       saleMode: input.saleMode,
-      sharedTables: input.saleMode !== "table",
+      sharedTables: current?.sharedTables ?? input.saleMode !== "table",
       updatedBy: actor.id,
     };
     await tx

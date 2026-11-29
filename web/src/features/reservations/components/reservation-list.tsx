@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRunAction } from "@/features/customers/components/use-run-action";
 import { bulkCancelReservationsAction } from "../actions";
 import { displayName, ReservationDetailDialog, type ReservationRowData } from "./reservation-detail-dialog";
+import { SeatedBadge } from "./seat-guest-button";
 import { ReservationStatusActions } from "./status-actions";
 import { ReservationStatusBadge } from "./status-badge";
 
@@ -121,7 +122,10 @@ export function ReservationList({ eventId, items, canEdit, canOverrideBlacklist 
                   {r.guestCount} / {r.tableCapacity}
                 </td>
                 <td className="p-3">
-                  <ReservationStatusBadge status={r.status} />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ReservationStatusBadge status={r.status} />
+                    {r.seatedAt ? <SeatedBadge seatedAt={r.seatedAt} /> : null}
+                  </div>
                 </td>
                 <td className="p-3">
                   <div className="flex flex-wrap items-start gap-2">

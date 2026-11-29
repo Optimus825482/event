@@ -1,7 +1,8 @@
 /**
  * Yerleşim kilidi: satış başladıktan sonra (`on_sale`, `sales_closed`) taahhütlü masalar
- * (rezervasyon, Casino tahsisi; ileride bilet) silinemez, taşınamaz, etiketi/kat/tipi
- * değiştirilemez, kapasitesi taahhüdün altına indirilemez. Taahhütsüz masalar serbesttir.
+ * (rezervasyon, Casino tahsisi, satılan/tutulan bilet) silinemez, taşınamaz, etiketi/kat/tipi
+ * değiştirilemez, kapasitesi taahhüdün altına indirilemez. Taahhütsüz masalar serbesttir;
+ * `on_sale` aşamada da alan düzenlemesi bu kural dışında açıktır.
  */
 import { and, eq, inArray } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
@@ -168,8 +169,9 @@ export async function loadCommitments(ex: Db | Tx, eventId: string): Promise<Map
 type LockableEvent = { id: string; planningStage: PlanningStage };
 
 /**
- * Kilitliyken taahhütlü masalarda yasak değişiklik varsa `conflict` fırlatır (işlem geri alınır,
- * hiçbir şey yazılmaz). Kilitli değilse hiçbir şey yapmaz.
+ * Kilitliyken (`on_sale`, `sales_closed`) taahhütlü masalarda yasak değişiklik varsa `conflict`
+ * fırlatır (işlem geri alınır, hiçbir şey yazılmaz). Taahhütsüz masaların eklenmesi, taşınması ve
+ * silinmesi serbesttir. Kilitli değilse hiçbir şey yapmaz.
  */
 export async function assertLayoutChangeAllowed(
   tx: Tx,
@@ -197,21 +199,20 @@ export async function assertLayoutChangeAllowed(
   const labels = [...new Set(changes.map((c) => c.label))].sort(compareLabels).join(", ");
   throw new DomainError(
     "conflict",
-    `Satış başladı; rezervasyonlu ya da Casino'ya ayrılmış masalar değiştirilemez: ${labels}. Hiçbir değişiklik kaydedilmedi.`,
+    `Satış başladı; rezervasyonlu, biletli ya da Casino'ya ayrılmış masalar değiştirilemez: ${labels}. Hiçbir değişiklik kaydedilmedi.`,
   );
 }
 
 /**
  * Şablon uygulama kilidi:
- * - Satışa açık (`on_sale`) etkinlikte şablon uygulanamaz; önce satış kapatılmalıdır.
+ * - Satışa açık (`on_sale`) etkinlikte şablon, taahhütlü masalar korunarak uygulanabilir.
  * - Satışa kapatılmış (`sales_closed`) etkinlikte yalnızca hiç taahhüt (rezervasyon, satılan/tutulan
  *   bilet veya Casino tahsisi) yoksa şablon uygulanabilir; taahhüt varsa yalnızca taahhütsüz masalar
  *   tek tek düzenlenebilir.
  */
 export async function assertTemplateApplyAllowed(tx: Tx, event: LockableEvent): Promise<void> {
-  if (isSaleOpenStage(event.planningStage)) {
-    throw new DomainError("conflict", "Satışa açık etkinlikte şablon uygulanamaz. Önce satışı kapatın.");
-  }
+  // Satış açıkken şablon, taahhütlü masalar korunarak uygulanır (bkz. `applyVenueTemplate`).
+  if (isSaleOpenStage(event.planningStage)) return;
   if (!isLayoutLockedStage(event.planningStage)) return;
   const commitments = await loadCommitments(tx, event.id);
   if (commitments.size > 0) {
@@ -219,17 +220,6 @@ export async function assertTemplateApplyAllowed(tx: Tx, event: LockableEvent): 
       "conflict",
       "Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz.",
     );
-  }
-}
-
-/**
- * Satışa açık (`on_sale`) aşamada alan düzenlemesi tamamen kilitlidir: masalar ve decor dahil
- * `saveLayout` hiç yazılmadan reddedilir. `sales_closed`ta düzenleme taahhüt kurallarıyla
- * (`assertLayoutChangeAllowed`) serbesttir.
- */
-export function assertSaveLayoutAllowed(event: { planningStage: PlanningStage }): void {
-  if (isSaleOpenStage(event.planningStage)) {
-    throw new DomainError("conflict", "Satış başladı; alan düzenlemesi kilitli. Düzenleme için satışı kapatın.");
   }
 }
 

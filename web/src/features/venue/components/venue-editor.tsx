@@ -44,7 +44,8 @@ export type VenueEditorProps = {
   canSaveTemplate: boolean;
   /**
    * Satış kilidi görünümü; yetkili olan sunucudur, editör yalnızca kullanıcıyı önceden bilgilendirir.
-   * `readOnly` satışa açık (`on_sale`) aşamadaki tam kilittir: alan düzenlemesi kapalıdır.
+   * `readOnly` tam kilidi temsil eder ve sunucu artık her zaman `false` gönderir (satış açıkken de
+   * düzenleme serbest); taahhütlü masalar `frozenTableIds` ile korunur.
    * Sunucu sayfasından geçtiği için serileştirilebilir (dizi); `Set` istemcide kurulur.
    */
   lock: { locked: boolean; readOnly: boolean; frozenTableIds: string[] };
@@ -98,7 +99,7 @@ export function VenueEditor(props: VenueEditorProps) {
   return (
     <EditorStoreContext.Provider value={store}>
       <EditorLockContext.Provider value={lock}>
-        <EditorShell {...props} lock={lock} saleReadOnly={props.lock.readOnly} />
+        <EditorShell {...props} lock={lock} />
       </EditorLockContext.Provider>
     </EditorStoreContext.Provider>
   );
@@ -113,8 +114,7 @@ function EditorShell({
   canSaveTemplate,
   tableGroups,
   lock,
-  saleReadOnly,
-}: Omit<VenueEditorProps, "lock"> & { lock: EditorLock; saleReadOnly: boolean }) {
+}: Omit<VenueEditorProps, "lock"> & { lock: EditorLock }) {
   const store = useEditorStore();
   const dirty = useEditor((s) => s.dirty);
   const layoutEmpty = useEditor(isLayoutEmpty);
@@ -140,7 +140,7 @@ function EditorShell({
 
   const save = useCallback(async () => {
     const state = store.getState();
-    if (!canEdit || saleReadOnly || saving || !state.dirty) return;
+    if (!canEdit || saving || !state.dirty) return;
     setSaving(true);
     setMessage(null);
     setErrors({});
@@ -160,7 +160,7 @@ function EditorShell({
     } finally {
       setSaving(false);
     }
-  }, [store, canEdit, saleReadOnly, saving, eventId, clearDraft]);
+  }, [store, canEdit, saving, eventId, clearDraft]);
 
   const dialogOpen = templatesOpen || addRequest !== null || spacingOpen || draft.recovery !== null;
   useEditorShortcuts({ store, enabled: !dialogOpen, onSave: () => void save(), notify, lock });
@@ -181,7 +181,7 @@ function EditorShell({
       }
     >
       <EditorToolbar
-        readOnly={!canEdit || saleReadOnly}
+        readOnly={!canEdit}
         saving={saving}
         show3d={show3d}
         fullscreen={fullscreen}
@@ -193,13 +193,9 @@ function EditorShell({
         onOpenAdd={(kind) => openAdd(kind)}
         onOpenSpacing={() => setSpacingOpen(true)}
       />
-      {saleReadOnly ? (
+      {lock.locked ? (
         <p role="status" className="border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-          Satış başladı: alan düzenlemesi kilitli. Düzenleme için satışı kapatın.
-        </p>
-      ) : lock.locked ? (
-        <p role="status" className="border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-          Satış başladı: taahhütlü (rezervasyonlu) masalar kilitli.
+          Satış başladı: taahhütlü (rezervasyonlu, biletli, Casino) masalar kilitli; diğer masalar düzenlenebilir.
         </p>
       ) : null}
       {canEdit && layoutEmpty ? (
@@ -221,7 +217,7 @@ function EditorShell({
             <Venue3DPreview tableTypes={tableTypes} />
           ) : (
             <VenueCanvas
-              readOnly={!canEdit || saleReadOnly}
+              readOnly={!canEdit}
               tableTypes={tableTypes}
               notify={notify}
               onOpenAdd={openAdd}
@@ -235,7 +231,7 @@ function EditorShell({
             </span>
           ) : null}
         </div>
-        <PropertiesPanel readOnly={!canEdit || saleReadOnly} tableTypes={tableTypes} errors={errors} />
+        <PropertiesPanel readOnly={!canEdit} tableTypes={tableTypes} errors={errors} />
       </div>
       <TemplateDialog
         open={templatesOpen}
@@ -243,13 +239,6 @@ function EditorShell({
         eventId={eventId}
         templates={templates}
         canApply={canEdit}
-        blockedReason={
-          saleReadOnly
-            ? "Satışa açık etkinlikte şablon uygulanamaz. Önce satışı kapatın."
-            : lock.locked && lock.frozen.size > 0
-              ? "Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz."
-              : null
-        }
         canSave={canSaveTemplate}
         dirty={dirty}
         onApplied={(result) => {

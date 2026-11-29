@@ -71,6 +71,10 @@ export type ChangeReservationStatusInput = z.infer<typeof changeReservationStatu
 export const reservationIdInput = z.object({ id });
 export type ReservationIdInput = z.infer<typeof reservationIdInput>;
 
+/** "Masaya ulaştır": check-in yapılmış rezervasyonun misafirini masasına yerleştirir. */
+export const markReservationSeatedSchema = z.object({ eventId: id, reservationId: id });
+export type MarkReservationSeatedInput = z.infer<typeof markReservationSeatedSchema>;
+
 /** Toplu iptal: en fazla 200 rezervasyon; tekrar eden kimlikler tek sayılır. */
 export const bulkCancelReservationsInput = z.object({
   ids: z

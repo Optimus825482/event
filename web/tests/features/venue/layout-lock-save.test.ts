@@ -10,6 +10,8 @@ import { truncateAll } from "../../helpers/db";
 import * as f from "../../helpers/factories";
 import { setStage } from "../../helpers/planning";
 import { openOnline, setAllocation } from "../../helpers/seating";
+import { createPendingHold } from "../../helpers/ticketing";
+import { saleEvent } from "../ticketing/fixtures";
 
 const decor = { width: 1600, height: 900, elements: [] };
 
@@ -62,12 +64,40 @@ async function setup() {
   return { actor, event, a1, b1 };
 }
 
+async function templateFor(actorId: string) {
+  const [template] = await db
+    .insert(venueTemplates)
+    .values({
+      name: "Salon A",
+      layoutData: { version: 1, tables: [{ label: "Y1", capacity: 8, x: 300, y: 300 }], decor },
+      createdById: actorId,
+    })
+    .returning();
+  if (!template) throw new Error("şablon yok");
+  return template;
+}
+
 describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", () => {
   beforeEach(async () => {
     await truncateAll();
   });
 
-  it("satıştayken alan düzenlemesi tamamen reddedilir; hiçbir değişiklik yazılmaz", async () => {
+  it("satış açıkken taahhütsüz masa eklenir, taşınır ve decor düzenlenir", async () => {
+    const { actor, event, a1, b1 } = await setup();
+    await setStage(db, event.id, "on_sale");
+
+    const res = await saveLayout(db, actor, {
+      eventId: event.id,
+      tables: [toInput(a1), toInput({ ...b1, x: b1.x + 40 }), { label: "C1", capacity: 4, x: 400, y: 100 }],
+      decor: { width: 1400, height: 800, elements: [] },
+    });
+
+    expect(res.tables.find((t) => t.id === b1.id)?.x).toBe(b1.x + 40);
+    expect(res.tables.map((t) => t.label)).toEqual(["A1", "B1", "C1"]);
+    expect((await getVenueLayout(db, actor, event.id)).decor.width).toBe(1400);
+  });
+
+  it("satış açıkken rezervasyonlu masa taşınırsa conflict döner ve hiçbir şey yazılmaz", async () => {
     const { actor, event, a1, b1 } = await setup();
     await setStage(db, event.id, "on_sale");
 
@@ -75,32 +105,40 @@ describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", 
       saveLayout(db, actor, {
         eventId: event.id,
         tables: [toInput({ ...a1, x: a1.x + 40 }), toInput({ ...b1, x: b1.x + 40 })],
-        decor,
-      }),
-    );
-
-    expect(err.code).toBe("conflict");
-    expect(err.message).toBe("Satış başladı; alan düzenlemesi kilitli. Düzenleme için satışı kapatın.");
-    const after = await listEventTables(db, event.id);
-    expect(after.find((t) => t.id === a1.id)?.x).toBe(a1.x);
-    expect(after.find((t) => t.id === b1.id)?.x).toBe(b1.x);
-  });
-
-  it("satıştayken decor da dahil her kayıt reddedilir", async () => {
-    const { actor, event, a1, b1 } = await setup();
-    await setStage(db, event.id, "on_sale");
-
-    const err = await caught(
-      saveLayout(db, actor, {
-        eventId: event.id,
-        tables: [toInput(a1), toInput(b1)],
         decor: { width: 1400, height: 800, elements: [] },
       }),
     );
 
     expect(err.code).toBe("conflict");
-    expect(err.message).toBe("Satış başladı; alan düzenlemesi kilitli. Düzenleme için satışı kapatın.");
+    expect(err.message).toBe(
+      "Satış başladı; rezervasyonlu, biletli ya da Casino'ya ayrılmış masalar değiştirilemez: A1. Hiçbir değişiklik kaydedilmedi.",
+    );
+    const after = await listEventTables(db, event.id);
+    expect(after.find((t) => t.id === a1.id)?.x).toBe(a1.x);
+    expect(after.find((t) => t.id === b1.id)?.x).toBe(b1.x);
     expect((await getVenueLayout(db, actor, event.id)).decor.width).toBe(1600);
+  });
+
+  it("satış açıkken biletli masa taşınırsa conflict döner ve hiçbir şey yazılmaz", async () => {
+    const sale = await saleEvent({ tables: [{ label: "A1" }, { label: "B1" }] });
+    const actor = await persistActor(db, managerActor("fnb"));
+    const a1 = sale.tables[0]!;
+    const b1 = sale.tables[1]!;
+    await createPendingHold(db, { eventId: sale.event.id, items: [{ tableId: a1.id, quantity: 2 }] });
+
+    const err = await caught(
+      saveLayout(db, actor, {
+        eventId: sale.event.id,
+        tables: [toInput({ ...a1, x: a1.x + 40 }), toInput({ ...b1, x: b1.x + 40 })],
+        decor,
+      }),
+    );
+
+    expect(err.code).toBe("conflict");
+    expect(err.message).toContain("A1");
+    const after = await listEventTables(db, sale.event.id);
+    expect(after.find((t) => t.id === a1.id)?.x).toBe(a1.x);
+    expect(after.find((t) => t.id === b1.id)?.x).toBe(b1.x);
   });
 
   it("satış kapalıyken taahhütsüz masa taşınır ve silinir", async () => {
@@ -175,31 +213,33 @@ describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", 
     expect(after.map((t) => t.label)).toEqual(["A1", "B1"]);
   });
 
-  it("satışa açıkken şablon uygulanamaz; satış kapatılıp taahhüt varsa da reddedilir, taahhüt yoksa uygulanabilir", async () => {
-    const { actor, event } = await setup();
+  it("satış açıkken şablon uygulanabilir; rezervasyonlu ve Casino masaları korunur", async () => {
+    const { actor, event, a1, b1 } = await setup();
+    const casinoOnly = await f.createTable(db, event.id, { label: "C1", capacity: 8, x: 300, y: 100 });
     await setStage(db, event.id, "on_sale");
-    const [template] = await db
-      .insert(venueTemplates)
-      .values({
-        name: "Salon A",
-        layoutData: { version: 1, tables: [{ label: "Y1", capacity: 8, x: 300, y: 300 }], decor },
-        createdById: actor.id,
-      })
-      .returning();
-    if (!template) throw new Error("şablon yok");
+    const template = await templateFor(actor.id);
 
-    // 1) Satışa açıkken kesinlikle reddedilir.
-    const openErr = await caught(applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id }));
-    expect(openErr.code).toBe("conflict");
-    expect(openErr.message).toBe("Satışa açık etkinlikte şablon uygulanamaz. Önce satışı kapatın.");
+    const applied = await applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id });
 
-    // 2) Satış kapatıldığında rezervasyon veya Casino tahsisi varsa şablon yine uygulanamaz.
+    expect(applied.keptLabels.sort()).toEqual(["A1", "C1"]);
+    expect(applied.tables.map((t) => t.label)).toEqual(["A1", "C1", "Y1"]);
+    expect(applied.tables.find((t) => t.id === a1.id)?.x).toBe(a1.x);
+    expect(applied.tables.find((t) => t.id === casinoOnly.id)?.x).toBe(casinoOnly.x);
+    expect(applied.tables.some((t) => t.id === b1.id)).toBe(false);
+  });
+
+  it("satış kapalıyken taahhüt varsa şablon uygulanamaz", async () => {
+    const { actor, event } = await setup();
     await setStage(db, event.id, "sales_closed");
-    const committedErr = await caught(applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id }));
-    expect(committedErr.code).toBe("conflict");
-    expect(committedErr.message).toBe("Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz.");
+    const template = await templateFor(actor.id);
 
-    // 3) Satış kapalı ve hiç rezervasyon / satılan bilet / Casino tahsisi yoksa şablon uygulanabilir.
+    const err = await caught(applyVenueTemplate(db, actor, { eventId: event.id, templateId: template.id }));
+    expect(err.code).toBe("conflict");
+    expect(err.message).toBe("Rezervasyon, satılan bilet veya Casino tahsisi bulunan etkinlikte şablon uygulanamaz.");
+  });
+
+  it("satış kapalıyken taahhüt yoksa şablon uygulanabilir", async () => {
+    const { actor } = await setup();
     const cleanEvent = await f.createEvent(db, { organizerId: actor.id });
     await saveLayout(db, actor, {
       eventId: cleanEvent.id,
@@ -207,6 +247,8 @@ describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", 
       decor,
     });
     await setStage(db, cleanEvent.id, "sales_closed");
+    const template = await templateFor(actor.id);
+
     const applied = await applyVenueTemplate(db, actor, { eventId: cleanEvent.id, templateId: template.id });
     expect(applied.tables.map((t) => t.label)).toEqual(["Y1"]);
   });
@@ -217,7 +259,7 @@ describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", 
     await setStage(db, event.id, "on_sale");
     const locked = await getVenueLayout(db, actor, event.id);
     expect(locked.layoutLocked).toBe(true);
-    expect(locked.layoutReadOnly).toBe(true);
+    expect(locked.layoutReadOnly).toBe(false);
     expect(locked.frozenTableIds).toEqual([a1.id]);
 
     await setStage(db, event.id, "sales_closed");
@@ -237,7 +279,7 @@ describe("yerleşim kilidi (saveLayout / applyVenueTemplate / getVenueLayout)", 
     await setAllocation(db, [b1.id], "casino");
     await setStage(db, event.id, "sales_closed");
     const message =
-      "Satış başladı; rezervasyonlu ya da Casino'ya ayrılmış masalar değiştirilemez: B1. Hiçbir değişiklik kaydedilmedi.";
+      "Satış başladı; rezervasyonlu, biletli ya da Casino'ya ayrılmış masalar değiştirilemez: B1. Hiçbir değişiklik kaydedilmedi.";
 
     const moved = await caught(
       saveLayout(db, actor, {

@@ -30,8 +30,8 @@ const toInput = (t: EventTableRow): TableInput => ({
 });
 
 async function twoTables() {
-  // Biletleme yalnız satışta çalışır; yerleşim düzenlemesi ise yalnızca satış kapandıktan
-  // (`sales_closed`) sonra taahhüt kurallarıyla serbesttir. Kurulum satışta başlar.
+  // Biletleme yalnız satışta çalışır; satış başladıktan sonra yerleşim taahhüt kurallarıyla
+  // düzenlenebilir, bileti olan masa ise silinemez. Kurulum satışta başlar.
   const sale = await saleEvent({ tables: [{ label: "A1" }, { label: "B1" }] });
   const actor = await persistActor(db, managerActor("fnb"));
   const [a1, b1] = (await listEventTables(db, sale.event.id)).sort((x, y) => x.label.localeCompare(y.label));
