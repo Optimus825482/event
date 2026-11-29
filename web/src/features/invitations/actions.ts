@@ -8,6 +8,7 @@ export const updateTemplateAction = defineAction(invitationActionDefs.updateTemp
 export const deleteTemplateAction = defineAction(invitationActionDefs.deleteTemplate);
 export const setDefaultTemplateAction = defineAction(invitationActionDefs.setDefaultTemplate);
 export const saveEventInvitationAction = defineAction(invitationActionDefs.saveEventInvitation);
+export const saveInvitationDesignAction = defineAction(invitationActionDefs.saveDesign);
 export const uploadInvitationImageAction = defineAction(invitationActionDefs.uploadImage);
 export const removeInvitationImageAction = defineAction(invitationActionDefs.removeImage);
 export const sendInvitationEmailAction = defineAction(invitationActionDefs.sendEmail);

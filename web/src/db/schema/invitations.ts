@@ -53,3 +53,14 @@ export const eventInvitations = pgTable(
     index("event_invitations_template_id_idx").on(t.templateId),
   ],
 );
+
+/** Tasarım stüdyosu: etkinlik başına tek Konva tasarımı (bkz. features/invitations/studio). */
+export const invitationDesigns = pgTable("invitation_designs", {
+  id: pk(),
+  eventId: uuid("event_id")
+    .notNull()
+    .unique()
+    .references(() => events.id, { onDelete: "cascade" }),
+  design: jsonb("design").notNull(),
+  ...timestamps(),
+});

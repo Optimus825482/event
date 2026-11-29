@@ -225,6 +225,13 @@
       "when": 1795952240052,
       "tag": "0031_giant_nicolaos",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795956464777,
+      "tag": "0032_sharp_madame_masque",
+      "breakpoints": true
     }
   ]
 }

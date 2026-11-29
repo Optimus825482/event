@@ -12,6 +12,8 @@ import {
   updateTemplateSchema,
 } from "./schemas";
 import { createTemplate, deleteTemplate, setDefaultTemplate, updateTemplate } from "./templates";
+import { saveInvitationDesignSchema } from "./studio/schema";
+import { saveDesign } from "./studio/service";
 
 function def<S extends z.ZodType, T>(options: ActionOptions<S, T>): ActionOptions<S, T> {
   return options;
@@ -59,6 +61,12 @@ export const invitationActionDefs = {
     verb: "edit",
     input: saveEventInvitationSchema,
     handler: ({ actor, input }) => saveEventInvitation(db, actor, input),
+  }),
+  saveDesign: def({
+    module: "invitations",
+    verb: "edit",
+    input: saveInvitationDesignSchema,
+    handler: ({ actor, input }) => saveDesign(db, actor, input.eventId, input.design),
   }),
   uploadImage: def({
     module: "invitations",

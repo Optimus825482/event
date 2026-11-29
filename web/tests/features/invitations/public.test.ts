@@ -76,7 +76,7 @@ describe("herkese açık davetiye", () => {
     expect(result?.qrPayload).toBe(reservation.qrToken);
     expect(Object.keys(result ?? {}).sort()).toEqual(
       [
-        "backgroundColor", "backgroundGradient", "backgroundImage", "elements", "eventDate", "eventName",
+        "backgroundColor", "backgroundGradient", "backgroundImage", "design", "elements", "eventDate", "eventName",
         "eventTime", "guestName", "height", "qrPayload", "tableLabel", "width",
       ].sort(),
     );

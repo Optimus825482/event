@@ -5,6 +5,7 @@ import { authorize } from "@/features/auth/policy";
 import { DomainError } from "@/lib/action";
 import { getEventInvitationDetail, listRecipients } from "./event-invitation";
 import { getTemplate, listTemplates } from "./templates";
+import { getStudioData } from "./studio/service";
 import { isUuid } from "@/lib/identifiers";
 
 async function orNotFound<T>(run: () => Promise<T>): Promise<T> {
@@ -42,4 +43,12 @@ export async function loadEventInvitationPage(eventId: string) {
     ]);
     return { ...detail, templates, recipients };
   });
+}
+
+/** Tasarım stüdyosu verisi: kayıtlı/varsayılan tasarım ve seçilebilir görseller. */
+export async function loadInvitationStudioPage(eventId: string) {
+  const actor = await requirePolicyActor();
+  authorize(actor, "invitations", "view");
+  if (!isUuid(eventId)) notFound();
+  return orNotFound(() => getStudioData(db, actor, eventId));
 }

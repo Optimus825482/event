@@ -3,6 +3,8 @@ import type { Db, Tx } from "@/db/client";
 import { customers, eventTables, events, reservations, systemSettings } from "@/db/schema";
 import { withFieldValues, type FieldValues, type InvitationElement } from "./elements";
 import { layoutImagePaths, resolveEventLayout, type ResolvedLayout } from "./layout";
+import { designUploadPaths, type InvitationDesign } from "./studio/schema";
+import { eventImagePaths, readDesign } from "./studio/service";
 import { parseInvitationToken, verifyInvitationMac } from "./token";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 
@@ -24,6 +26,8 @@ export type PublicInvitation = {
   backgroundImage: string | null;
   /** `content` yer tutucuları doldurulmuş, `logo` öğelerine logo yolu verilmiş öğeler. */
   elements: InvitationElement[];
+  /** Tasarım stüdyosunda kaydedilmiş Konva tasarımı; yoksa `null` ve HTML şablonu gösterilir. */
+  design: InvitationDesign | null;
 };
 
 type Target = {
@@ -102,6 +106,7 @@ export async function getPublicInvitation(db: Executor, token: string): Promise<
   if (!flags.enabled) return null;
 
   const layout = await resolveEventLayout(db, target.eventId);
+  const design = await readDesign(db, target.eventId);
   const when = formatEventWhen(target.startsAt);
   const guestName = target.guestName?.trim() || target.customerName || "Misafir";
   const fields: Fields = {
@@ -127,6 +132,7 @@ export async function getPublicInvitation(db: Executor, token: string): Promise<
     backgroundGradient: layout.backgroundGradient,
     backgroundImage: layout.backgroundImage,
     elements: renderElements(layout, fields),
+    design,
   };
 }
 
@@ -137,5 +143,14 @@ export async function getPublicInvitationImagePath(db: Executor, token: string, 
   const flags = await readSystemFlags(db);
   if (!flags.enabled) return null;
   const layout = await resolveEventLayout(db, target.eventId);
-  return layoutImagePaths(layout).includes(path) ? path : null;
+  const allowed = new Set(layoutImagePaths(layout));
+  const design = await readDesign(db, target.eventId);
+  if (design) {
+    // Tasarımdaki yükleme yolları yalnızca etkinliğe ait görsellerle sınırlıdır (başka etkinliğin dosyası sunulmaz).
+    const owned = await eventImagePaths(db, target.eventId);
+    for (const candidate of designUploadPaths(design)) {
+      if (owned.has(candidate)) allowed.add(candidate);
+    }
+  }
+  return allowed.has(path) ? path : null;
 }
