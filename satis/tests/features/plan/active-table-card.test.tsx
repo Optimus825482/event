@@ -140,6 +140,28 @@ describe("ActiveTableCard", () => {
     expect(onToggleWhole).toHaveBeenCalledTimes(1);
   });
 
+  it("masa + adet kipinde sandalye düğmesi yoktur; adet sayacı çalışır", () => {
+    const g1 = model.tables[0]!;
+    const onSetQuantity = vi.fn();
+    render(
+      <ActiveTableCard
+        table={g1}
+        pick={{ tableId: "g1", whole: false, quantity: 2 }}
+        unitPrice="1500.00"
+        currency="TRY"
+        saleMode="quantity"
+        onToggleSeat={() => {}}
+        onToggleWhole={() => {}}
+        onSetQuantity={onSetQuantity}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Sandalye/ })).toBeNull();
+    expect(screen.getByText("2 kişi · 2 bilet")).toBeTruthy();
+    expect(screen.getByText("Masa + adet: sandalye numarası seçilmez.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kişi sayısını artır" }));
+    expect(onSetQuantity).toHaveBeenCalledWith(3);
+  });
+
   it("masa seçili değilken yönlendirme metni çıkar", () => {
     render(
       <ActiveTableCard

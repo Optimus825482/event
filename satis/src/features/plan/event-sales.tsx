@@ -18,6 +18,7 @@ import {
   autoPick,
   holdSignature,
   initialPicks,
+  isQuantityPick,
   partyLimit,
   type PickAction,
   type PickRules,
@@ -139,6 +140,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   };
 
   const handleSeat = (tableId: string, seatNo: number) => {
+    if (model.saleMode !== "seat") return;
     runAction({ type: "toggleSeat", tableId, seatNo });
   };
 
@@ -168,7 +170,8 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
     .map((p) => {
       const t = model.tables.find((x) => x.id === p.tableId);
       const label = t ? `${t.isLoca ? "Loca" : "Masa"} ${t.label}` : p.tableId;
-      return p.whole ? `${label} · tamamı` : `${label} · sandalye ${p.seatNos.join(", ")}`;
+      if (p.whole) return `${label} · tamamı`;
+      return isQuantityPick(p) ? `${label} · ${p.quantity} kişi` : `${label} · sandalye ${p.seatNos.join(", ")}`;
     });
   const messages =
     error || notice ? (
@@ -371,7 +374,10 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
         onLookIn3d={() => {
           if (!dialogTable) return;
           closeDialog(false);
-          lookFromTable(dialogTable.id, dialogPick && !dialogPick.whole ? dialogPick.seatNos[0] : undefined);
+          lookFromTable(
+            dialogTable.id,
+            dialogPick && !dialogPick.whole && !isQuantityPick(dialogPick) ? dialogPick.seatNos[0] : undefined,
+          );
         }}
         onClose={() => closeDialog(true)}
         sale={{
@@ -385,6 +391,9 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
           },
           onToggleWhole: () => {
             if (dialogTable) runAction({ type: "toggleWhole", tableId: dialogTable.id });
+          },
+          onSetQuantity: (quantity) => {
+            if (dialogTable) runAction({ type: "setQuantity", tableId: dialogTable.id, quantity });
           },
           onProceed: proceed,
         }}

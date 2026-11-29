@@ -1,7 +1,7 @@
 import type { EventDetail } from "@/lib/core/contract";
 import { multiplyMoney } from "@/lib/format";
 import type { PlanModel } from "./model";
-import type { PickState } from "./picks";
+import { isQuantityPick, type PickState } from "./picks";
 
 const HUNDRED = BigInt(100);
 const ZERO = BigInt(0);
@@ -38,7 +38,7 @@ export function picksTotal(state: PickState, model: PlanModel, prices: EventDeta
     if (!table || !table.category) return null;
     const unitPrice = priceByCategory.get(table.category);
     if (!unitPrice) return null;
-    const qty = pick.whole ? (table.seats ?? 0) : pick.seatNos.length;
+    const qty = pick.whole ? (table.seats ?? 0) : isQuantityPick(pick) ? pick.quantity : pick.seatNos.length;
     amounts.push(multiplyMoney(unitPrice, qty));
   }
 

@@ -3,8 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
+import type { SaleMode } from "@/lib/core/contract";
 import type { PlanTableModel } from "./model";
-import type { TablePick } from "./picks";
+import { isQuantityPick, type TablePick } from "./picks";
 
 export function ActiveTableCard({
   table,
@@ -13,8 +14,10 @@ export function ActiveTableCard({
   currency,
   disabled,
   compact,
+  saleMode = "seat",
   onToggleSeat,
   onToggleWhole,
+  onSetQuantity,
 }: {
   table: PlanTableModel | null;
   pick: TablePick | null;
@@ -23,8 +26,10 @@ export function ActiveTableCard({
   disabled?: boolean;
   /** Masa penceresinde: başlık ve çerçeve yok (pencere başlığı masayı adlandırır). */
   compact?: boolean;
+  saleMode?: SaleMode;
   onToggleSeat(seatNo: number): void;
   onToggleWhole(): void;
+  onSetQuantity?(quantity: number): void;
 }) {
   if (!table) {
     return (
@@ -66,7 +71,46 @@ export function ActiveTableCard({
     );
   }
 
-  const pickedSet = new Set(pick && !pick.whole ? pick.seatNos : []);
+  if (saleMode === "quantity") {
+    const quantity = pick && isQuantityPick(pick) ? pick.quantity : 0;
+    return (
+      <section aria-label="Seçili masa" className={frame}>
+        {compact ? null : (
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-base font-semibold text-ivory">{title}</h3>
+            <span className="text-xs text-muted">
+              {[table.categoryLabel, priceText].filter(Boolean).join(" · ")}
+            </span>
+          </div>
+        )}
+        <p className="text-sm text-muted">
+          {quantity > 0 ? `${quantity} kişi · ${quantity} bilet` : `${table.freeSeats.length} kişilik yer müsait`}
+        </p>
+        <div role="group" aria-label={`${title} kişi sayısı`} className="flex items-center gap-2">
+          <Button
+            variant="glass"
+            aria-label="Kişi sayısını azalt"
+            disabled={disabled || quantity <= 0}
+            onClick={() => onSetQuantity?.(quantity - 1)}
+          >
+            −
+          </Button>
+          <span className="min-w-16 text-center text-sm font-semibold text-ivory">{quantity} kişi</span>
+          <Button
+            variant="glass"
+            aria-label="Kişi sayısını artır"
+            disabled={disabled || table.status !== "available" || quantity >= table.freeSeats.length}
+            onClick={() => onSetQuantity?.(quantity + 1)}
+          >
+            +
+          </Button>
+        </div>
+        <p className="text-xs text-muted">Masa + adet: sandalye numarası seçilmez.</p>
+      </section>
+    );
+  }
+
+  const pickedSet = new Set(pick && !pick.whole && !isQuantityPick(pick) ? pick.seatNos : []);
   const freeSet = new Set(table.freeSeats);
   const closedCount = Math.max(0, table.capacity - table.seatNos.length);
 

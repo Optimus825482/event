@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/format";
 import { ActiveTableCard } from "./active-table-card";
 import { SceneBoundary } from "./plan-3d";
 import type { PlanModel, PlanTableModel } from "./model";
-import { PROCEED_LABEL, type Readiness, type TablePick } from "./picks";
+import { isQuantityPick, PROCEED_LABEL, type Readiness, type TablePick } from "./picks";
 import { resolveTableSightlineSrc } from "./sightline";
 import { SightlineImage } from "./sightline-panel";
 
@@ -25,6 +25,7 @@ export type TableDialogSale = {
   pending: boolean;
   onToggleSeat(seatNo: number): void;
   onToggleWhole(): void;
+  onSetQuantity(quantity: number): void;
   onProceed(): void;
 };
 
@@ -66,6 +67,7 @@ function selectionText(table: PlanTableModel, pick: TablePick | null): string {
   const name = kindName(table);
   if (!pick) return "Henüz seçim yok";
   if (pick.whole) return `${name} · ${table.seats ?? 0} Kişi (bütün ${table.isLoca ? "loca" : "masa"})`;
+  if (isQuantityPick(pick)) return `${name} · ${pick.quantity} Kişi`;
   return `${name} · ${pick.seatNos.length} Kişi · Sandalye ${pick.seatNos.join(", ")}`;
 }
 
@@ -108,7 +110,7 @@ function TableDialogBody({
   closedLabel,
   children,
 }: BodyProps) {
-  const seatNo = sale?.pick && !sale.pick.whole ? sale.pick.seatNos[0] : undefined;
+  const seatNo = sale?.pick && !sale.pick.whole && !isQuantityPick(sale.pick) ? sale.pick.seatNos[0] : undefined;
   const [previewFailed, setPreviewFailed] = useState(false);
   const name = kindName(table);
   const sightlineImgSrc = resolveTableSightlineSrc(sightlineSet, { label: table.label, isLoca: table.isLoca });
@@ -161,7 +163,7 @@ function TableDialogBody({
       {sale && table.status === "available" ? (
         <details className="mx-5 mt-3 rounded-[14px] border border-line bg-surface-raised">
           <summary className="flex min-h-10 cursor-pointer items-center px-4 py-2.5 text-xs font-semibold tracking-wider text-gold-bright uppercase select-none hover:text-ivory">
-            Sandalyeleri değiştir
+            {model.saleMode === "quantity" ? "Kişi sayısını değiştir" : "Sandalyeleri değiştir"}
           </summary>
           <div className="border-t border-line p-3">
             <ActiveTableCard
@@ -171,8 +173,10 @@ function TableDialogBody({
               unitPrice={unitPrice}
               currency={currency}
               disabled={sale.pending}
+              saleMode={model.saleMode}
               onToggleSeat={sale.onToggleSeat}
               onToggleWhole={sale.onToggleWhole}
+              onSetQuantity={sale.onSetQuantity}
             />
           </div>
         </details>

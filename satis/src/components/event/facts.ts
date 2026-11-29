@@ -25,6 +25,9 @@ export function partyOptions(maxSeatsPerOrder: number): number[] {
 }
 
 export function saleModeNote(mode: SaleMode): string {
+  if (mode === "quantity") {
+    return "Masa + adet satış: masanızı seçip kişi sayısını belirlersiniz; sandalye numarası seçilmez.";
+  }
   return mode === "seat"
     ? "Sandalye bazlı satış: salondan masanızı ve numaralı sandalyelerinizi seçersiniz."
     : "Masa bazlı satış: masalar bütün olarak satılır.";

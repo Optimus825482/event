@@ -3,13 +3,17 @@ import type { PlanModel, PlanTableModel } from "./model";
 export const MAX_ORDER_TABLES = 5;
 export const MAX_PARTY_SIZE = 12;
 
-export type TablePick = { tableId: string; whole: false; seatNos: number[] } | { tableId: string; whole: true };
+export type SeatPick = { tableId: string; whole: false; seatNos: number[] };
+export type WholePick = { tableId: string; whole: true };
+export type QuantityPick = { tableId: string; whole: false; quantity: number };
+export type TablePick = SeatPick | WholePick | QuantityPick;
 export type PickState = { partySize: number; picks: TablePick[]; activeTableId: string | null };
 export type PickRules = { maxSeatsPerOrder: number; blockSingleLeftover: boolean };
 export type PickAction =
   | { type: "focus"; tableId: string | null }
   | { type: "toggleSeat"; tableId: string; seatNo: number }
   | { type: "toggleWhole"; tableId: string }
+  | { type: "setQuantity"; tableId: string; quantity: number }
   | { type: "removeTable"; tableId: string }
   | { type: "setPartySize"; partySize: number }
   | { type: "clear" };
@@ -29,7 +33,13 @@ export const tableGoneNotice = (kindLabel: string) => `${kindLabel} az önce al�
 export const singleLeftReason = (kindLabel: string) =>
   `${kindLabel}: masada tek boş sandalye bırakılamaz. Bir sandalye daha seçin ya da birini bırakın.`;
 export const missingReason = (n: number) => `${n} sandalye daha seçin.`;
+export const missingQuantityReason = (n: number) => `${n} kişi daha seçin.`;
 export const OVER_PARTY_REASON = "Seçiminiz kişi sayısını aşıyor. Sandalye bırakın ya da kişi sayısını artırın.";
+
+/** Masa + adet kipinde seçim kişi sayısı taşır (sandalye numarası yok). */
+export function isQuantityPick(pick: TablePick): pick is QuantityPick {
+  return "quantity" in pick;
+}
 
 function kindLabel(table: Pick<PlanTableModel, "isLoca" | "label">): string {
   return `${table.isLoca ? "Loca" : "Masa"} ${table.label}`;
@@ -49,6 +59,8 @@ export function pickedCount(state: PickState, model: PlanModel): number {
   for (const pick of state.picks) {
     if (pick.whole) {
       total += byId.get(pick.tableId)?.seats ?? 0;
+    } else if (isQuantityPick(pick)) {
+      total += pick.quantity;
     } else {
       total += pick.seatNos.length;
     }
@@ -58,7 +70,7 @@ export function pickedCount(state: PickState, model: PlanModel): number {
 
 export function seatsPicked(state: PickState, tableId: string): number[] {
   const pick = state.picks.find((p) => p.tableId === tableId);
-  return pick && !pick.whole ? pick.seatNos : [];
+  return pick && !pick.whole && !isQuantityPick(pick) ? pick.seatNos : [];
 }
 
 export function applyPick(state: PickState, action: PickAction, model: PlanModel, rules: PickRules): PickStep {
@@ -88,6 +100,8 @@ export function applyPick(state: PickState, action: PickAction, model: PlanModel
     }
 
     case "toggleSeat": {
+      // Sandalye numarası yalnızca sandalye bazlı kipte seçilir.
+      if (model.saleMode !== "seat") return { state, notice: null };
       const table = model.tables.find((t) => t.id === action.tableId);
       if (!table || table.status !== "available" || table.wholeOnly || !table.seatNos.includes(action.seatNo)) {
         return { state, notice: null };
@@ -97,7 +111,7 @@ export function applyPick(state: PickState, action: PickAction, model: PlanModel
       const existing = existingIdx >= 0 ? state.picks[existingIdx] : undefined;
       if (existing && existing.whole) return { state, notice: null };
 
-      if (existing && !existing.whole && existing.seatNos.includes(action.seatNo)) {
+      if (existing && !existing.whole && !isQuantityPick(existing) && existing.seatNos.includes(action.seatNo)) {
         const nextSeats = existing.seatNos.filter((n) => n !== action.seatNo);
         const nextPicks =
           nextSeats.length === 0
@@ -110,11 +124,55 @@ export function applyPick(state: PickState, action: PickAction, model: PlanModel
       if (pickedCount(state, model) >= state.partySize) return { state, notice: PARTY_FULL_NOTICE };
       if (!existing && state.picks.length >= MAX_ORDER_TABLES) return { state, notice: TABLE_LIMIT_NOTICE };
 
-      const nextSeats = existing && !existing.whole ? [...existing.seatNos, action.seatNo].sort((a, b) => a - b) : [action.seatNo];
+      const nextSeats =
+        existing && !existing.whole && !isQuantityPick(existing)
+          ? [...existing.seatNos, action.seatNo].sort((a, b) => a - b)
+          : [action.seatNo];
       const nextPicks = existing
         ? state.picks.map((p, idx) => (idx === existingIdx ? { tableId: action.tableId, whole: false as const, seatNos: nextSeats } : p))
         : [...state.picks, { tableId: action.tableId, whole: false as const, seatNos: nextSeats }];
 
+      return { state: { ...state, picks: nextPicks, activeTableId: action.tableId }, notice: null };
+    }
+
+    case "setQuantity": {
+      if (model.saleMode !== "quantity") return { state, notice: null };
+      const table = model.tables.find((t) => t.id === action.tableId);
+      if (!table || table.status !== "available" || table.wholeOnly) return { state, notice: null };
+
+      const existingIdx = state.picks.findIndex((p) => p.tableId === action.tableId);
+      const existing = existingIdx >= 0 ? state.picks[existingIdx] : undefined;
+      if (existing && !isQuantityPick(existing)) return { state, notice: null };
+
+      const current = existing?.quantity ?? 0;
+      const requested = Math.trunc(action.quantity);
+      if (requested <= 0) {
+        if (!existing) return { state, notice: null };
+        return {
+          state: { ...state, picks: state.picks.filter((p) => p.tableId !== action.tableId), activeTableId: action.tableId },
+          notice: null,
+        };
+      }
+      if (!existing && state.picks.length >= MAX_ORDER_TABLES) return { state, notice: TABLE_LIMIT_NOTICE };
+
+      const otherCount = pickedCount(state, model) - current;
+      const maxQuantity = Math.min(
+        table.freeSeats.length,
+        state.partySize - otherCount,
+        rules.maxSeatsPerOrder - otherCount,
+      );
+      let quantity = Math.min(requested, maxQuantity);
+      if (rules.blockSingleLeftover && table.freeSeats.length - quantity === 1) {
+        // Tek boş sandalye bırakılamaz: istenen adet sığmıyorsa kalan yerlerin tamamına çık.
+        quantity = table.freeSeats.length <= maxQuantity ? table.freeSeats.length : quantity - 1;
+      }
+      if (quantity <= 0) return { state, notice: null };
+
+      const nextPicks = existing
+        ? state.picks.map((p, idx) =>
+            idx === existingIdx ? { tableId: action.tableId, whole: false as const, quantity } : p,
+          )
+        : [...state.picks, { tableId: action.tableId, whole: false as const, quantity }];
       return { state: { ...state, picks: nextPicks, activeTableId: action.tableId }, notice: null };
     }
 
@@ -180,9 +238,13 @@ export function reconcilePicks(state: PickState, model: PlanModel): PickStep {
       continue;
     }
 
-    if (table.wholeOnly) {
+    if (table.wholeOnly || (isQuantityPick(pick) && table.freeSeats.length < pick.quantity)) {
       changed = true;
       notices.push(tableGoneNotice(kindLabel(table)));
+      continue;
+    }
+    if (isQuantityPick(pick)) {
+      nextPicks.push(pick);
       continue;
     }
 
@@ -215,16 +277,23 @@ export function readiness(state: PickState, model: PlanModel, rules: PickRules):
   if (rules.blockSingleLeftover) {
     for (const pick of state.picks) {
       if (pick.whole) continue;
+      const count = isQuantityPick(pick) ? pick.quantity : pick.seatNos.length;
       const table = byId.get(pick.tableId);
-      if (table && table.freeSeats.length - pick.seatNos.length === 1) {
+      if (table && table.freeSeats.length - count === 1) {
         return { ready: false, reason: singleLeftReason(kindLabel(table)) };
       }
     }
   }
 
-  const hasSeatPick = state.picks.some((p) => !p.whole);
-  if (hasSeatPick) {
-    if (total < state.partySize) return { ready: false, reason: missingReason(state.partySize - total) };
+  const hasPartialPick = state.picks.some((p) => !p.whole);
+  if (hasPartialPick) {
+    if (total < state.partySize) {
+      const missing = state.partySize - total;
+      return {
+        ready: false,
+        reason: model.saleMode === "seat" ? missingReason(missing) : missingQuantityReason(missing),
+      };
+    }
     if (total > state.partySize) return { ready: false, reason: OVER_PARTY_REASON };
   }
 
@@ -233,6 +302,7 @@ export function readiness(state: PickState, model: PlanModel, rules: PickRules):
       const table = byId.get(pick.tableId);
       return { tableId: pick.tableId, quantity: table?.seats ?? 0 };
     }
+    if (isQuantityPick(pick)) return { tableId: pick.tableId, quantity: pick.quantity };
     return { tableId: pick.tableId, quantity: pick.seatNos.length, seatNos: pick.seatNos };
   });
 
@@ -269,16 +339,21 @@ export function autoPick(state: PickState, tableId: string, model: PlanModel, ru
   if (count <= 0) return { state: focused, notice: null };
   if (state.picks.length >= MAX_ORDER_TABLES) return { state: focused, notice: TABLE_LIMIT_NOTICE };
 
-  return {
-    state: { ...focused, picks: [...state.picks, { tableId, whole: false, seatNos: free.slice(0, count) }] },
-    notice: null,
-  };
+  const pick: TablePick =
+    model.saleMode === "quantity"
+      ? { tableId, whole: false, quantity: count }
+      : { tableId, whole: false, seatNos: free.slice(0, count) };
+  return { state: { ...focused, picks: [...state.picks, pick] }, notice: null };
 }
 
 /** İki seçimin (aynı masa için) aynı olup olmadığı. */
 export function samePick(a: TablePick | null | undefined, b: TablePick | null | undefined): boolean {
   if (!a || !b) return a === b;
   if (a.tableId !== b.tableId || a.whole !== b.whole) return false;
+  if (a.whole && b.whole) return true;
+  if (isQuantityPick(a) || isQuantityPick(b)) {
+    return isQuantityPick(a) && isQuantityPick(b) && a.quantity === b.quantity;
+  }
   if (a.whole || b.whole) return true;
   return a.seatNos.length === b.seatNos.length && a.seatNos.every((n, i) => n === b.seatNos[i]);
 }

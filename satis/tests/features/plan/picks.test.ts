@@ -20,6 +20,7 @@ import {
   TABLE_LIMIT_NOTICE,
   tableGoneNotice,
   missingReason,
+  missingQuantityReason,
   type PickAction,
   type PickRules,
   type PickState,
@@ -113,7 +114,7 @@ const defaultFree: Record<string, number[]> = {
   l1: seq(6),
 };
 
-function modelWith(overrides: Record<string, number[]> = {}, saleMode: "seat" | "table" = "seat") {
+function modelWith(overrides: Record<string, number[]> = {}, saleMode: "seat" | "table" | "quantity" = "seat") {
   const merged = { ...defaultFree, ...overrides };
   const effectivePlan: EventDetail["plan"] =
     saleMode === "table"
@@ -139,10 +140,13 @@ function modelWith(overrides: Record<string, number[]> = {}, saleMode: "seat" | 
 
 const model = modelWith();
 const tableModeModel = modelWith({}, "table");
+const quantityModel = modelWith({}, "quantity");
 const rules: PickRules = { maxSeatsPerOrder: 12, blockSingleLeftover: true };
 const seat = (tableId: string, seatNo: number): PickAction => ({ type: "toggleSeat", tableId, seatNo });
 const run = (s: PickState, ...actions: PickAction[]) =>
   actions.reduce((step, x) => applyPick(step.state, x, model, rules), { state: s, notice: null } as PickStep);
+const runOn = (s: PickState, m: typeof model, ...actions: PickAction[]) =>
+  actions.reduce((step, x) => applyPick(step.state, x, m, rules), { state: s, notice: null } as PickStep);
 
 describe("picks", () => {
   it("partyLimit 12 ve maxSeatsPerOrder küçüğünü döner", () => {
@@ -312,6 +316,55 @@ describe("picks", () => {
       { tableId: "a2", quantity: 2, seatNos: [1, 2] },
     ]);
     expect(a).toBe(b);
+  });
+});
+
+describe("masa + adet kipi", () => {
+  it("masaya dokununca kalan kişi sayısı kadar adet seçilir; sandalye numarası taşınmaz", () => {
+    const step = autoPick(initialPicks(3), "a1", quantityModel, rules);
+    expect(step.state.picks).toEqual([{ tableId: "a1", whole: false, quantity: 3 }]);
+    expect(readiness(step.state, quantityModel, rules)).toEqual({
+      ready: true,
+      items: [{ tableId: "a1", quantity: 3 }],
+    });
+  });
+
+  it("sandalye numarası seçimi yok sayılır", () => {
+    const s = initialPicks(2);
+    expect(runOn(s, quantityModel, seat("a1", 1)).state).toBe(s);
+  });
+
+  it("adet artırılır/azaltılır; kişi sayısını aşamaz; sıfır seçimi kaldırır", () => {
+    const two = runOn(initialPicks(4), quantityModel, { type: "setQuantity", tableId: "a1", quantity: 2 });
+    expect(two.state.picks).toEqual([{ tableId: "a1", whole: false, quantity: 2 }]);
+    expect(pickedCount(two.state, quantityModel)).toBe(2);
+
+    const capped = applyPick(two.state, { type: "setQuantity", tableId: "a1", quantity: 9 }, quantityModel, rules);
+    expect(capped.state.picks).toEqual([{ tableId: "a1", whole: false, quantity: 4 }]);
+
+    const removed = applyPick(capped.state, { type: "setQuantity", tableId: "a1", quantity: 0 }, quantityModel, rules);
+    expect(removed.state.picks).toEqual([]);
+  });
+
+  it("eksik adet gerekçesi sandalye değil kişi olarak yazılır", () => {
+    const s = runOn(initialPicks(4), quantityModel, { type: "setQuantity", tableId: "a1", quantity: 2 }).state;
+    expect(readiness(s, quantityModel, rules)).toEqual({ ready: false, reason: missingQuantityReason(2) });
+  });
+
+  it("loca masa + adet kipinde de bütün seçilir; adetle kısmi alınamaz", () => {
+    expect(runOn(initialPicks(2), quantityModel, { type: "toggleWhole", tableId: "l1" }).state.picks).toEqual([
+      { tableId: "l1", whole: true },
+    ]);
+    expect(
+      applyPick(initialPicks(2), { type: "setQuantity", tableId: "l1", quantity: 2 }, quantityModel, rules).state.picks,
+    ).toEqual([]);
+  });
+
+  it("yoklama adedi karşılamıyorsa seçim düşer", () => {
+    const s = runOn(initialPicks(3), quantityModel, { type: "setQuantity", tableId: "a1", quantity: 3 }).state;
+    const r = reconcilePicks(s, modelWith({ a1: [1, 2] }, "quantity"));
+    expect(r.state.picks).toEqual([]);
+    expect(r.notice).toBe(tableGoneNotice("Masa A1"));
   });
 });
 

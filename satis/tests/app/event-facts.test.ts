@@ -35,5 +35,7 @@ describe("eventFacts", () => {
   it("satış şekli açıklaması kipe göre değişir", () => {
     expect(saleModeNote("seat")).toContain("numaralı sandalye");
     expect(saleModeNote("table")).toContain("bütün olarak");
+    expect(saleModeNote("quantity")).toContain("kişi sayısını");
+    expect(saleModeNote("quantity")).toContain("sandalye numarası seçilmez");
   });
 });

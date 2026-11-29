@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CheckoutSteps } from "@/components/checkout-steps";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { FIND_TABLE_LINK } from "@/content/site";
 import { demoNoticeFor, saleIsDemo } from "@/features/checkout/demo";
 import { isOrderTokenShape } from "@/features/checkout/token";
 import { getReader } from "@/features/plan/read";
@@ -92,12 +93,21 @@ export default async function TicketPage({ params }: PageProps) {
             total={order.tickets.length}
             tableLabel={ticket.tableLabel}
             seatNo={ticket.seatNo}
+            quantity={order.items.find((item) => item.tableId === ticket.tableId)?.quantity ?? null}
             qrSrc={qrs[i]!}
+            findTableHref={FIND_TABLE_LINK?.href ?? null}
           />
         ))}
       </ul>
       <p className="m-0 text-ivory">Girişte her misafir kendi QR kodunu okutur. E-biletiniz e-posta adresinize de gönderildi.</p>
       <p className="m-0 text-muted">Bu sayfanın bağlantısı biletinizdir; yalnızca birlikte geleceğiniz kişilerle paylaşın.</p>
+      {FIND_TABLE_LINK ? (
+        <div>
+          <ButtonLink href={FIND_TABLE_LINK.href} variant="glass">
+            Masanızı bulun
+          </ButtonLink>
+        </div>
+      ) : null}
     </main>
   );
 }

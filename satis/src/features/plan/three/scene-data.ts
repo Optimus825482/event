@@ -2,7 +2,7 @@ import { seatPose, SEAT_OFFSET } from "./camera";
 import { BALLROOM } from "./palette";
 import { decorCenter, type PlanDecor } from "../decor";
 import type { PlanModel, PlanTableModel } from "../model";
-import type { TablePick } from "../picks";
+import { isQuantityPick, type TablePick } from "../picks";
 import { PX_PER_METER, roomSize, tableBody, toMeters } from "./metric";
 import { chairSpots, chairState, type ChairState } from "./seating";
 import { stageInfo, towardStage, type StageInfo } from "./stage";
@@ -150,7 +150,7 @@ export function buildScene({ model, picks, activeTableId, dimmedIds }: SceneInpu
       seats: table.seats,
     });
 
-    const selectedSeats = pick && !pick.whole ? pick.seatNos : [];
+    const selectedSeats = pick && !pick.whole && !isQuantityPick(pick) ? pick.seatNos : [];
     const toStage = diamond ? { x: 0, z: -1 } : towardStage(stage, pos);
     const spots = chairSpots(
       {

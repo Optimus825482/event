@@ -349,6 +349,29 @@ describe("EventSales", () => {
     });
   });
 
+  it("masa + adet kipinde kişi sayısı kadar adet seçilir; sandalye düğmesi yoktur ve seatNos taşınmaz", async () => {
+    holdActionMock.mockResolvedValueOnce({ ok: true, data: { orderToken: "tok-quantity" } });
+    const base = makeEvent();
+    const quantityEvent = makeEvent({ sale: { ...base.sale, mode: "quantity" } });
+    render(<EventSales event={quantityEvent} initialAvailability={mockAvailability} initialPartySize={2} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Plan-A1" }));
+    expect(inDialog().queryByRole("button", { name: /Sandalye/ })).toBeNull();
+    expect(inDialog().getByText("Masa A1 · 2 Kişi")).toBeTruthy();
+    expect(inDialog().getByText("2 kişi · 2 bilet")).toBeTruthy();
+    expect(inDialog().getByText("Masa + adet: sandalye numarası seçilmez.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(proceedButton());
+    });
+
+    expect(holdActionMock).toHaveBeenCalledWith({
+      eventId: "evt-1",
+      clientKey: expect.any(String),
+      items: [{ tableId: "a1", quantity: 2 }],
+    });
+    expect(pushMock).toHaveBeenCalledWith("/odeme/tok-quantity");
+  });
+
   it("yoklama seçili sandalyeyi dolu getirirse seçimden düşer ve uyarı pencerede duyurulur", () => {
     const { rerender } = render(
       <EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />,

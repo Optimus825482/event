@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import type { PlanModel } from "./model";
-import { pickedCount, type PickState, type Readiness } from "./picks";
+import { isQuantityPick, pickedCount, type PickState, type Readiness } from "./picks";
 
 export function SelectionSummary({
   state,
@@ -49,7 +49,9 @@ export function SelectionSummary({
             const label = table ? `${table.isLoca ? "Loca" : "Masa"} ${table.label}` : pick.tableId;
             const detail = pick.whole
               ? `${label} · tamamı (${table?.seats ?? 0} kişi)`
-              : `${label} · sandalye ${pick.seatNos.join(", ")}`;
+              : isQuantityPick(pick)
+                ? `${label} · ${pick.quantity} kişi`
+                : `${label} · sandalye ${pick.seatNos.join(", ")}`;
             return (
               <li
                 key={pick.tableId}

@@ -9,13 +9,19 @@ export const BRAND_LOGO = {
   homeLabel: `${SITE_NAME} — Ana sayfa`,
 } as const;
 
-export const NAV_ITEMS = [
+/** Ana uygulamanın (web) herkese açık adresi; tanımlı değilse "Masamı bul" bağlantısı gösterilmez. */
+const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL?.trim().replace(/\/+$/, "");
+
+export const FIND_TABLE_LINK = MAIN_SITE_URL ? { href: `${MAIN_SITE_URL}/masam`, label: "Masamı bul" } : null;
+
+export const NAV_ITEMS: { href: string; label: string }[] = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/etkinlikler", label: "Yaklaşan Etkinlikler" },
   { href: "/takvim", label: "Etkinlik Takvimi" },
   { href: "/biletimi-bul", label: "Biletim (PNR)" },
+  ...(FIND_TABLE_LINK ? [FIND_TABLE_LINK] : []),
   { href: "/hakkimizda", label: "Hakkımızda" },
-] as const;
+];
 
 export const NAV_CTA = { href: "/etkinlikler", label: "Bilet Al" } as const;
 
