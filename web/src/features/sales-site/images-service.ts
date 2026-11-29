@@ -1,22 +1,26 @@
 import { eq, or } from "drizzle-orm";
+import { readFile } from "node:fs/promises";
 import type { Db } from "@/db/client";
 import { artists, eventSiteContent, events } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { getEventOrThrow } from "@/features/events/service";
+import { enhanceImage } from "@/features/uploads/image-enhance";
 import {
   deleteImage,
   IMAGE_REJECTED_MESSAGE,
   ImageRejectedError,
   saveImage,
+  writeWebpImage,
   type ImageKind,
 } from "@/features/uploads/images";
 import { UPLOAD_ROOT } from "@/features/uploads/root";
+import { resolveUploadPath } from "@/features/uploads/serve";
 import { compressHeroVideo, sniffVideo } from "@/features/uploads/video-compress";
 import { saveVideo, VideoRejectedError } from "@/features/uploads/videos";
 import { DomainError } from "@/lib/action";
-import { validHeroPath, type ImageSlot } from "./image-status";
-import type { SiteImageInput } from "./schemas";
+import { validHeroPath, validImagePath, type ImageSlot } from "./image-status";
+import type { EnhanceSiteImageInput, SiteImageInput } from "./schemas";
 
 async function isImageStillUsed(db: Db, imagePath: string): Promise<boolean> {
   const [ev] = await db
@@ -93,6 +97,28 @@ async function readCurrentImage(
   return { oldPath: artist?.image ?? null, artistId };
 }
 
+async function setSlotImage(
+  db: Db,
+  eventId: string,
+  slot: ImageSlot,
+  imagePath: string,
+  artistId: string | null,
+): Promise<void> {
+  if (slot === "cover") {
+    await db.update(events).set({ coverImage: imagePath }).where(eq(events.id, eventId));
+  } else if (slot === "hero") {
+    await db
+      .insert(eventSiteContent)
+      .values({ eventId, heroImage: imagePath })
+      .onConflictDoUpdate({
+        target: eventSiteContent.eventId,
+        set: { heroImage: imagePath, updatedAt: new Date() },
+      });
+  } else {
+    await db.update(artists).set({ image: imagePath }).where(eq(artists.id, artistId!));
+  }
+}
+
 /** Kapak, hero (görsel ya da sıkıştırılmış WebM video) veya sanatçı görselini yükler; DB hatasında yeni dosyayı geri alır, paylaşılmayan eskiyi siler. */
 export async function replaceSiteImage(
   db: Db,
@@ -117,19 +143,7 @@ export async function replaceSiteImage(
   }
 
   try {
-    if (input.slot === "cover") {
-      await db.update(events).set({ coverImage: savedPath }).where(eq(events.id, event.id));
-    } else if (input.slot === "hero") {
-      await db
-        .insert(eventSiteContent)
-        .values({ eventId: event.id, heroImage: savedPath })
-        .onConflictDoUpdate({
-          target: eventSiteContent.eventId,
-          set: { heroImage: savedPath, updatedAt: new Date() },
-        });
-    } else {
-      await db.update(artists).set({ image: savedPath }).where(eq(artists.id, artistId!));
-    }
+    await setSlotImage(db, event.id, input.slot, savedPath, artistId);
   } catch (error) {
     await deleteImage(savedPath, root).catch(() => undefined);
     throw error;
@@ -139,6 +153,57 @@ export async function replaceSiteImage(
     await cleanupOldImage(db, oldPath, root);
   }
   return { slot: input.slot, path: savedPath };
+}
+
+/**
+ * Mevcut kayıtlı görseli (kapak/hero/sanatçı) düzenler: `expectedPath` istemcinin gördüğü yolla
+ * eşleşmezse çakışma döner. Yeni WebP yazılır, slot güncellenir, paylaşılmayan eski dosya silinir.
+ * Hero videosu düzenlenemez (yalnızca görüntüler).
+ */
+export async function enhanceSiteImage(
+  db: Db,
+  actor: Actor,
+  input: EnhanceSiteImageInput,
+  root: string = UPLOAD_ROOT,
+): Promise<{ slot: ImageSlot; path: string }> {
+  authorize(actor, "events", "edit");
+  const event = await getEventOrThrow(db, input.eventId);
+  const { oldPath, artistId } = await readCurrentImage(db, event.id, event.coverImage, event.artistId, input.slot);
+
+  const current = validImagePath(oldPath);
+  if (!oldPath || !current) throw new DomainError("invalid", "Bu alanda düzenlenebilir görsel yok");
+  if (oldPath !== input.expectedPath) {
+    throw new DomainError("conflict", "Görsel değişmiş; sayfayı yenileyip tekrar deneyin");
+  }
+
+  const sourceFile = resolveUploadPath(root, current.split("/"));
+  if (!sourceFile) throw new DomainError("invalid", "Görsel yolu geçersiz");
+  let source: Buffer;
+  try {
+    source = await readFile(sourceFile);
+  } catch {
+    throw new DomainError("not_found", "Görsel bulunamadı");
+  }
+
+  let output: Buffer;
+  try {
+    output = await enhanceImage(source, input.params);
+  } catch (error) {
+    if (error instanceof ImageRejectedError) throw new DomainError("invalid", error.message);
+    throw error;
+  }
+
+  const kind: ImageKind = current.startsWith("artist/") ? "artist" : "event";
+  const saved = await writeWebpImage(output, kind, root);
+  try {
+    await setSlotImage(db, event.id, input.slot, saved.path, artistId);
+  } catch (error) {
+    await deleteImage(saved.path, root).catch(() => undefined);
+    throw error;
+  }
+
+  await cleanupOldImage(db, oldPath, root);
+  return { slot: input.slot, path: saved.path };
 }
 
 /** Kapak, hero veya sanatçı görselini kaldırır ve başka yerde kullanılmıyorsa diskten siler. */

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
 import { removeSiteImageAction, uploadSiteImageAction } from "../actions";
 import { IMAGE_SLOT_LABELS, isHeroVideoPath, type ImageSlot } from "../image-status";
+import { ImageStudio } from "./image-studio";
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
 /** Yalnızca hero alanı video kabul eder (sunucu içeriği ayrıca koklar ve VP9 WebM'e sıkıştırır). */
@@ -125,6 +126,9 @@ export function SiteImageField({
             <Button type="button" variant="outline" size="sm" onClick={onRemove} disabled={pending}>
               Kaldır
             </Button>
+          ) : null}
+          {path && !previewIsVideo ? (
+            <ImageStudio eventId={eventId} slot={slot} label={label} path={path} disabled={pending} />
           ) : null}
           <p id={helpId} className="w-full text-xs text-muted-foreground">
             {acceptsVideo ? HERO_HELP : IMAGE_HELP}

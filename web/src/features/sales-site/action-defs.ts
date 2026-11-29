@@ -3,8 +3,8 @@ import { db } from "@/db/client";
 import type { ActionOptions } from "@/lib/action";
 import { saveSiteContent } from "./content-service";
 import { IMAGE_SLOTS } from "./image-status";
-import { removeSiteImage, replaceSiteImage } from "./images-service";
-import { saveSiteContentSchema, siteImageSchema } from "./schemas";
+import { enhanceSiteImage, removeSiteImage, replaceSiteImage } from "./images-service";
+import { enhanceSiteImageSchema, saveSiteContentSchema, siteImageSchema } from "./schemas";
 
 function def<S extends z.ZodType, T>(options: ActionOptions<S, T>): ActionOptions<S, T> {
   return options;
@@ -44,5 +44,11 @@ export const salesSiteActionDefs = {
     verb: "edit",
     input: siteImageSchema,
     handler: ({ actor, input }) => removeSiteImage(db, actor, input),
+  }),
+  enhanceImage: def({
+    module: "events",
+    verb: "edit",
+    input: enhanceSiteImageSchema,
+    handler: ({ actor, input }) => enhanceSiteImage(db, actor, input),
   }),
 };

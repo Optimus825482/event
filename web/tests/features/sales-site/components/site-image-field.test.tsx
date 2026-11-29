@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/features/sales-site/actions", () => ({
   uploadSiteImageAction: vi.fn(),
   removeSiteImageAction: vi.fn(),
+  enhanceSiteImageAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
@@ -82,5 +83,17 @@ describe("SiteImageField", () => {
   it("WebP önizlemesi görsel olarak çizilir", () => {
     render(<SiteImageField eventId={EVENT} slot="hero" path={WEBP} canEdit={false} />);
     expect(screen.getByRole("img", { name: "Hero görseli" }).getAttribute("src")).toBe(`/api/uploads/${WEBP}`);
+  });
+
+  it("görsel varsa Düzenle butonu stüdyo modalını açar", () => {
+    render(<SiteImageField eventId={EVENT} slot="cover" path={WEBP} canEdit />);
+    fireEvent.click(screen.getByRole("button", { name: "Düzenle" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.getByText("Kapak görseli düzenle")).toBeTruthy();
+  });
+
+  it("hero video için Düzenle butonu gösterilmez", () => {
+    render(<SiteImageField eventId={EVENT} slot="hero" path={WEBM} canEdit />);
+    expect(screen.queryByRole("button", { name: "Düzenle" })).toBeNull();
   });
 });

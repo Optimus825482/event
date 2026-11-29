@@ -15,15 +15,15 @@ const baseOverview: SalesSiteOverview = {
 };
 
 describe("SalesSiteList", () => {
-  it("demo anahtarı açıkken DEMO AKTİF bandı görünür, kapalıyken görünmez", () => {
+  it("demo anahtarı görünür bir bant üretmez", () => {
     const { rerender } = render(<SalesSiteList overview={{ ...baseOverview, demoEnabled: true }} />);
-    expect(screen.getByRole("status").textContent).toContain("DEMO AKTİF");
+    expect(screen.queryByText("DEMO AKTİF")).toBeNull();
 
     rerender(<SalesSiteList overview={{ ...baseOverview, demoEnabled: false }} />);
     expect(screen.queryByText("DEMO AKTİF")).toBeNull();
   });
 
-  it("özet gerçek ve demo satışı ayrı başlık altında, para birimiyle gösterir", () => {
+  it("özet tek başlık altında, para birimiyle gösterilir", () => {
     render(
       <SalesSiteList
         overview={{
@@ -50,12 +50,10 @@ describe("SalesSiteList", () => {
       />,
     );
 
-    const realSection = screen.getByText("Gerçek satış").closest("section");
-    expect(realSection?.textContent).toContain(formatMoney("3000.00", "TRY"));
-    expect(realSection?.textContent).toContain("2");
-
-    const demoSection = screen.getByText("Demo satış").closest("section");
-    expect(demoSection?.textContent).toContain(formatMoney("4500.00", "TRY"));
+    const section = screen.getByText("Satış özeti").closest("section");
+    expect(section?.textContent).toContain(formatMoney("3000.00", "TRY"));
+    expect(section?.textContent).toContain("2");
+    expect(section?.textContent).toContain(formatMoney("4500.00", "TRY"));
   });
 
   it("rakam yetkisi yokken özet çizilmez, satılan ve doluluk '—' olur", () => {
@@ -121,7 +119,6 @@ describe("SalesSiteList", () => {
     );
 
     expect(screen.getByRole("link", { name: "Yılbaşı Galası" }).getAttribute("href")).toBe("/sales-site/ev-1");
-    expect(screen.getByText("DEMO")).toBeTruthy();
     expect(screen.getByText("Satışta")).toBeTruthy();
     expect(screen.getByText("%63")).toBeTruthy();
     expect(screen.getByText("Sandalye bazlı")).toBeTruthy();

@@ -8,7 +8,7 @@ import { db } from "@/db/client";
 import { artists, eventSiteContent, events } from "@/db/schema";
 import { ForbiddenError } from "@/features/auth/errors";
 import { saveSiteContent } from "@/features/sales-site/content-service";
-import { removeSiteImage, replaceSiteImage } from "@/features/sales-site/images-service";
+import { enhanceSiteImage, removeSiteImage, replaceSiteImage } from "@/features/sales-site/images-service";
 import { DomainError } from "@/lib/action";
 import { managerActor } from "../../helpers/actors";
 import { truncateAll } from "../../helpers/db";
@@ -226,5 +226,130 @@ describe("sales-site images-service", () => {
     );
     const eventDir = path.join(tmpRoot, "event");
     expect(existsSync(eventDir) ? readdirSync(eventDir) : []).toHaveLength(0);
+  });
+
+  it("kapak görseli düzenlenir: yeni dosya yazılır, sütun güncellenir, eski dosya silinir", async () => {
+    const event = await createEvent(db);
+    const first = await replaceSiteImage(db, ent, { eventId: event.id, slot: "cover" }, makePngFile(), tmpRoot);
+
+    const res = await enhanceSiteImage(
+      db,
+      ent,
+      { eventId: event.id, slot: "cover", expectedPath: first.path, params: { brightness: 150, rotate: 90 } },
+      tmpRoot,
+    );
+
+    expect(res.path).toMatch(/^event\/[0-9a-f-]{36}\.webp$/);
+    expect(res.path).not.toBe(first.path);
+    expect(exists(res.path)).toBe(true);
+    expect(exists(first.path)).toBe(false);
+    const [row] = await db.select().from(events).where(eq(events.id, event.id));
+    expect(row!.coverImage).toBe(res.path);
+  });
+
+  it("sanatçı görseli artist/ altında düzenlenir ve sanatçı kaydı güncellenir", async () => {
+    const [artist] = await db.insert(artists).values({ name: "Sezen", nameKey: "sezen" }).returning();
+    const event = await createEvent(db);
+    await db.update(events).set({ artistId: artist!.id }).where(eq(events.id, event.id));
+    const first = await replaceSiteImage(db, ent, { eventId: event.id, slot: "artist" }, makePngFile(), tmpRoot);
+
+    const res = await enhanceSiteImage(
+      db,
+      ent,
+      { eventId: event.id, slot: "artist", expectedPath: first.path, params: { contrast: 120 } },
+      tmpRoot,
+    );
+
+    expect(res.path).toMatch(/^artist\/[0-9a-f-]{36}\.webp$/);
+    expect(exists(first.path)).toBe(false);
+    const [updated] = await db.select().from(artists).where(eq(artists.id, artist!.id));
+    expect(updated!.image).toBe(res.path);
+  });
+
+  it("beklenen yol eşleşmezse çakışma döner ve dosyalar korunur", async () => {
+    const event = await createEvent(db);
+    const first = await replaceSiteImage(db, ent, { eventId: event.id, slot: "cover" }, makePngFile(), tmpRoot);
+
+    await expect(
+      enhanceSiteImage(
+        db,
+        ent,
+        {
+          eventId: event.id,
+          slot: "cover",
+          expectedPath: "event/00000000-0000-4000-8000-000000000099.webp",
+          params: {},
+        },
+        tmpRoot,
+      ),
+    ).rejects.toMatchObject({ code: "conflict" });
+
+    expect(exists(first.path)).toBe(true);
+    expect(readdirSync(path.join(tmpRoot, "event"))).toHaveLength(1);
+    const [row] = await db.select().from(events).where(eq(events.id, event.id));
+    expect(row!.coverImage).toBe(first.path);
+  });
+
+  it("hero videosu düzenlenemez", async () => {
+    const event = await createEvent(db);
+    const video = await replaceSiteImage(db, ent, { eventId: event.id, slot: "hero" }, makeWebmFile(), tmpRoot);
+
+    await expect(
+      enhanceSiteImage(db, ent, { eventId: event.id, slot: "hero", expectedPath: video.path, params: {} }, tmpRoot),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(exists(video.path)).toBe(true);
+  });
+
+  it("boş yuvada düzenleme reddedilir", async () => {
+    const event = await createEvent(db);
+    await expect(
+      enhanceSiteImage(
+        db,
+        ent,
+        {
+          eventId: event.id,
+          slot: "cover",
+          expectedPath: "event/00000000-0000-4000-8000-000000000098.webp",
+          params: {},
+        },
+        tmpRoot,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("events:edit olmayan aktör düzenleyemez", async () => {
+    const event = await createEvent(db);
+    const first = await replaceSiteImage(db, ent, { eventId: event.id, slot: "cover" }, makePngFile(), tmpRoot);
+
+    await expect(
+      enhanceSiteImage(db, fnb, { eventId: event.id, slot: "cover", expectedPath: first.path, params: {} }, tmpRoot),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    expect(exists(first.path)).toBe(true);
+    const [row] = await db.select().from(events).where(eq(events.id, event.id));
+    expect(row!.coverImage).toBe(first.path);
+  });
+
+  it("veritabanı yazımı başarısız olursa yeni dosya geri alınır, eski korunur", async () => {
+    const event = await createEvent(db);
+    const first = await replaceSiteImage(db, ent, { eventId: event.id, slot: "cover" }, makePngFile(), tmpRoot);
+    const failingDb = {
+      select: db.select.bind(db),
+      update: () => {
+        throw new Error("db boom");
+      },
+    } as unknown as typeof db;
+
+    await expect(
+      enhanceSiteImage(
+        failingDb,
+        ent,
+        { eventId: event.id, slot: "cover", expectedPath: first.path, params: { brightness: 110 } },
+        tmpRoot,
+      ),
+    ).rejects.toThrow("db boom");
+
+    expect(exists(first.path)).toBe(true);
+    expect(readdirSync(path.join(tmpRoot, "event"))).toHaveLength(1);
   });
 });

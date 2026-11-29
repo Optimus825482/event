@@ -67,3 +67,32 @@ export const siteImageSchema = z.object({
 });
 
 export type SiteImageInput = z.infer<typeof siteImageSchema>;
+
+const enhanceAmount = z.number().min(0).max(200);
+
+export const enhanceParamsSchema = z.object({
+  brightness: enhanceAmount.optional(),
+  saturation: enhanceAmount.optional(),
+  contrast: enhanceAmount.optional(),
+  sharpen: enhanceAmount.optional(),
+  rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+  crop: z
+    .object({
+      x: z.number().int().min(0),
+      y: z.number().int().min(0),
+      width: z.number().int().min(1),
+      height: z.number().int().min(1),
+    })
+    .optional(),
+});
+
+export type EnhanceParamsInput = z.infer<typeof enhanceParamsSchema>;
+
+export const enhanceSiteImageSchema = z.object({
+  eventId: z.uuid(),
+  slot: z.enum(IMAGE_SLOTS),
+  expectedPath: z.string().min(1).max(200),
+  params: enhanceParamsSchema.default({}),
+});
+
+export type EnhanceSiteImageInput = z.infer<typeof enhanceSiteImageSchema>;

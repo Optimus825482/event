@@ -9,9 +9,11 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_KINDS = ["avatar", "event", "invitation", "logo", "artist"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 
-const MAX_DIMENSION = 2048;
+export const MAX_DIMENSION = 2048;
 /** Hareketli görüntüde tüm karelerin toplam piksel sınırı da budur (libvips kareleri alt alta tutar). */
-const MAX_INPUT_PIXELS = 50_000_000;
+export const MAX_INPUT_PIXELS = 50_000_000;
+/** Kayıtlı görsellerin WebP kalitesi (yükleme ve düzenleme aynı ayarı kullanır). */
+export const WEBP_QUALITY = 82;
 /** Hareketli WebP için en fazla kare sayısı. */
 export const MAX_ANIMATION_FRAMES = 150;
 
@@ -67,12 +69,22 @@ export async function saveImage(
     output = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, animated: pages > 1 })
       .rotate()
       .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
+      .webp({ quality: WEBP_QUALITY })
       .toBuffer();
   } catch {
     throw new ImageRejectedError(REJECTED);
   }
 
+  return writeWebpImage(output, kind, root);
+}
+
+/** Yeniden kodlanmış WebP tamponunu `<kök>/<tür>/<uuid>.webp` yoluna yazar (çağıran doğrulamayı yapar). */
+export async function writeWebpImage(
+  output: Buffer,
+  kind: ImageKind,
+  root: string = UPLOAD_ROOT,
+): Promise<{ path: string }> {
+  if (!IMAGE_KINDS.includes(kind)) throw new ImageRejectedError("Geçersiz görüntü türü");
   const relative = `${kind}/${randomUUID()}.webp`;
   const target = resolveUploadPath(root, relative.split("/"));
   if (!target) throw new Error("Yükleme yolu çözülemedi");
