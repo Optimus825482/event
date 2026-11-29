@@ -1,6 +1,7 @@
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, lte, notExists, notInArray, sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "@/db/client";
-import { events, systemSettings } from "@/db/schema";
+import { eventTables, events, notifications, reservations, systemSettings } from "@/db/schema";
+import { ACTIVE_RESERVATION_STATUSES } from "@/domain/reservation-status";
 import { archiveEvent } from "@/features/archive/snapshot";
 import { publishNotifications } from "@/features/notifications/publish";
 import { insertNotification, type NotificationRow } from "@/features/notifications/service";
@@ -9,6 +10,11 @@ import { insertNotification, type NotificationRow } from "@/features/notificatio
 const DEFAULT_START_LEAD_MINUTES = 180;
 const DEFAULT_COMPLETE_DELAY_MINUTES = 60;
 const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+/** Etkinlik başlangıcına 7 gün kala Casino masası hatırlatması üretilir. */
+const RELEASE_REMINDER_LEAD_MS = 7 * DAY_MS;
+/** Aynı etkinlik için 24 saat içinde ikinci hatırlatma yazılmaz. */
+const RELEASE_REMINDER_DEDUPE_MS = DAY_MS;
 
 export type LifecycleResult = { started: number; completed: number };
 
@@ -79,6 +85,74 @@ async function completeEvent(id: string, now: Date): Promise<NotificationRow | n
 }
 
 /**
+ * Başlangıcına 7 gün kalan etkinliklerde rezervasyonsuz Casino masası varsa Casino kitlesine
+ * hatırlatma üretir. Aynı etkinlik için son 24 saatte aynı türde bildirim varsa atlanır.
+ * Bildirimler commit sonrası yayınlanır; dönen değer yazılan hatırlatma sayısıdır.
+ */
+export async function remindCasinoRelease(now = new Date()): Promise<number> {
+  const dueEvents = await db
+    .select({ id: events.id, name: events.name, tables: count() })
+    .from(events)
+    .innerJoin(eventTables, eq(eventTables.eventId, events.id))
+    .where(
+      and(
+        notInArray(events.status, ["completed", "cancelled"]),
+        gt(events.startsAt, now),
+        lte(events.startsAt, new Date(now.getTime() + RELEASE_REMINDER_LEAD_MS)),
+        eq(eventTables.allocation, "casino"),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(reservations)
+            .where(
+              and(
+                eq(reservations.eventId, eventTables.eventId),
+                eq(reservations.tableId, eventTables.id),
+                inArray(reservations.status, [...ACTIVE_RESERVATION_STATUSES]),
+              ),
+            ),
+        ),
+      ),
+    )
+    .groupBy(events.id, events.name, events.startsAt)
+    .orderBy(asc(events.startsAt), asc(events.id));
+
+  const since = new Date(now.getTime() - RELEASE_REMINDER_DEDUPE_MS);
+  const created: NotificationRow[] = [];
+  for (const event of dueEvents) {
+    const [existing] = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.type, "casino_release_reminder"),
+          eq(notifications.eventId, event.id),
+          gte(notifications.createdAt, since),
+        ),
+      )
+      .limit(1);
+    if (existing) continue;
+
+    created.push(
+      await insertNotification(db, {
+        type: "casino_release_reminder",
+        title: `Casino masası hatırlatması: ${event.name}`,
+        message: `${event.name} etkinliğinde rezervasyon yapılmamış ${event.tables} Casino masası var; serbest bırakmayı değerlendirin.`,
+        priority: "medium",
+        audience: "casino",
+        eventId: event.id,
+        createdById: null,
+        actionUrl: `/reservations/${event.id}/allocation`,
+        metadata: { kind: "casino_release_reminder", eventId: event.id },
+      }),
+    );
+  }
+
+  await publishNotifications(created);
+  return created.length;
+}
+
+/**
  * Etkinlik yaşam döngüsünü zamanı gelen kayıtlar için ilerletir:
  * `published` → `active` (başlangıçtan `lead` kadar önce) ve `active` → `completed` + arşiv
  * (bitişten `delay` kadar sonra). Her geçiş kendi transaction'ında ve satır kilidiyle yapılır;
@@ -122,5 +196,6 @@ export async function advanceEventLifecycle(now = new Date()): Promise<Lifecycle
   }
 
   await publishNotifications(notifications);
+  await remindCasinoRelease(now);
   return { started, completed };
 }

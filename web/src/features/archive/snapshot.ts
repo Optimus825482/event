@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
-import type { Tx } from "@/db/client";
+import type { Db, Tx } from "@/db/client";
 import {
   type ArchiveDetails,
   eventArchives,
@@ -9,6 +9,7 @@ import {
   events,
   orders,
   reservations,
+  teams,
   tickets,
 } from "@/db/schema";
 import { effectiveSellable, SALE_CATEGORIES, SALE_CATEGORY_LABELS } from "@/domain/seating";
@@ -19,8 +20,11 @@ import { DomainError } from "@/lib/action";
 /** `archivedAt` (zorunlu sütun) `archiveEvent`'te eklenir; anlık görüntü onu taşımaz. */
 type ArchiveInsert = Omit<typeof eventArchives.$inferInsert, "archivedAt">;
 
+/** Okuma yardımcıları tek bağlantıda (`Db`) ya da işlem içinde (`Tx`) çalışabilir. */
+type Executor = Db | Tx;
+
 /** Masa metrikleri (Karar 9): casino kapasitesi, online masaların fiilen satışa açılan koltuğu. */
-async function tableMetrics(tx: Tx, eventId: string) {
+async function tableMetrics(tx: Executor, eventId: string) {
   const rows = await tx
     .select({
       allocation: eventTables.allocation,
@@ -51,7 +55,7 @@ async function tableMetrics(tx: Tx, eventId: string) {
 }
 
 /** Rezervasyon metrikleri (Karar 8): iptaller sayılmaz; bekleyen/onaylı rezervasyon gelmemiş sayılır. */
-async function reservationMetrics(tx: Tx, eventId: string) {
+async function reservationMetrics(tx: Executor, eventId: string) {
   const [row] = await tx
     .select({
       reservationCount: sql<number>`count(*) filter (where ${reservations.status} <> 'cancelled')::int`,
@@ -72,7 +76,7 @@ async function reservationMetrics(tx: Tx, eventId: string) {
 }
 
 /** F&B ekibi (Karar 10): etkin atamalardaki tekil personel + etkin ek personel. */
-async function fnbStaffCount(tx: Tx, eventId: string): Promise<number> {
+export async function fnbStaffCount(tx: Executor, eventId: string): Promise<number> {
   const [assigned] = await tx
     .select({ n: sql<number>`count(distinct ${eventStaffAssignments.staffId})::int` })
     .from(eventStaffAssignments)
@@ -84,8 +88,17 @@ async function fnbStaffCount(tx: Tx, eventId: string): Promise<number> {
   return (assigned?.n ?? 0) + (extra?.n ?? 0);
 }
 
+/** Etkinliğin etkin ekip sayısı (rapordaki "ekip sayısı" alanı). */
+async function activeTeamCount(tx: Executor, eventId: string): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(teams)
+    .where(and(eq(teams.eventId, eventId), eq(teams.isActive, true)));
+  return row?.n ?? 0;
+}
+
 /** Kapı dağılımı (Karar 12): kapı numarası artan, kapısı boş grup (`null`) en sonda. */
-async function gateBreakdown(tx: Tx, eventId: string): Promise<ArchiveDetails["gates"]> {
+export async function gateBreakdown(tx: Executor, eventId: string): Promise<ArchiveDetails["gates"]> {
   // Kapı sayımı bilet durumuna bakmaz (yalnız `checked_in_at`); `getSalesTotals.checkedIn` ise yalnız `issued` biletleri sayar.
   const ticketRows = await tx
     .select({ gate: tickets.checkInGate, n: sql<number>`count(*)::int` })
@@ -119,7 +132,7 @@ async function gateBreakdown(tx: Tx, eventId: string): Promise<ArchiveDetails["g
  * Satış ayarlarının para birimi ile gelir getiren (bilet kesilmiş) siparişlerin para birimi aynı olmalı;
  * karışık para biriminde toplam anlamsızdır, sessizce yanlış arşiv yazmak yerine hata verilir.
  */
-async function assertSingleCurrency(tx: Tx, eventId: string, settingsCurrency: string): Promise<void> {
+async function assertSingleCurrency(tx: Executor, eventId: string, settingsCurrency: string): Promise<void> {
   const rows = await tx
     .selectDistinct({ currency: orders.currency })
     .from(orders)
@@ -134,7 +147,7 @@ async function assertSingleCurrency(tx: Tx, eventId: string, settingsCurrency: s
  * Etkinliğin anlık görüntüsünü kaynak tablolardan kurar; yalnızca okur. `revision`, `archivedAt` ve
  * `archivedBy` `archiveEvent`'indir. Para alanları kaynak dizgelerden aynen kopyalanır (aritmetik yok).
  */
-export async function buildArchiveSnapshot(tx: Tx, eventId: string): Promise<ArchiveInsert> {
+export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promise<ArchiveInsert> {
   const [event] = await tx.select().from(events).where(eq(events.id, eventId));
   if (!event) throw new DomainError("not_found", "Etkinlik bulunamadı");
   // Aynı işlem tek istemcide çalışır; eşzamanlı sorgu yerine sıralı beklenir.
@@ -144,6 +157,7 @@ export async function buildArchiveSnapshot(tx: Tx, eventId: string): Promise<Arc
   const tablesM = await tableMetrics(tx, eventId);
   const resM = await reservationMetrics(tx, eventId);
   const staffCount = await fnbStaffCount(tx, eventId);
+  const teamCount = await activeTeamCount(tx, eventId);
   const gates = await gateBreakdown(tx, eventId);
 
   const details: ArchiveDetails = {
@@ -161,6 +175,7 @@ export async function buildArchiveSnapshot(tx: Tx, eventId: string): Promise<Arc
       actualAmount: i.actualAmount,
     })),
     gates,
+    teamCount,
   };
 
   return {

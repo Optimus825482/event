@@ -27,6 +27,7 @@ function normalizeDetails(details: Partial<ArchiveDetails> | null | undefined): 
     categories: details?.categories ?? [],
     financeItems: details?.financeItems ?? [],
     gates: details?.gates ?? [],
+    teamCount: details?.teamCount ?? null,
   };
 }
 

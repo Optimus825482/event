@@ -7,6 +7,8 @@ import type { Actor } from "@/features/auth/session";
 import { getSeatPrices, type SeatPrice } from "@/features/seating/prices";
 import { getSaleSettings } from "@/features/seating/settings-service";
 import type { CasinoCostMode } from "./constants";
+import { isCasinoCostItem } from "./constants";
+import { subtractMoney } from "./money";
 import { lockEditableEvent } from "./price-service";
 import { type FinanceSummary, getFinanceSummary } from "./queries";
 import { casinoShare as computeCasinoShare, distributableAmount, recommendPrices } from "./recommend";
@@ -51,8 +53,12 @@ export async function previewRecommendation(
     transferPrice: summary.casinoTransferPrice,
     casinoCapacity: capacity,
   });
+  // Transfer kipinde Casino payı gider toplamına otomatik kalem olarak da girer; çift saymamak için
+  // giderden düşülür ve pay ayrı satırda (yukarıdaki hesap) gösterilir.
+  const autoCasinoItem =
+    summary.casinoCostMode === "transfer" ? summary.items.find((item) => isCasinoCostItem(item)) : undefined;
   const money = {
-    estimatedExpense: summary.estimatedExpense,
+    estimatedExpense: subtractMoney(summary.estimatedExpense, autoCasinoItem?.estimatedAmount ?? "0.00"),
     estimatedOtherIncome: summary.estimatedOtherIncome,
     targetProfit: summary.targetProfit,
     casinoShare: share,
@@ -64,7 +70,7 @@ export async function previewRecommendation(
     prices: result.prices,
     base: result.base,
     assumptions: {
-      estimatedExpense: summary.estimatedExpense,
+      estimatedExpense: money.estimatedExpense,
       targetProfit: summary.targetProfit,
       estimatedOtherIncome: summary.estimatedOtherIncome,
       casinoCostMode: summary.casinoCostMode,

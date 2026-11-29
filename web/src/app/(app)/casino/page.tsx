@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, LayoutGrid, Ticket, UserRound, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, FileText, LayoutGrid, Ticket, UserRound, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -94,6 +94,46 @@ export default async function CasinoDashboardPage() {
         </section>
       )}
 
+      {data.releasable.length > 0 && (
+        <section aria-label="Bırakılabilir masalar" className="space-y-3">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300">
+            <LayoutGrid aria-hidden="true" className="h-4 w-4 text-amber-400" />
+            Bırakılabilir Masalar
+          </h2>
+          {data.releasable.map((item) => (
+            <article
+              key={item.eventId}
+              className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3"
+            >
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-white">{item.eventName}</h3>
+                  <p className="truncate text-xs text-slate-400">{dateFormat.format(new Date(item.startsAt))}</p>
+                </div>
+                <ul aria-label={`${item.eventName} bırakılabilir masaları`} className="flex min-w-0 flex-wrap gap-1.5">
+                  {item.tables.map((label) => (
+                    <li
+                      key={label}
+                      className="max-w-28 truncate rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300"
+                    >
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                href={`/reservations/${item.eventId}/allocation`}
+                aria-label={`${item.eventName} masa tahsisi`}
+                className={linkClass}
+              >
+                <LayoutGrid aria-hidden className="size-4" />
+                Masa tahsisi
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
+
       {events && (
         <section aria-label="Yaklaşan etkinlikler" className="space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300">
@@ -140,6 +180,14 @@ export default async function CasinoDashboardPage() {
                         <LayoutGrid aria-hidden className="size-4" />
                         Masa Tahsisi
                       </Link>
+                      <a
+                        href={`/api/reports/organization/${event.id}/pdf?departman=casino`}
+                        aria-label={`${event.name} Casino raporu (PDF)`}
+                        className={linkClass}
+                      >
+                        <FileText aria-hidden className="size-4" />
+                        Rapor indir
+                      </a>
                       <Link
                         href={`/reservations/${event.id}`}
                         aria-label={`${event.name} detayları`}

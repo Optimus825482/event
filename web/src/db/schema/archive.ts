@@ -18,6 +18,8 @@ export type ArchiveDetails = {
     actualAmount: string | null;
   }[];
   gates: { gate: number | null; tickets: number; reservations: number }[];
+  /** Etkinliğin etkin ekip sayısı; eski arşiv kayıtlarında boş. */
+  teamCount?: number | null;
 };
 
 /** Sanatçı kaydı; `name_key` büyük harfe çevrilmiş, boşlukları sadeleştirilmiş addır. */

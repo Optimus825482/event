@@ -43,3 +43,12 @@ export const CASINO_COST_MODE_LABELS: Record<CasinoCostMode, string> = {
   free: "Bedelsiz",
   transfer: "İç transfer fiyatı",
 };
+
+/** Transfer kipinde finans planının yönettiği otomatik gider kalemi: sabit etiket ve `note` işareti. */
+export const CASINO_COST_ITEM_LABEL = "Casino maliyet payı";
+export const CASINO_COST_ITEM_NOTE = "Casino maliyet payı planından otomatik oluşturuldu";
+
+/** Otomatik kalem yalnızca gider yönünde ve işaretli notla tanınır. */
+export function isCasinoCostItem(item: { direction: FinanceDirection; note: string | null }): boolean {
+  return item.direction === "expense" && item.note === CASINO_COST_ITEM_NOTE;
+}

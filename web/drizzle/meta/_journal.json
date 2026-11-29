@@ -232,6 +232,13 @@
       "when": 1795956464777,
       "tag": "0032_sharp_madame_masque",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795962804663,
+      "tag": "0033_curious_darkhawk",
+      "breakpoints": true
     }
   ]
 }

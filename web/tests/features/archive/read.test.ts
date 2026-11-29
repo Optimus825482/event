@@ -29,7 +29,7 @@ describe("arşiv okuma", () => {
 
   it("toArchiveSummary: veritabanı varsayılanı '{}' olan details boş dizilerle tamamlanır", async () => {
     const row = await insertArchive(db, { startsAt: new Date(), details: {} as ArchiveDetails });
-    expect(toArchiveSummary(row).details).toEqual({ categories: [], financeItems: [], gates: [] });
+    expect(toArchiveSummary(row).details).toEqual({ categories: [], financeItems: [], gates: [], teamCount: null });
     const partial = await insertArchive(db, {
       startsAt: new Date(),
       details: { gates: [{ gate: 1, tickets: 2, reservations: 0 }] } as unknown as ArchiveDetails,
@@ -38,6 +38,7 @@ describe("arşiv okuma", () => {
       categories: [],
       financeItems: [],
       gates: [{ gate: 1, tickets: 2, reservations: 0 }],
+      teamCount: null,
     });
   });
 

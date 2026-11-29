@@ -61,6 +61,7 @@ export const notificationType = pgEnum("notification_type", [
   "sales_opened",
   "sales_closed",
   "casino_tables_released",
+  "casino_release_reminder",
   "event_started",
   "event_completed",
 ]);

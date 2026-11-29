@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Layout, LayoutDashboard, LayoutGrid, MapPin, Star, Table, Users, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarDays, FileDown, Layout, LayoutDashboard, LayoutGrid, MapPin, Star, Table, Users, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -196,6 +196,15 @@ export default async function FnbEventsPage() {
                       <Users aria-hidden className="size-4" />
                       Ekip organizasyonu
                     </Link>
+                  ) : null}
+                  {canStaff ? (
+                    <a
+                      href={`/api/reports/organization/${event.id}/pdf?departman=fnb`}
+                      className={linkClass}
+                    >
+                      <FileDown aria-hidden className="size-4" />
+                      Rapor indir
+                    </a>
                   ) : null}
                 </div>
                 {canStaff ? (

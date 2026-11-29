@@ -73,6 +73,7 @@ describe("getFinanceSummary", () => {
       label: "A",
       estimatedAmount: "1000.00",
       actualAmount: null,
+      note: null,
     });
   });
 

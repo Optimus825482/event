@@ -24,6 +24,7 @@ export type FinanceSummary = {
     label: string;
     estimatedAmount: string;
     actualAmount: string | null;
+    note: string | null;
   }[];
 };
 
@@ -72,6 +73,7 @@ export async function getFinanceSummary(ex: Db | Tx, eventId: string): Promise<F
       label: row.label,
       estimatedAmount: row.estimatedAmount,
       actualAmount: row.actualAmount,
+      note: row.note,
     })),
   };
 }

@@ -62,6 +62,7 @@ describe("arşiv anlık görüntüsü", () => {
         { gate: 1, tickets: 2, reservations: 0 },
         { gate: 2, tickets: 0, reservations: 1 },
       ],
+      teamCount: 0,
     });
     expect(snap).not.toHaveProperty("revision");
   });
@@ -110,6 +111,7 @@ describe("arşiv anlık görüntüsü", () => {
       ],
       financeItems: [],
       gates: [],
+      teamCount: 0,
     });
   });
 

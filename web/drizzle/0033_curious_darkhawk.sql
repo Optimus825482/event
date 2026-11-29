@@ -1,0 +1,1 @@
+ALTER TYPE "public"."notification_type" ADD VALUE 'casino_release_reminder' BEFORE 'event_started';

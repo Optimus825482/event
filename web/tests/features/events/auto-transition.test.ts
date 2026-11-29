@@ -2,12 +2,13 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { eventArchives, events, notifications, systemSettings } from "@/db/schema";
-import { advanceEventLifecycle } from "@/features/events/auto-transition";
+import { advanceEventLifecycle, remindCasinoRelease } from "@/features/events/auto-transition";
 import { truncateAll } from "../../helpers/db";
 import * as f from "../../helpers/factories";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const NOW = new Date("2027-01-10T20:00:00Z");
 
 beforeEach(truncateAll);
@@ -116,5 +117,113 @@ describe("advanceEventLifecycle", () => {
     const [recentRow] = await db.select().from(events).where(eq(events.id, recent.id));
     expect(earlyRow?.status).toBe("published");
     expect(recentRow?.status).toBe("active");
+  });
+});
+
+describe("remindCasinoRelease", () => {
+  it("başlangıca 7 gün kalan etkinlikte rezervasyonsuz Casino masası için Casino kitlesine bildirim yazar", async () => {
+    const now = new Date();
+    const ev = await f.createEvent(db, {
+      name: "Yaz Galası",
+      status: "published",
+      startsAt: new Date(now.getTime() + 6 * DAY),
+    });
+    await f.createTable(db, ev.id, { label: "M-1" });
+    await f.createTable(db, ev.id, { label: "M-2" });
+
+    expect(await remindCasinoRelease(now)).toBe(1);
+
+    const rows = await db.select().from(notifications).where(eq(notifications.eventId, ev.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      type: "casino_release_reminder",
+      title: "Casino masası hatırlatması: Yaz Galası",
+      message:
+        "Yaz Galası etkinliğinde rezervasyon yapılmamış 2 Casino masası var; serbest bırakmayı değerlendirin.",
+      priority: "medium",
+      audience: "casino",
+      eventId: ev.id,
+      createdById: null,
+      actionUrl: `/reservations/${ev.id}/allocation`,
+      metadata: { kind: "casino_release_reminder", eventId: ev.id },
+    });
+  });
+
+  it("7 gün eşiğini aşan, geçmiş veya kapanmış etkinlikler için bildirim yazmaz", async () => {
+    const now = new Date();
+    const far = await f.createEvent(db, { startsAt: new Date(now.getTime() + 8 * DAY) });
+    await f.createTable(db, far.id);
+    const past = await f.createEvent(db, { startsAt: new Date(now.getTime() - DAY) });
+    await f.createTable(db, past.id);
+    const completed = await f.createEvent(db, {
+      status: "completed",
+      startsAt: new Date(now.getTime() + 2 * DAY),
+    });
+    await f.createTable(db, completed.id);
+
+    expect(await remindCasinoRelease(now)).toBe(0);
+    expect(await db.select().from(notifications)).toHaveLength(0);
+  });
+
+  it("tam 7 gün sınırındaki etkinlik için bildirim yazar", async () => {
+    const now = new Date();
+    const ev = await f.createEvent(db, {
+      status: "published",
+      startsAt: new Date(now.getTime() + 7 * DAY),
+    });
+    await f.createTable(db, ev.id);
+
+    expect(await remindCasinoRelease(now)).toBe(1);
+  });
+
+  it("aktif rezervasyonlu veya Casino dışı masalar hatırlatmaya girmez", async () => {
+    const now = new Date();
+    const ev = await f.createEvent(db, {
+      status: "published",
+      startsAt: new Date(now.getTime() + 3 * DAY),
+    });
+    const reserved = await f.createTable(db, ev.id);
+    await f.createTable(db, ev.id, { allocation: "online" });
+    const customer = await f.createCustomer(db);
+    await f.createReservation(db, { eventId: ev.id, tableId: reserved.id, customerId: customer.id });
+
+    expect(await remindCasinoRelease(now)).toBe(0);
+    expect(await db.select().from(notifications)).toHaveLength(0);
+  });
+
+  it("aynı etkinlik için 24 saat içinde tekrar yazmaz, 24 saat sonra yeniden yazar", async () => {
+    const now = new Date();
+    const ev = await f.createEvent(db, {
+      name: "Tekrar",
+      status: "published",
+      startsAt: new Date(now.getTime() + 6 * DAY),
+    });
+    await f.createTable(db, ev.id);
+
+    expect(await remindCasinoRelease(now)).toBe(1);
+    expect(await remindCasinoRelease(new Date(now.getTime() + HOUR))).toBe(0);
+
+    expect(await remindCasinoRelease(new Date(now.getTime() + 25 * HOUR))).toBe(1);
+    const rows = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.type, "casino_release_reminder"));
+    expect(rows).toHaveLength(2);
+  });
+
+  it("advanceEventLifecycle hatırlatmayı da çalıştırır", async () => {
+    const now = new Date();
+    const ev = await f.createEvent(db, {
+      status: "published",
+      startsAt: new Date(now.getTime() + 6 * DAY),
+    });
+    await f.createTable(db, ev.id);
+
+    expect(await advanceEventLifecycle(now)).toEqual({ started: 0, completed: 0 });
+    const [row] = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.eventId, ev.id));
+    expect(row?.type).toBe("casino_release_reminder");
   });
 });

@@ -34,6 +34,12 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
             <Link className={buttonVariants({ variant: "outline" })} href="/archive">
               Arşive dön
             </Link>
+            <a
+              className={buttonVariants({ variant: "secondary" })}
+              href={`/api/reports/organization/${archive.eventId}/pdf?departman=entertainment`}
+            >
+              PDF raporu indir
+            </a>
             <a className={buttonVariants({ variant: "secondary" })} href={`/archive/${archive.eventId}/export`}>
               Excel&apos;e aktar
             </a>

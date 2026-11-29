@@ -137,6 +137,12 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
           ) : null}
         </div>
 
+        {mode === "transfer" ? (
+          <p className="text-sm text-muted-foreground">
+            Kaydedince Casino maliyet payı gider kalemi otomatik oluşur/güncellenir.
+          </p>
+        ) : null}
+
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}

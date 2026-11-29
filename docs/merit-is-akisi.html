@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merit Royal Etkinlik Sistemi · İş Akışı</title>
+<style>
+  :root {
+    --bg: #0d111c; --panel: #151b2b; --panel-2: #1b2236; --line: #2a3350;
+    --text: #e9ecf5; --muted: #9aa4bf;
+    --E: #e0b25a; --F: #35c2a8; --C: #ec6a82; --S: #6aa6ff; --K: #b497ff; --Y: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 64px; }
+  header h1 { font: 600 clamp(26px, 5vw, 40px)/1.15 Georgia, "Times New Roman", serif; margin: 6px 0 10px; letter-spacing: -.01em; }
+  .eyebrow { color: var(--E); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+  header p { color: var(--muted); max-width: 68ch; margin: 0; }
+  h2 { font: 600 22px/1.2 Georgia, serif; margin: 52px 0 6px; }
+  h2 + p { color: var(--muted); margin: 0 0 18px; max-width: 72ch; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; background: var(--panel); white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+
+  /* Kulvar diyagramı (geniş ekran) */
+  .swim { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+  .swim svg { display: block; width: 100%; height: auto; }
+  .node { height: 100%; border-radius: 10px; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--c); color: var(--text); font: 12px/1.3 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  .node b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .node span { color: var(--muted); }
+  .node i { font-style: normal; color: var(--c); font-weight: 700; margin-right: 5px; }
+
+  /* Dikey liste (dar ekran) */
+  .steps { display: none; }
+  .phase-title { margin: 26px 0 10px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .step { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding-bottom: 14px; }
+  .step::before { content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--line); }
+  .step:last-child::before { display: none; }
+  .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--panel-2); border: 2px solid var(--c); color: var(--c); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 10px 12px; }
+  .card b { display: block; }
+  .card small { color: var(--c); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+  .card p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+  .card em { display: inline-block; margin-top: 6px; font-style: normal; font-size: 12px; color: var(--text); background: var(--panel-2); border: 1px dashed var(--line); border-radius: 6px; padding: 2px 7px; }
+
+  @media (max-width: 899px) { .swim { display: none; } .steps { display: block; } }
+
+  .live { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: linear-gradient(90deg, rgba(106,166,255,.14), rgba(53,194,168,.10)); border: 1px solid var(--line); font-size: 14px; }
+  .live b { color: var(--S); }
+
+  /* Masa durumları */
+  .tracks { display: grid; gap: 14px; }
+  .track { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .track h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 26px; }
+  .state { position: relative; flex: 1 1 150px; background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; }
+  .state small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .state:not(:last-child)::after { content: "→"; position: absolute; right: -20px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  @media (max-width: 620px) {
+    .flow { flex-direction: column; gap: 22px; }
+    .state { flex: none; }
+    .state:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -21px; transform: translateX(-50%); }
+  }
+
+  /* Kutular */
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .box h3 { margin: 0 0 6px; font-size: 15px; color: var(--c, var(--text)); }
+  .box p, .box li { color: var(--muted); font-size: 14px; }
+  .box p { margin: 0; } .box ul { margin: 6px 0 0; padding-left: 18px; }
+
+  .arch { display: grid; gap: 10px; grid-template-columns: 1.4fr auto 1fr auto .8fr; align-items: center; }
+  .arch .link { color: var(--muted); font-size: 12px; text-align: center; line-height: 1.3; }
+  .arch .link b { display: block; font-size: 20px; color: var(--S); }
+  @media (max-width: 760px) { .arch { grid-template-columns: 1fr; } .arch .link b { transform: rotate(90deg); } }
+
+  footer { margin-top: 48px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Merit Royal · Etkinlik Sistemi</div>
+    <h1>İş akış diyagramı</h1>
+    <p>Bir organizasyonun tanımlanmasından arşivlenmesine kadar hangi departmanın hangi adımı attığını gösterir. 25 Kasım 2026 tarihli kararlara göre hazırlanmıştır.</p>
+    <div class="legend" id="legend"></div>
+  </header>
+
+  <h2>1. Uçtan uca akış</h2>
+  <p>Her kutu bir adımdır; kutunun bulunduğu sütun adımı atan departmanı gösterir. Kesikli ok, Casino'nun serbest bıraktığı masaların yeniden satışa dönüşünü gösterir.</p>
+  <div class="swim" id="swim"></div>
+  <div class="steps" id="steps"></div>
+  <div class="live"><b>Anlık güncelleme:</b> satılan her bilet, ayrılan her masa ve yapılan her rezervasyon Entertainment, Food &amp; Beverage, Casino ekranlarında ve satış platformunda yenileme gerekmeden görünür.</div>
+  <div class="grid" style="margin-top:12px">
+    <div class="box" style="--c:var(--K)"><h3>Otomatik yaşam döngüsü</h3><p>Etkinlik, başlangıcından <b>3 saat önce</b> kendiliğinden başlatılır; bitişinden <b>1 saat sonra</b> tamamlanıp arşivlenir. Süreler Sistem Yönetimi'nden değiştirilebilir ve her geçişte tüm kullanıcılara bildirim gider. "Satışı aç" ve etkinlik günü adımları elle yürütülmeye devam eder.</p></div>
+  </div>
+
+  <h2>2. Bir masanın yaşam döngüsü</h2>
+  <p>Masa, sınıflandırıldıktan sonra iki yoldan birine girer. Casino yolundan serbest bırakılan masa satış yoluna geçebilir.</p>
+  <div class="tracks">
+    <div class="track" style="--c:var(--F)">
+      <h3>Hazırlık</h3>
+      <div class="flow">
+        <div class="state">Yerleşimde<small>F&amp;B masayı ve azami sandalyeyi tanımlar</small></div>
+        <div class="state">Personeli atandı<small>Garson, süpervizör, kaptan belli</small></div>
+        <div class="state" style="--c:var(--E)">Sınıflandı<small>VIP / Premium / Standart, satılabilir sandalye</small></div>
+      </div>
+    </div>
+    <div class="track" style="--c:var(--C)">
+      <h3>Casino yolu</h3>
+      <div class="flow">
+        <div class="state">Casino ayırdı<small>Satışa kapalı</small></div>
+        <div class="state">Rezerve<small>Misafir adına rezervasyon var</small></div>
+        <div class="state">Misafir masada<small>Check-in yapıldı</small></div>
+      </div>
+      <div class="flow" style="margin-top:22px">
+        <div class="state">Casino ayırdı<small>Rezervasyon yapılmadı</small></div>
+        <div class="state">Serbest bırakıldı<small>Casino masayı geri verir</small></div>
+        <div class="state" style="--c:var(--E)">Entertainment kararı<small>İsterse satışa açar</small></div>
+      </div>
+    </div>
+    <div class="track" style="--c:var(--S)">
+      <h3>Satış yolu</h3>
+      <div class="flow">
+        <div class="state">Satışta<small>Tüm sandalyeler boş</small></div>
+        <div class="state">Kısmen satıldı<small>Örnek: 5 / 8 sandalye</small></div>
+        <div class="state">Tükendi<small>Satılabilir sandalye kalmadı</small></div>
+        <div class="state" style="--c:var(--K)">Misafirler girişte<small>Her bilet ayrı okutulur</small></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>3. Departman ve yetki modeli</h2>
+  <p>Tüm atamalar Sistem Yönetimi modülünden yapılır. Her departmanda aynı üç kademe bulunur.</p>
+  <div class="grid">
+    <div class="box" style="--c:var(--Y)"><h3>Sistem Yöneticisi</h3><p>Departmanları, kullanıcıları ve yetkileri tanımlar. Her departmana yönetici ve yönetici asistanı atar.</p></div>
+    <div class="box" style="--c:var(--E)"><h3>Yönetici</h3><p>Departmanının tüm modüllerinde tam yetkilidir.</p></div>
+    <div class="box" style="--c:var(--F)"><h3>Yönetici Asistanı</h3><p>Yöneticiye yardımcı kademe; departman modüllerinde çalışır.</p></div>
+    <div class="box" style="--c:var(--S)"><h3>Kullanıcı</h3><p>Departmanın modüllerinde tek tek yetkilendirilir ya da kısıtlanır: görüntüle, oluştur, düzenle, sil.</p></div>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <div class="box" style="--c:var(--E)"><h3>Entertainment</h3><ul><li>Organizasyon tanımı</li><li>Masa sınıflandırma ve sandalye</li><li>Gider, tavsiye fiyat, kesin fiyat</li><li>Satış kuralları, satışı aç / kapat</li><li>Arşiv ve raporlar</li></ul></div>
+    <div class="box" style="--c:var(--F)"><h3>Food &amp; Beverage</h3><ul><li>Alan düzeni ve şablonlar</li><li>Hizmet hiyerarşisi</li><li>Servis noktası ve loca personeli</li><li>Personel değerlendirme (eski Ekip Lideri modülü)</li></ul></div>
+    <div class="box" style="--c:var(--C)"><h3>Casino</h3><ul><li>Masa ayırma ve serbest bırakma</li><li>Misafir rezervasyonları</li><li>Misafir kayıtları (online alıcılardan ayrı)</li><li>Girişte misafiri masasına ulaştırma</li></ul></div>
+    <div class="box" style="--c:var(--K)"><h3>Kapı · Check-in</h3><ul><li>QR, PNR ya da ad soyad ile giriş</li><li>Salon planında masa gösterimi</li><li>Giriş istatistikleri</li><li>Rapor departmanı değildir; giriş verileri tüm raporlarda ortak bölümdür</li></ul></div>
+  </div>
+
+  <h2>4. Sistem mimarisi</h2>
+  <p>Bilet satışı ayrı bir site ve platform olarak geliştirilir. Sandalye doluluğunun tek doğru kaynağı çekirdek sistemdir; böylece iki sistem arasında çifte satış olamaz.</p>
+  <div class="arch">
+    <div class="box" style="--c:var(--E)"><h3>Çekirdek sistem</h3><p>Entertainment, F&amp;B, Casino, Check-in ve Sistem Yönetimi modülleri. Masa, sandalye, bilet ve rezervasyon kayıtları burada tutulur.</p></div>
+    <div class="link"><b>⇄</b>Satış API'si<br>anlık olaylar</div>
+    <div class="box" style="--c:var(--S)"><h3>Bilet satış platformu</h3><p>Ayrı site. Salon planından masa, masa + adet ya da sandalye seçimi; sipariş, e-bilet ve PNR. Online alıcı kayıtları burada kalır.</p></div>
+    <div class="link"><b>⇄</b>ödeme</div>
+    <div class="box" style="--c:var(--Y)"><h3>Demo sanal POS</h3><p>Basit ödeme adımı. Gerçek sağlayıcı sonradan eklenecek.</p></div>
+  </div>
+
+  <h2>5. Değişmez kurallar</h2>
+  <div class="grid">
+    <div class="box"><h3>Yerleşim kilidi</h3><p>Satış başladıktan sonra bileti satılmış, rezervasyonu yapılmış ya da Casino'nun ayırdığı masaların düzeni değiştirilemez.</p></div>
+    <div class="box"><h3>Sandalye sınırı</h3><p>Entertainment sandalye eksiltebilir; F&amp;B'nin girdiği azami sayıyı aşamaz, satılmış sayının altına inemez.</p></div>
+    <div class="box"><h3>Tek doluluk kaynağı</h3><p>Bir masa aynı anda hem Casino'da hem satışta olamaz. Bir sandalyeye tek bilet kesilir.</p></div>
+    <div class="box"><h3>Organizasyon bazında ayarlar</h3><p>Paylaşımlı masa, tek kalan sandalye kuralı, locaların satışı ve Casino masalarının maliyet payı her organizasyon için Entertainment tarafından ayarlanır.</p></div>
+    <div class="box"><h3>Üç satış modeli</h3><p><b>Masa bazlı:</b> bütün masa tek biletle satılır. <b>Masa + adet:</b> misafir masayı seçer, kişi sayısını girer; sandalye numarası yoktur. <b>Sandalye bazlı:</b> numaralı sandalyeler tek tek satılır. Model organizasyon bazında Entertainment tarafından belirlenir.</p></div>
+    <div class="box" style="--c:var(--C)"><h3>Casino maliyet payı</h3><p>Free modda gider oluşmaz. Transfer modunda Casino masaları için tavsiye fiyata ek olarak gerçek finans gider kalemi oluşur.</p></div>
+    <div class="box" style="--c:var(--C)"><h3>7 gün hatırlatması</h3><p>Etkinlikten 7 gün önce rezervasyonsuz Casino masaları için Casino departmanına otomatik hatırlatma gider.</p></div>
+    <div class="box" style="--c:var(--S)"><h3>Raporlar ve ortak giriş</h3><p>Her departman yetkisine göre organizasyon raporu ve antetli A4 PDF alır. Check-in ayrı bir rapor departmanı değildir; beklenen, giriş, kalan, yüzde ve kapı dağılımı tüm raporlarda ortak bölümdür. F&amp;B raporunda personel değerlendirme özeti, Casino raporunda rezervasyon–check-in ayrımı yer alır.</p></div>
+    <div class="box"><h3>Şimdilik kapsam dışı</h3><p>İptal ve iade, Türkçe dışındaki diller, gerçek sanal POS entegrasyonu.</p></div>
+  </div>
+
+  <footer>Merit Royal Etkinlik Sistemi · iş akış diyagramı · 25 Kasım 2026 · Ayrıntılar: merit-yeniden-yapilandirma-raporu.md</footer>
+</div>
+
+<script>
+const LANES = [
+  { k: "E", name: "Entertainment" },
+  { k: "F", name: "Food & Beverage" },
+  { k: "C", name: "Casino" },
+  { k: "S", name: "Satış platformu · Misafir" },
+  { k: "K", name: "Kapı · Check-in" },
+];
+const PHASES = ["Planlama", "Fiyat ve satış", "Etkinlik günü", "Etkinlik sonrası"];
+const STEPS = [
+  { p: 0, l: "E", t: "Organizasyonu tanımla", d: "Tarih, saat, organizasyon tipi, sanatçı" },
+  { p: 0, l: "F", t: "Alan düzenini kur", d: "Masalar, localar, servis noktaları, azami sandalye" },
+  { p: 0, l: "F", t: "Hizmet hiyerarşisini kur", d: "Personel → masa, masa grubu → şef, şefler → kaptan" },
+  { p: 0, l: "F", t: "Planı kaydet ve devret", d: "Servis noktası ve loca personeli dahil" },
+  { p: 0, l: "E", t: "Masaları sınıfla", d: "VIP / Premium / Standart, sandalye eksiltme" },
+  { p: 0, l: "C", t: "Masaları ayır", d: "Ayrılan masalar satışa kapanır" },
+  { p: 1, l: "E", t: "Giderleri gir, tavsiye fiyatı al", d: "Tahmini giderlerden sandalye fiyat önerisi" },
+  { p: 1, l: "E", t: "Fiyatı ve satış kurallarını belirle", d: "Paylaşımlı masa, tek sandalye, loca kararı" },
+  { p: 1, l: "E", t: "Satışı aç", d: "İstenildiğinde kapatılır ve yeniden açılır" },
+  { p: 1, l: "S", t: "Online bilet satışı", d: "Masa, masa + adet ya da sandalye seçimi; ödeme, e-bilet + PNR" },
+  { p: 1, l: "C", t: "Misafir rezervasyonları", d: "Ayrılan masalara; satışla eş zamanlı", n: "Satışla eş zamanlı" },
+  { p: 1, l: "C", t: "Kullanılmayan masaları bırak", d: "Etkinlik yaklaşırken, rezerve edilmemişse" },
+  { p: 1, l: "E", t: "Bırakılan masaları satışa aç", d: "Entertainment isterse", n: "İsteğe bağlı" },
+  { p: 2, l: "K", t: "Kapıda check-in", d: "QR, PNR ya da ad soyad ile" },
+  { p: 2, l: "S", t: "Misafir masasını bulur", d: "Salon girişindeki QR → PNR → 3B kroki" },
+  { p: 2, l: "C", t: "Casino misafirini masaya ulaştır", d: "Ad soyad ya da rezervasyon no ile" },
+  { p: 3, l: "F", t: "Personel değerlendirmesi", d: "Şef, süpervizör ve kaptanlardan kısa değerlendirme" },
+  { p: 3, l: "E", t: "Değerlendirme, arşiv, raporlar", d: "Gelir, gider, sanatçı, doluluk, personel sayısı" },
+];
+// [kaynak, hedef, kesikli?] (1 tabanlı adım numaraları)
+const EDGES = [[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[6,11],[11,12],[12,13],[13,10,1],[10,14],[14,15],[14,16],[16,17],[17,18]];
+
+const css = (k) => `var(--${k})`;
+const esc = (s) => s.replace(/&/g, "&amp;");
+
+document.getElementById("legend").innerHTML =
+  LANES.map((l) => `<span class="chip" style="--c:${css(l.k)}"><span class="dot"></span>${esc(l.name)}</span>`).join("");
+
+// Dar ekran: dikey liste
+document.getElementById("steps").innerHTML = STEPS.map((s, i) => {
+  const lane = LANES.find((l) => l.k === s.l).name;
+  const head = i === 0 || STEPS[i - 1].p !== s.p ? `<div class="phase-title">${PHASES[s.p]}</div>` : "";
+  return `${head}<div class="step" style="--c:${css(s.l)}"><div class="num">${i + 1}</div>
+    <div class="card"><small>${esc(lane)}</small><b>${s.t}</b><p>${s.d}</p>${s.n ? `<em>${s.n}</em>` : ""}</div></div>`;
+}).join("");
+
+// Geniş ekran: kulvar diyagramı
+const GUT = 40, HEAD = 50, LW = 204, RH = 108, NW = 182, NH = 76;
+const W = GUT + LANES.length * LW, H = HEAD + STEPS.length * RH + 10;
+const li = (k) => LANES.findIndex((l) => l.k === k);
+const pos = (n) => { const s = STEPS[n - 1]; const x = GUT + li(s.l) * LW + (LW - NW) / 2; const y = HEAD + (n - 1) * RH + (RH - NH) / 2; return { x, y, cx: x + NW / 2, cy: y + NH / 2 }; };
+
+let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Departman kulvarlarına göre iş akışı">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#7d89ab"/></marker></defs>`;
+LANES.forEach((l, i) => {
+  const x = GUT + i * LW;
+  svg += `<rect x="${x + 3}" y="4" width="${LW - 6}" height="${H - 8}" rx="10" fill="${css(l.k)}" opacity=".055"/>
+  <text x="${x + LW / 2}" y="31" text-anchor="middle" font-size="13" font-weight="700" fill="${css(l.k)}">${esc(l.name)}</text>`;
+});
+PHASES.forEach((name, p) => {
+  const rows = STEPS.map((s, i) => (s.p === p ? i : -1)).filter((i) => i >= 0);
+  const y0 = HEAD + rows[0] * RH, y1 = HEAD + (rows[rows.length - 1] + 1) * RH, mid = (y0 + y1) / 2;
+  if (p > 0) svg += `<line x1="8" x2="${W - 8}" y1="${y0}" y2="${y0}" stroke="#3a4567" stroke-dasharray="3 5"/>`;
+  svg += `<text transform="translate(22 ${mid}) rotate(-90)" text-anchor="middle" font-size="11" letter-spacing="2" fill="#9aa4bf">${name.toLocaleUpperCase("tr-TR")}</text>`;
+});
+EDGES.forEach(([a, b, dashed]) => {
+  const A = pos(a), B = pos(b);
+  let d;
+  if (dashed) {
+    // Sağa çık, hedef kulvarda yukarı dön
+    d = `M${A.x + NW} ${A.cy} H${B.cx} V${B.y + NH + 3}`;
+  } else if (A.cx === B.cx) {
+    d = `M${A.cx} ${A.y + NH} V${B.y - 3}`;
+  } else {
+    const gap = A.y + NH + (RH - NH) / 2;
+    d = `M${A.cx} ${A.y + NH} V${gap} H${B.cx} V${B.y - 3}`;
+  }
+  svg += `<path d="${d}" fill="none" stroke="#7d89ab" stroke-width="1.6" ${dashed ? 'stroke-dasharray="6 5"' : ""} marker-end="url(#ar)"/>`;
+  if (dashed) svg += `<text x="${(A.x + NW + B.cx) / 2}" y="${A.cy - 7}" text-anchor="middle" font-size="11" fill="#9aa4bf">yeniden satışa</text>`;
+});
+STEPS.forEach((s, i) => {
+  const P = pos(i + 1);
+  svg += `<foreignObject x="${P.x}" y="${P.y}" width="${NW}" height="${NH}"><div class="node" style="--c:${css(s.l)}"><b><i>${i + 1}</i>${s.t}</b><span>${s.d}</span></div></foreignObject>`;
+});
+document.getElementById("swim").innerHTML = svg + "</svg>";
+</script>
+</body>
+</html>

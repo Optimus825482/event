@@ -42,6 +42,12 @@ export function addMoney(...amounts: string[]): string {
   return fromMinor(total);
 }
 
+/** Fark; negatifse `0.00` döner (özet toplamı alt kalemden küçük olamaz ama savunmacı davranır). */
+export function subtractMoney(amount: string, deduction: string): string {
+  const result = toMinor(amount) - toMinor(deduction);
+  return fromMinor(result > ZERO ? result : ZERO);
+}
+
 export function multiplyMoney(amount: string, quantity: number): string {
   if (!Number.isSafeInteger(quantity) || quantity < 0) {
     throw new RangeError(`Geçersiz adet: ${String(quantity)}`);
