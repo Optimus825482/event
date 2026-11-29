@@ -3,8 +3,10 @@ import { randomBytes } from "node:crypto";
 import { expect, test, EMPTY_STATE, loginAs } from "./support/fixtures";
 
 const USERNAME = "e2e-kapi";
-// Kısıtlı kullanıcının parolası her koşuda rastgele üretilir; yalnızca bellekte yaşar.
+const FNB_USERNAME = "e2e-fnb";
+// Kısıtlı kullanıcıların parolası her koşuda rastgele üretilir; yalnızca bellekte yaşar.
 const PASSWORD = `Kp1-${randomBytes(12).toString("base64url")}`;
+const FNB_PASSWORD = `Fb1-${randomBytes(12).toString("base64url")}`;
 
 test.describe("Yetkiler", () => {
   test.describe.configure({ mode: "serial" });
@@ -16,9 +18,9 @@ test.describe("Yetkiler", () => {
     await page.getByRole("button", { name: "Yeni kullanıcı" }).click();
     await page.getByLabel("Kullanıcı adı", { exact: true }).fill(USERNAME);
     await page.getByLabel("Ad soyad").fill("Kapı Görevlisi");
-    // Yalnızca check-in izni olan Casino kullanıcısı.
+    // Yalnızca check-in izni olan Check-in departmanı kullanıcısı.
     await page.getByLabel("Rol", { exact: true }).selectOption({ label: "Departman kullanıcısı" });
-    await page.getByLabel("Casino", { exact: true }).check();
+    await page.getByLabel("Kapı · Check-in", { exact: true }).check();
     await page.getByLabel("Check-in: Görüntüle", { exact: true }).check();
     await page.getByLabel("Check-in: Oluştur", { exact: true }).check();
     await page.getByLabel("Parola", { exact: true }).fill(PASSWORD);
@@ -77,6 +79,36 @@ test.describe("Yetkiler", () => {
       expect(response?.headers()["x-frame-options"]).toBe("DENY");
       expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
       expect(response?.headers()["x-powered-by"]).toBeUndefined();
+    } finally {
+      await context.close();
+    }
+  });
+
+  // Sayfa düzeyi departman guard'ları menü gizlemesinin ötesinde gerçek koruma sağlar.
+  test("F&B kullanıcısı Entertainment sayfalarına doğrudan giremez", async ({ page, browser }) => {
+    await page.goto("/admin/users");
+    await expect(page.getByRole("heading", { name: "Kullanıcılar", level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Yeni kullanıcı" }).click();
+    await page.getByLabel("Kullanıcı adı", { exact: true }).fill(FNB_USERNAME);
+    await page.getByLabel("Ad soyad").fill("F&B Görevlisi");
+    await page.getByLabel("Rol", { exact: true }).selectOption({ label: "Departman kullanıcısı" });
+    await page.getByLabel("Food & Beverage", { exact: true }).check();
+    await page.getByLabel("Mekânlar: Görüntüle", { exact: true }).check();
+    await page.getByLabel("Parola", { exact: true }).fill(FNB_PASSWORD);
+    await page.getByRole("button", { name: "Kullanıcı oluştur" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Kullanıcı oluşturuldu" })).toBeVisible();
+
+    const context = await browser.newContext({ storageState: EMPTY_STATE });
+    const fnb = await context.newPage();
+    try {
+      await loginAs(fnb, FNB_USERNAME, FNB_PASSWORD);
+      const nav = fnb.getByRole("navigation", { name: "Ana menü" });
+      await expect(nav).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Yerleşim Şablonları" })).toBeVisible();
+
+      await fnb.goto("/sales-site");
+      await expect(fnb.getByRole("heading", { name: "Satış Sitesi", level: 1 })).toHaveCount(0);
+      await expect(fnb.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeVisible();
     } finally {
       await context.close();
     }

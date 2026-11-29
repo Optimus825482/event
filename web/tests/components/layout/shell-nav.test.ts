@@ -8,7 +8,7 @@ import { adminActor, managerActor, memberActor, noAccessActor } from "../../help
 describe("buildShellNav", () => {
   it("genel grubu modüllerden ayırır ve rol ya da lider varyantı taşımaz", () => {
     const nav = buildShellNav(visibleNavGroups(managerActor("fnb")));
-    expect(nav.modules.map((g) => g.key)).toEqual(["fnb", "check_in"]);
+    expect(nav.modules.map((g) => g.key)).toEqual(["fnb"]);
     expect(nav.general.map((i) => i.href)).toEqual(["/notifications"]);
     expect("variant" in nav).toBe(false);
   });

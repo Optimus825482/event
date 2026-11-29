@@ -88,7 +88,7 @@ export const venueActionDefs = {
     },
   }),
   createTableType: def({
-    module: "settings",
+    module: "venues",
     verb: "create",
     input: createTableTypeSchema,
     handler: async ({ input }) => {
@@ -97,7 +97,7 @@ export const venueActionDefs = {
     },
   }),
   updateTableType: def({
-    module: "settings",
+    module: "venues",
     verb: "edit",
     input: updateTableTypeSchema,
     handler: async ({ input }) => {
@@ -106,7 +106,7 @@ export const venueActionDefs = {
     },
   }),
   deleteTableType: def({
-    module: "settings",
+    module: "venues",
     verb: "delete",
     input: tableTypeIdSchema,
     handler: async ({ input }) => deleteTableType(db, input),

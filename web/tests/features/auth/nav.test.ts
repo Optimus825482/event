@@ -21,6 +21,7 @@ describe("NAV_ITEMS", () => {
       ["/sales-site", "Satış Sitesi", "events", "entertainment"],
       ["/fnb", "Etkinlikler", "venues", "fnb"],
       ["/venues", "Yerleşim Şablonları", "venues", "fnb"],
+      ["/settings/table-types", "Masa Tipleri", "venues", "fnb"],
       ["/staff", "Ekipler", "staff", "fnb"],
       ["/fnb/team", "Ekip Panosu", "reviews", "fnb"],
       ["/fnb/team/events", "Ekip Etkinlikleri", "reviews", "fnb"],
@@ -33,7 +34,6 @@ describe("NAV_ITEMS", () => {
       ["/check-in", "Check-in", "check_in", "check_in"],
       ["/admin", "Yönetim Paneli", "users", "admin"],
       ["/admin/users", "Kullanıcılar", "users", "admin"],
-      ["/settings/table-types", "Masa Tipleri", "settings", "admin"],
       ["/admin/settings", "Sistem Ayarları", "settings", "admin"],
       ["/notifications", "Bildirimler", "notifications", "general"],
     ]);
@@ -64,7 +64,7 @@ describe("NAV_ITEMS", () => {
       ["entertainment", "Entertainment", ["entertainment"]],
       ["fnb", "Food & Beverage", ["fnb"]],
       ["casino", "Casino", ["casino"]],
-      ["check_in", "Check-in", null],
+      ["check_in", "Check-in", ["checkin"]],
       ["admin", "Sistem Yönetimi", null],
       ["general", "Genel", null],
     ]);
@@ -81,15 +81,26 @@ describe("NAV_ITEMS", () => {
 
 describe("departman grupları", () => {
   it("F&B yöneticisi Entertainment grubunu görmez", () => {
-    expect(groupKeys(managerActor("fnb"))).toEqual(["fnb", "check_in", "general"]);
+    expect(groupKeys(managerActor("fnb"))).toEqual(["fnb", "general"]);
   });
 
   it("Entertainment yöneticisi", () => {
-    expect(groupKeys(managerActor("entertainment"))).toEqual(["entertainment", "check_in", "general"]);
+    expect(groupKeys(managerActor("entertainment"))).toEqual(["entertainment", "general"]);
   });
 
   it("Casino yöneticisi", () => {
-    expect(groupKeys(managerActor("casino"))).toEqual(["casino", "check_in", "general"]);
+    expect(groupKeys(managerActor("casino"))).toEqual(["casino", "general"]);
+  });
+
+  it("Check-in yöneticisi yalnızca Kapı · Check-in grubunu görür", () => {
+    expect(groupKeys(managerActor("checkin"))).toEqual(["check_in"]);
+  });
+
+  it("Check-in öğesi yalnızca Check-in departmanında görünür", () => {
+    expect(hrefs(managerActor("checkin"))).toContain("/check-in");
+    for (const department of DEPARTMENTS.filter((d) => d !== "checkin")) {
+      expect(hrefs(managerActor(department))).not.toContain("/check-in");
+    }
   });
 
   it("başka departmanın grubundaki öğe, modül izni olsa bile görünmez (venues: Entertainment ve Casino görüntüler)", () => {
@@ -106,13 +117,13 @@ describe("departman grupları", () => {
     expect(hrefs(managerActor("fnb"))).toEqual([
       "/fnb",
       "/venues",
+      "/settings/table-types",
       "/staff",
       "/fnb/team",
       "/fnb/team/events",
       "/fnb/team/members",
       "/fnb/team/reviews",
       "/fnb/team/reports",
-      "/check-in",
       "/notifications",
     ]);
   });
@@ -155,21 +166,28 @@ describe("departman grupları", () => {
         { department: "entertainment", level: "assistant" },
       ],
     };
-    expect(groupKeys(a)).toEqual(["entertainment", "casino", "check_in", "general"]);
+    expect(groupKeys(a)).toEqual(["entertainment", "casino", "general"]);
   });
 
-  it("Masa Tipleri ve yönetim öğeleri yalnızca admine görünür", () => {
-    for (const department of DEPARTMENTS) {
+  it("Masa Tipleri yalnızca F&B ve admine görünür", () => {
+    expect(hrefs(managerActor("fnb"))).toContain("/settings/table-types");
+    for (const department of DEPARTMENTS.filter((d) => d !== "fnb")) {
       expect(hrefs(managerActor(department))).not.toContain("/settings/table-types");
       expect(hrefs(managerActor(department))).not.toContain("/admin");
     }
   });
+
+  it("F&B kullanıcısı masa tiplerini yalnızca düzenleme izniyle görür", () => {
+    expect(hrefs(memberActor("fnb", { venues: "v---" }))).not.toContain("/settings/table-types");
+    expect(hrefs(memberActor("fnb", { venues: "v-e-" }))).toContain("/settings/table-types");
+  });
 });
 
 describe("kullanıcı düzeyi izinleri", () => {
-  it("görüntüleme izni verilmeyen modül gizlenir", () => {
-    const a = memberActor("casino", { reservations: "v---", check_in: "vc--" });
-    expect(hrefs(a)).toEqual(["/reservations", "/check-in"]);
+  it("kullanıcı düzeyi izinler yalnızca kendi departmanının modüllerini açar", () => {
+    expect(hrefs(memberActor("casino", { reservations: "v---" }))).toEqual(["/reservations"]);
+    expect(hrefs(memberActor("checkin", { check_in: "v---" }))).toEqual(["/check-in"]);
+    expect(hrefs(memberActor("casino", { reservations: "v---", check_in: "vc--" }))).toEqual(["/reservations"]);
   });
 
   it("üyeliksiz kullanıcı hiçbir öğe görmez; izin satırı tek başına öğe açmaz", () => {
@@ -202,7 +220,7 @@ describe("görünen her öğe erişilebilir bir sayfaya gider", () => {
       for (const group of visibleNavGroups(actor)) {
         for (const item of group.items) {
           const resource = item.module === "reviews" && actor.staffId ? { reviewerStaffIds: [actor.staffId] } : undefined;
-          expect(can(actor, item.module, "view", resource), `${item.href}`).toBe(true);
+          expect(can(actor, item.module, item.verb ?? "view", resource), `${item.href}`).toBe(true);
           if (item.alsoRequires) expect(can(actor, item.alsoRequires, "view"), `${item.href} ek izin`).toBe(true);
           if (group.departments !== null && actor.role === "user") {
             const member = (actor.memberships ?? []).some((m) => group.departments?.includes(m.department));

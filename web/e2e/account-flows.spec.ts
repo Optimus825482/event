@@ -11,15 +11,15 @@ import { createEvent } from "./support/ui";
 const suffix = () => randomBytes(3).toString("hex");
 const randomPassword = () => `Hp1-${randomBytes(12).toString("base64url")}`;
 
-/** Yönetici arayüzünden bir kullanıcı oluşturur (yalnızca check-in izni olan Casino kullanıcısı). */
+/** Yönetici arayüzünden bir kullanıcı oluşturur (yalnızca check-in izni olan Check-in departmanı kullanıcısı). */
 async function createUserViaUi(page: Page, username: string, name: string, password: string): Promise<void> {
   await page.goto("/admin/users");
   await page.getByRole("button", { name: "Yeni kullanıcı" }).click();
   await page.getByLabel("Kullanıcı adı", { exact: true }).fill(username);
   await page.getByLabel("Ad soyad").fill(name);
-  // Yalnızca check-in izni olan Casino kullanıcısı.
+  // Yalnızca check-in izni olan Check-in departmanı kullanıcısı.
   await page.getByLabel("Rol", { exact: true }).selectOption({ label: "Departman kullanıcısı" });
-  await page.getByLabel("Casino", { exact: true }).check();
+  await page.getByLabel("Kapı · Check-in", { exact: true }).check();
   await page.getByLabel("Check-in: Görüntüle", { exact: true }).check();
   await page.getByLabel("Check-in: Oluştur", { exact: true }).check();
   await page.getByLabel("Parola", { exact: true }).fill(password);

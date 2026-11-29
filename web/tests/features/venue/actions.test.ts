@@ -92,13 +92,15 @@ describe("venue actions", () => {
     expect(await db.select().from(venueTemplates)).toHaveLength(0);
   });
 
-  it("masa tipini yalnızca ayar yetkisi olan oluşturur", async () => {
+  it("masa tipini venues düzenleme yetkisi olan oluşturur", async () => {
     const input = { name: "VIP", color: "#ffaa00", shape: "round", capacity: "12", basePrice: "0" };
-    const organizer = await makeActor(managerActor("fnb"));
+    const organizer = await makeActor(managerActor("entertainment"));
     expect(await actionsFor(organizer).createTableType(input)).toMatchObject({ ok: false, code: "forbidden" });
+    const fnb = await makeActor(managerActor("fnb"));
+    expect((await actionsFor(fnb).createTableType(input)).ok).toBe(true);
     const admin = await makeActor(adminActor());
     expect((await actionsFor(admin).createTableType(input)).ok).toBe(true);
-    expect(await db.select().from(tableTypes)).toHaveLength(1);
+    expect(await db.select().from(tableTypes)).toHaveLength(2);
   });
 
   describe("kullanıcının kendi şablonları", () => {

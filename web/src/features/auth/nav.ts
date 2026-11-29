@@ -1,7 +1,7 @@
 import { ARCHIVE_READY } from "@/features/archive/ready";
 import { SALES_SITE_READY } from "@/features/sales-site/ready";
 import type { Department } from "./departments";
-import { can, type Module, type PolicyActor } from "./policy";
+import { can, type Module, type PolicyActor, type Verb } from "./policy";
 import { inDepartment, isAdmin, ownTeamOnly } from "./scope";
 
 /** Menü grupları: üç departman + yetkiyle açılan ortak gruplar. `general` yalnızca zil/profil menüsünden erişilir. */
@@ -32,6 +32,8 @@ export type NavItem = {
   label: string;
   /** Yetki modülü (`policy.ts`). */
   module: Module;
+  /** Öğenin gerektirdiği fiil; varsayılan `view` (örn. masa tipleri yönetimi `edit` ister). */
+  verb?: Verb;
   /** Sayfa ayrıca bu modülün görüntüleme iznini de ister (örn. `/fnb` etkinlik listeler). */
   alsoRequires?: Module;
   group: NavGroupKey;
@@ -58,7 +60,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   { key: "entertainment", label: "Entertainment", accent: "blue", icon: "calendar", departments: ["entertainment"], extraPrefixes: [] },
   { key: "fnb", label: "Food & Beverage", accent: "cyan", icon: "star", departments: ["fnb"], extraPrefixes: ["/import/assignments", "/import/template"] },
   { key: "casino", label: "Casino", accent: "purple", icon: "ticket", departments: ["casino"], extraPrefixes: ["/import/reservations"] },
-  { key: "check_in", label: "Check-in", accent: "emerald", icon: "scan-line", departments: null, extraPrefixes: [] },
+  { key: "check_in", label: "Check-in", accent: "emerald", icon: "scan-line", departments: ["checkin"], extraPrefixes: [] },
   { key: "admin", label: "Sistem Yönetimi", accent: "amber", icon: "shield", departments: null, extraPrefixes: ["/settings/organization"] },
   { key: "general", label: "Genel", accent: "slate", icon: "bell", departments: null, extraPrefixes: [] },
 ];
@@ -77,6 +79,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/sales-site", label: "Satış Sitesi", module: "events", group: "entertainment", icon: "ticket", ready: SALES_SITE_READY },
   { href: "/fnb", label: "Etkinlikler", module: "venues", alsoRequires: "events", group: "fnb", icon: "calendar" },
   { href: "/venues", label: "Yerleşim Şablonları", module: "venues", group: "fnb", icon: "layout-template" },
+  { href: "/settings/table-types", label: "Masa Tipleri", module: "venues", verb: "edit", group: "fnb", icon: "table" },
   { href: "/staff", label: "Ekipler", module: "staff", group: "fnb", icon: "users" },
   { href: "/fnb/team", label: "Ekip Panosu", module: "reviews", group: "fnb", icon: "layout-dashboard" },
   { href: "/fnb/team/events", label: "Ekip Etkinlikleri", module: "reviews", group: "fnb", icon: "calendar" },
@@ -89,8 +92,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/check-in", label: "Check-in", module: "check_in", group: "check_in", icon: "scan-line" },
   { href: "/admin", label: "Yönetim Paneli", module: "users", group: "admin", icon: "shield" },
   { href: "/admin/users", label: "Kullanıcılar", module: "users", group: "admin", icon: "users" },
-  // Sayfa `settings` görüntüleme yetkisi ister (yalnızca yönetici); menü de aynı modüle bağlı.
-  { href: "/settings/table-types", label: "Masa Tipleri", module: "settings", group: "admin", icon: "table" },
+  // Masa tipleri F&B'nin alan düzeni sorumluluğundadır; menüde de F&B grubunda ve `venues:edit` ile görünür.
   { href: "/admin/settings", label: "Sistem Ayarları", module: "settings", group: "admin", icon: "settings" },
   { href: "/notifications", label: "Bildirimler", module: "notifications", group: "general", icon: "bell" },
 ];
@@ -112,7 +114,7 @@ export function visibleNavItems(actor: PolicyActor): NavItem[] {
     const group = GROUPS_BY_KEY.get(item.group);
     if (!group || !groupAllows(actor, group)) return false;
     if (item.alsoRequires && !can(actor, item.alsoRequires, "view")) return false;
-    return can(actor, item.module, "view", navResource(actor, item.module));
+    return can(actor, item.module, item.verb ?? "view", navResource(actor, item.module));
   });
 }
 

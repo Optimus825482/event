@@ -56,12 +56,12 @@ export async function loadVenueTemplates() {
 
 export async function loadTableTypes() {
   const actor = await requirePolicyActor();
-  authorize(actor, "settings", "view");
+  authorize(actor, "venues", "edit");
   return {
     tableTypes: await listTableTypes(db),
-    canCreate: can(actor, "settings", "create"),
-    canEdit: can(actor, "settings", "edit"),
-    canDelete: can(actor, "settings", "delete"),
+    canCreate: can(actor, "venues", "create"),
+    canEdit: can(actor, "venues", "edit"),
+    canDelete: can(actor, "venues", "delete"),
   };
 }
 
