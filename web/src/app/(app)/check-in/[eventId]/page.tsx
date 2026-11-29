@@ -19,7 +19,7 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
 
 export default async function CheckInEventPage({ params }: { params: Params }) {
   const { eventId } = await params;
-  const { userId, event, stats, canWrite } = await loadCheckInConsole(eventId);
+  const { userId, event, stats, canWrite, canWalkIn, canEditGuestCount } = await loadCheckInConsole(eventId);
   const closed = event.status === "draft" || event.status === "cancelled";
 
   return (
@@ -56,6 +56,8 @@ export default async function CheckInEventPage({ params }: { params: Params }) {
         userId={userId}
         initialStats={stats}
         canWrite={canWrite && !closed}
+        canWalkIn={canWalkIn && !closed}
+        canEditGuestCount={canEditGuestCount && !closed}
         readOnlyNote={!closed && !canWrite ? "Bu ekranda yalnızca görüntüleme yetkiniz var." : null}
       />
     </div>

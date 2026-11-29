@@ -33,6 +33,10 @@ type ConsoleProps = {
   userId: string;
   initialStats: EventStats;
   canWrite: boolean;
+  /** Walk-in müşteri + rezervasyon yazma yetkisi (check_in + customers + reservations create). */
+  canWalkIn: boolean;
+  /** Kişi sayısı düzenleme yetkisi (check_in:create + reservations:edit). */
+  canEditGuestCount: boolean;
   readOnlyNote: string | null;
 };
 
@@ -53,7 +57,7 @@ const ALL_TABS: readonly ConsoleTabDef<TabId>[] = [
   { id: "walkin", label: "Walk-in", icon: UserPlus },
 ];
 
-function ConsoleBody({ eventId, eventEndsAt, userId, initialStats, canWrite, readOnlyNote }: ConsoleProps) {
+function ConsoleBody({ eventId, eventEndsAt, userId, initialStats, canWrite, canWalkIn, canEditGuestCount, readOnlyNote }: ConsoleProps) {
   const stream = useEventStream(eventId);
   const [syncNote, setSyncNote] = useState("");
   // Kuyruk olayları check-in kancasından gelir; kanca da kuyruğu ister: önce sabit bir yönlendirici.
@@ -94,8 +98,12 @@ function ConsoleBody({ eventId, eventEndsAt, userId, initialStats, canWrite, rea
   );
 
   const [tab, setTab] = useState<TabId>("scan");
-  // Yazma yetkisi yoksa tarama ve walk-in sekmeleri hiç gösterilmez.
-  const tabs = canWrite ? ALL_TABS : ALL_TABS.filter((t) => t.id === "search" || t.id === "history");
+  // Yazma yetkisi yoksa tarama, walk-in yetkisi yoksa walk-in sekmesi hiç gösterilmez.
+  const tabs = ALL_TABS.filter((t) => {
+    if (t.id === "scan") return canWrite;
+    if (t.id === "walkin") return canWalkIn;
+    return true;
+  });
   const active: TabId = tabs.some((t) => t.id === tab) ? tab : "search";
 
   // Paneller kalıcı olarak bağlı kalır (kamera akışı, form ve sorgu durumu sekme değişince kaybolmaz).
@@ -149,6 +157,7 @@ function ConsoleBody({ eventId, eventEndsAt, userId, initialStats, canWrite, rea
         <GuestSearch
           eventId={eventId}
           canWrite={canWrite}
+          canEditGuestCount={canEditGuestCount}
           pending={pending}
           onCheckIn={(reservationId) => submit({ reservationId })}
           failedTicketIds={queue.failed.flatMap((i) =>
@@ -159,7 +168,7 @@ function ConsoleBody({ eventId, eventEndsAt, userId, initialStats, canWrite, rea
         />,
       )}
       {panel("history", <HistoryPanel eventId={eventId} />)}
-      {canWrite
+      {canWalkIn
         ? panel("walkin", <WalkInForm eventId={eventId} pending={pending} onSubmit={(walkIn) => submit({ walkIn })} />)
         : null}
     </div>

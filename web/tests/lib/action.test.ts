@@ -47,7 +47,7 @@ describe("defineAction", () => {
   });
 
   it("yalnızca check-in izni olan events/create için forbidden alır ve handler çalışmaz", async () => {
-    const actor = await makeActor(memberActor("casino", { check_in: "vc--" }));
+    const actor = await makeActor(memberActor("checkin", { check_in: "vc--" }));
     const handler = vi.fn(async () => "x");
     const run = actionFor(actor)({ module: "events", verb: "create", input: z.object({}), handler });
 
@@ -60,7 +60,7 @@ describe("defineAction", () => {
   });
 
   it("yetki girdi doğrulamasından önce denetlenir", async () => {
-    const actor = await makeActor(memberActor("casino", { check_in: "vc--" }));
+    const actor = await makeActor(memberActor("checkin", { check_in: "vc--" }));
     const run = actionFor(actor)({
       module: "events",
       verb: "create",

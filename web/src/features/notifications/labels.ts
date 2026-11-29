@@ -14,4 +14,5 @@ export const AUDIENCE_LABELS: Record<NotificationRow["audience"], string> = {
   entertainment: DEPARTMENT_LABELS.entertainment,
   fnb: DEPARTMENT_LABELS.fnb,
   casino: DEPARTMENT_LABELS.casino,
+  checkin: DEPARTMENT_LABELS.checkin,
 };

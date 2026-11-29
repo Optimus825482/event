@@ -118,8 +118,8 @@ export async function stampTicketCheckIn(ticketId: string, at: Date = new Date()
   await db.update(tickets).set({ checkedInAt: at }).where(eq(tickets.id, ticketId));
 }
 
-/** Kapı görevlisi: Casino üyesi, yalnızca `check_in` görüntüleme + oluşturma. */
+/** Kapı görevlisi: Check-in üyesi, yalnızca `check_in` görüntüleme + oluşturma. */
 export async function doorActor(): Promise<Actor> {
-  return persistActor(db, memberActor("casino", { check_in: "vc--" }));
+  return persistActor(db, memberActor("checkin", { check_in: "vc--" }));
 }
 

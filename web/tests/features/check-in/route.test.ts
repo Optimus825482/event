@@ -69,7 +69,7 @@ describe("POST /api/check-in", () => {
     const outsider = await loginAs(memberActor("fnb", { venues: "vced" }));
     expect((await post(body, { cookie: outsider.cookie })).status).toBe(403);
     // Yalnızca görüntüleme izni var, oluşturma yok.
-    const staff = await loginAs(memberActor("casino", { check_in: "v---" }));
+    const staff = await loginAs(memberActor("checkin", { check_in: "v---" }));
     const res = await post(body, { cookie: staff.cookie });
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ ok: false, code: "forbidden" });
@@ -77,7 +77,7 @@ describe("POST /api/check-in", () => {
   });
 
   it("JSON olmayan içerik 415, başka kaynaktan istek 403, bozuk gövde ve 50'den büyük toplu istek 400", async () => {
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "vc--" }));
     const item = { eventId: randomUUID(), idempotencyKey: key(), token: "x" };
     expect(
       (
@@ -117,7 +117,7 @@ describe("POST /api/check-in", () => {
 
   it("toplu istek: ownerId oturumdaki kullanıcıyla uyuşmazsa 401 alır ve hiçbir şey işlenmez", async () => {
     const { event, reservation } = await bookedGuest();
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "vc--" }));
     const item = { eventId: event.id, idempotencyKey: key(), token: reservation.qrToken };
 
     const foreign = await post({ ownerId: randomUUID(), items: [item] }, { cookie: door.cookie });
@@ -132,7 +132,7 @@ describe("POST /api/check-in", () => {
 
   it("tek öğe: 200 ve action ile aynı sonuç biçimi; aynı anahtarla tekrar aynı yanıt", async () => {
     const { event, customer, reservation } = await bookedGuest();
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "vc--" }));
     const body = {
       eventId: event.id,
       idempotencyKey: key(),
@@ -161,7 +161,7 @@ describe("POST /api/check-in", () => {
   it("toplu istek: her öğe bağımsız, kendi sonucuyla ve aynı sırayla döner", async () => {
     const a = await bookedGuest();
     const b = await bookedGuest();
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "vc--" }));
     const cancelled = await bookedGuest();
     await setReservationStatus(cancelled.reservation.id, "cancelled");
     const sharedKey = key();
@@ -229,7 +229,7 @@ describe("POST /api/check-in", () => {
 
   it("toplu istek: siparişin üç bileti tek istekte, bilet başına ayrı anahtarla girer", async () => {
     const te = await ticketedEvent();
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "vc--" }));
     const items = te.tickets.map((t) => ({ eventId: te.event.id, idempotencyKey: key(), ticketId: t.ticketId, gate: 1 }));
     const res = await post({ items }, { cookie: door.cookie });
     expect(res.status).toBe(200);
@@ -248,7 +248,7 @@ describe("POST /api/check-in", () => {
 
   it("toplu isteğin aynen tekrarı (kaybolan yanıt): aynı sonuçlar, bilet başına tek kayıt", async () => {
     const te = await ticketedEvent();
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "vc--" }));
     const items = te.tickets.map((t) => ({ eventId: te.event.id, idempotencyKey: key(), ticketId: t.ticketId }));
     const first = (await (await post({ items }, { cookie: door.cookie })).json()) as BatchJson;
     const second = (await (await post({ items }, { cookie: door.cookie })).json()) as BatchJson;
@@ -267,7 +267,7 @@ describe("POST /api/check-in", () => {
     // İlk bilet ticketedEvent'ten; yük için 100 bilet kullanılır.
     const ids = all.slice(0, 100).map((t) => t.id);
     expect(ids).toHaveLength(100);
-    const sessions = await Promise.all([1, 2, 3].map(() => loginAs(memberActor("casino", { check_in: "vc--" }))));
+    const sessions = await Promise.all([1, 2, 3].map(() => loginAs(memberActor("checkin", { check_in: "vc--" }))));
     const batch = (list: string[], gate: number) => list.map((id) => ({ eventId: te.event.id, idempotencyKey: key(), ticketId: id, gate }));
     const first50 = ids.slice(0, 50);
     const rest = ids.slice(50);

@@ -62,14 +62,14 @@ describe("GET /api/events/[eventId]/stream", () => {
   });
 
   it("olmayan etkinlik ve geçersiz kimlik 404 olur", async () => {
-    const door = await loginAs(memberActor("casino", { check_in: "v---" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "v---" }));
     expect((await connect(randomUUID(), door.cookie).response).status).toBe(404);
     expect((await connect("uuid-degil", door.cookie).response).status).toBe(404);
     expect(listenerCount()).toBe(0);
   });
 
   it("yetkili akış SSE başlıklarıyla açılır, bağlandığı etkinliğin olaylarını alır, diğerininkini almaz", async () => {
-    const door = await loginAs(memberActor("casino", { check_in: "v---" }));
+    const door = await loginAs(memberActor("checkin", { check_in: "v---" }));
     const mine = await createEvent(db);
     const other = await createEvent(db);
 
@@ -93,8 +93,8 @@ describe("GET /api/events/[eventId]/stream", () => {
 
   it("akış bildirimi yalnızca kitlesi aktörün üyeliğiyle eşleşen bağlantıya iletir", async () => {
     const event = await createEvent(db);
-    const casino = await loginAs(memberActor("casino", { check_in: "v---", notifications: "v---" }));
-    const fnb = await loginAs(memberActor("fnb", { check_in: "v---", notifications: "v---" }));
+    const casino = await loginAs(memberActor("casino", { reservations: "v---", notifications: "v---" }));
+    const fnb = await loginAs(memberActor("fnb", { venues: "v---", notifications: "v---" }));
     const casinoStream = await connect(event.id, casino.cookie).response;
     const fnbStream = await connect(event.id, fnb.cookie).response;
     if (!casinoStream.body || !fnbStream.body) throw new Error("gövde yok");

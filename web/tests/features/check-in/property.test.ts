@@ -13,8 +13,8 @@ import { eventStats, registerWalkIn, updateGuestCount } from "@/features/check-i
 import { guestCountProblem, toEventStats } from "@/features/check-in/stats";
 import { setupTestDb } from "../../helpers/db";
 import { createCustomer, createEvent, createReservation, createTable } from "../../helpers/factories";
-import { actorOf, bookedGuest, expectDomain, reservationRow } from "./fixtures";
-import { adminActor, memberActor } from "../../helpers/actors";
+import { actorOf, bookedGuest, expectDomain, reservationRow, walkInStaffActor } from "./fixtures";
+import { adminActor } from "../../helpers/actors";
 
 const statusArb = fc.constantFrom(...RESERVATION_STATUSES);
 
@@ -167,7 +167,7 @@ describe("Property 12: Walk-in kaydı doğrulaması", () => {
   });
 
   it("veritabanı: başarılı walk-in 'checked_in' ve oluşturma anındaki giriş zamanıyla yazılır; dolu masa reddedilir", async () => {
-    const door = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const door = await actorOf(walkInStaffActor());
     await fc.assert(
       fc.asyncProperty(nameArb, fc.integer({ min: 1, max: 10 }), async (guestName, guestCount) => {
         const { event, table } = await bookedGuest();
@@ -220,7 +220,7 @@ describe("Property 13: Kişi sayısı / masa kapasitesi", () => {
   });
 
   it("veritabanı: updateGuestCount servis kararı saf kuralla aynıdır ve reddedilen değer yazılmaz", async () => {
-    const door = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const door = await actorOf(walkInStaffActor());
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ min: 1, max: 12 }),

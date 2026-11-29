@@ -4,11 +4,10 @@ import { POST } from "@/app/api/check-in/route";
 import { db } from "@/db/client";
 import { checkInEvents, reservations } from "@/db/schema";
 import { registerWalkInOnce } from "@/features/check-in/service";
-import { memberActor } from "../../helpers/actors";
 import { setupTestDb, truncateAll } from "../../helpers/db";
 import { createTable } from "../../helpers/factories";
 import { loginAs } from "../realtime/helpers";
-import { actorOf, bookedGuest, expectDomain, key } from "./fixtures";
+import { actorOf, bookedGuest, expectDomain, key, walkInStaffActor } from "./fixtures";
 
 async function setup() {
   const { event } = await bookedGuest();
@@ -33,7 +32,7 @@ describe("registerWalkInOnce: anahtarla tek sefer (çevrimdışı kuyruk)", () =
 
   it("aynı anahtarla tekrar yeni rezervasyon açmaz, aynı yanıtı döndürür; anahtar tek satırda saklanır", async () => {
     const { event, table } = await setup();
-    const door = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const door = await actorOf(walkInStaffActor());
     const k = key();
     const input = { eventId: event.id, tableId: table.id, guestName: "Kapı", guestCount: 3, idempotencyKey: k };
 
@@ -51,7 +50,7 @@ describe("registerWalkInOnce: anahtarla tek sefer (çevrimdışı kuyruk)", () =
 
   it("istemci zaman damgası giriş zamanı olur (24 saat içindeyse)", async () => {
     const { event, table } = await setup();
-    const door = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const door = await actorOf(walkInStaffActor());
     const at = new Date(Date.now() - 3_600_000);
     const res = await registerWalkInOnce(db, door, {
       eventId: event.id,
@@ -67,7 +66,7 @@ describe("registerWalkInOnce: anahtarla tek sefer (çevrimdışı kuyruk)", () =
   it("aynı anahtar farklı bir istekle ya da başka kullanıcıyla gelirse çatışma; yeni rezervasyon açılmaz", async () => {
     const { event, table } = await setup();
     const other = await createTable(db, event.id, { capacity: 4, label: "K8" });
-    const door = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const door = await actorOf(walkInStaffActor());
     const k = key();
     const base = { eventId: event.id, guestName: "Kapı", guestCount: 2, idempotencyKey: k };
     await registerWalkInOnce(db, door, { ...base, tableId: table.id });
@@ -77,7 +76,7 @@ describe("registerWalkInOnce: anahtarla tek sefer (çevrimdışı kuyruk)", () =
       "conflict",
       "Bu istek anahtarı başka bir istek için kullanılmış",
     );
-    const stranger = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const stranger = await actorOf(walkInStaffActor());
     await expectDomain(
       registerWalkInOnce(db, stranger, { ...base, tableId: table.id }),
       "conflict",
@@ -88,7 +87,7 @@ describe("registerWalkInOnce: anahtarla tek sefer (çevrimdışı kuyruk)", () =
 
   it("iş kuralı reddi de saklanır: masa sonradan boşalsa bile tekrar aynı ret döner, rezervasyon açılmaz", async () => {
     const { event, table } = await setup();
-    const door = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const door = await actorOf(walkInStaffActor());
     await registerWalkInOnce(db, door, {
       eventId: event.id,
       tableId: table.id,
@@ -107,7 +106,7 @@ describe("registerWalkInOnce: anahtarla tek sefer (çevrimdışı kuyruk)", () =
 
   it("POST /api/check-in toplu istekte kind=walk_in öğesi anahtarla tek sefer işlenir", async () => {
     const { event, table } = await setup();
-    const door = await loginAs(memberActor("casino", { check_in: "vc--" }));
+    const door = await loginAs(walkInStaffActor());
     const k = key();
     const item = {
       kind: "walk_in",

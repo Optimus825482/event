@@ -197,6 +197,13 @@
       "when": 1795920000000,
       "tag": "0027_merit_diamond_aligned_template",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795920001000,
+      "tag": "0028_mysterious_ezekiel_stane",
+      "breakpoints": true
     }
   ]
 }

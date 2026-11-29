@@ -94,24 +94,31 @@ describe("admin", () => {
 
 const CASES: [string, PolicyActor, Partial<Row>][] = [
   ["entertainment yönetici", user([m("entertainment", "manager")]),
-    { events: "vced", invitations: "vced", notifications: "vced", venues: "v---", check_in: "vc--", ticketing: "vced", finance: "vced", archive: "vced" }],
+    { events: "vced", invitations: "vced", notifications: "vced", venues: "v---", ticketing: "vced", finance: "vced", archive: "vced" }],
   ["entertainment asistan", user([m("entertainment", "assistant")]),
-    { events: "vce-", invitations: "vce-", notifications: "vce-", venues: "v---", check_in: "vc--", ticketing: "vce-", finance: "vce-", archive: "vce-" }],
+    { events: "vce-", invitations: "vce-", notifications: "vce-", venues: "v---", ticketing: "vce-", finance: "vce-", archive: "vce-" }],
   ["fnb yönetici", user([m("fnb", "manager")]),
-    { events: "v---", venues: "vced", staff: "vced", reviews: "vced", check_in: "vc--", notifications: "v---" }],
+    { events: "v---", venues: "vced", staff: "vced", reviews: "vced", notifications: "v---" }],
   ["casino yönetici", user([m("casino", "manager")]),
-    { events: "v---", reservations: "vced", customers: "vced", venues: "v---", check_in: "vc--", notifications: "v---" }],
+    { events: "v---", reservations: "vced", customers: "vced", venues: "v---", notifications: "v---" }],
+  ["checkin yönetici", user([m("checkin", "manager")]),
+    { reservations: "vce-", customers: "vc--", check_in: "vced" }],
+  ["checkin asistan", user([m("checkin", "assistant")]),
+    { reservations: "vce-", customers: "vc--", check_in: "vce-" }],
   ["casino kullanıcı, tavan dışı izin yok sayılır",
     user([m("casino", "member")], { reservations: "vc--", staff: "vced" }), { reservations: "vc--" }],
   ["izinsiz kullanıcı", user([m("casino", "member")]), {}],
   ["iki departman birleşimi", user([m("fnb", "member"), m("casino", "manager")], { venues: "vce-" }),
-    { venues: "vce-", events: "v---", reservations: "vced", customers: "vced", check_in: "vc--", notifications: "v---" }],
+    { venues: "vce-", events: "v---", reservations: "vced", customers: "vced", notifications: "v---" }],
   ["üyeliksiz", user([]), {}],
   ["üyeliksiz, izin satırı da yetki vermez", user([], { events: "vced", reservations: "vced", check_in: "vc--" }), {}],
   ["casino asistan", user([m("casino", "assistant")]),
-    { events: "v---", reservations: "vce-", customers: "vce-", venues: "v---", check_in: "vc--", notifications: "v---" }],
-  ["entertainment kullanıcı, yalnızca check_in", user([m("entertainment", "member")], { check_in: "vc--" }),
-    { check_in: "vc--" }],
+    { events: "v---", reservations: "vce-", customers: "vce-", venues: "v---", notifications: "v---" }],
+  ["checkin kullanıcı, yalnızca check_in", user([m("checkin", "member")], { check_in: "vce-" }),
+    { check_in: "vce-" }],
+  ["checkin kullanıcı, walk-in için müşteri ve rezervasyon",
+    user([m("checkin", "member")], { check_in: "vc--", reservations: "vc--", customers: "vc--" }),
+    { check_in: "vc--", reservations: "vc--", customers: "vc--" }],
 ];
 
 describe("departman yetki matrisi", () => {
@@ -146,6 +153,37 @@ describe("yeni modüller (Faz 4–9)", () => {
 describe("departman kuralları", () => {
   it("asistan silemez", () => {
     expect(() => authorize(user([m("fnb", "assistant")]), "staff", "delete")).toThrow(ForbiddenError);
+  });
+
+  it("check_in yalnızca checkin departmanındadır", () => {
+    for (const d of ["entertainment", "fnb", "casino"] as const) {
+      expect(can(user([m(d, "manager")], { check_in: "vced" }), "check_in", "view")).toBe(false);
+    }
+    expect(can(user([m("checkin", "manager")]), "check_in", "delete")).toBe(true);
+    expect(can(user([m("checkin", "assistant")]), "check_in", "view")).toBe(true);
+    expect(can(user([m("checkin", "member")], { check_in: "v---" }), "check_in", "view")).toBe(true);
+  });
+
+  it("checkin kapı personeli walk-in için müşteri ve rezervasyon oluşturabilir", () => {
+    const a = user([m("checkin", "member")], { check_in: "vc--", reservations: "vc--", customers: "vc--" });
+    expect([can(a, "reservations", "create"), can(a, "customers", "create")]).toEqual([true, true]);
+    expect(can(a, "reservations", "delete")).toBe(false);
+    expect(can(user([m("entertainment", "manager")]), "reservations", "create")).toBe(false);
+    expect(can(user([m("fnb", "manager")]), "reservations", "create")).toBe(false);
+  });
+
+  it("asistanın izin satırı varsa satırla tavanın kesişimi uygulanır", () => {
+    const a = user([m("fnb", "assistant")], { staff: "v---" });
+    expect(can(a, "staff", "view")).toBe(true);
+    expect(can(a, "staff", "edit")).toBe(false);
+    // Satır olmayan modülde asistan davranışı korunur: tavan eksi delete.
+    expect([can(a, "venues", "view"), can(a, "venues", "edit"), can(a, "venues", "delete")]).toEqual([true, true, false]);
+  });
+
+  it("asistanın izin satırı tavanı aşamaz", () => {
+    const a = user([m("checkin", "assistant")], { check_in: "vced" });
+    expect(can(a, "check_in", "edit")).toBe(true);
+    expect(can(a, "check_in", "delete")).toBe(false);
   });
 
   it("F&B kullanıcısı yalnızca değerlendirici kümesinde olduğu personele erişir", () => {

@@ -58,8 +58,9 @@ const ADMIN_ONLY_MODULES: readonly Module[] = ["users", "settings"];
 
 /**
  * `user` rolü için karar: üyeliklerden en az biri izin vermeli. Tavan fiili içermeli; yönetici
- * tavanın tamamını, asistan `delete` dışını alır, kullanıcı ise izin satırında açılmış bayrağı.
- * İzin satırı verilen yetkidir (kısıt değil) ve tavanı aşamaz. Üyeliksiz kullanıcı hiçbir şeye erişemez.
+ * tavanın tamamını, asistan satır yoksa `delete` dışındaki tavanı, satır varsa satırla tavanın
+ * kesişimini, kullanıcı ise izin satırında açılmış bayrağı alır. İzin satırı verilen yetkidir
+ * (kısıt değil) ve tavanı aşamaz. Üyeliksiz kullanıcı hiçbir şeye erişemez.
  */
 function departmentAllows(
   actor: PolicyActor,
@@ -69,10 +70,11 @@ function departmentAllows(
 ): boolean {
   if (ADMIN_ONLY_MODULES.includes(module)) return false;
   const granted = actor.permissions.some((row) => row.module === module && row[ROW_FLAG[verb]]);
+  const rowExists = actor.permissions.some((row) => row.module === module);
   const allowed = actor.memberships.some(({ department, level }) => {
     if (!ceilingOf(department, module).includes(verb)) return false;
     if (level === "manager") return true;
-    if (level === "assistant") return verb !== "delete";
+    if (level === "assistant") return verb !== "delete" && (!rowExists || granted);
     return granted;
   });
   if (!allowed) return false;

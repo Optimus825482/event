@@ -1,6 +1,6 @@
 import type { Module, Verb } from "./policy";
 
-export const DEPARTMENTS = ["entertainment", "fnb", "casino"] as const;
+export const DEPARTMENTS = ["entertainment", "fnb", "casino", "checkin"] as const;
 export type Department = (typeof DEPARTMENTS)[number];
 
 export const DEPARTMENT_LEVELS = ["manager", "assistant", "member"] as const;
@@ -12,6 +12,7 @@ export const DEPARTMENT_LABELS: Record<Department, string> = {
   entertainment: "Entertainment",
   fnb: "Food & Beverage",
   casino: "Casino",
+  checkin: "Kapı · Check-in",
 };
 
 export const LEVEL_LABELS: Record<DepartmentLevel, string> = {
@@ -33,7 +34,6 @@ const CEILING: Record<Department, Ceiling> = {
     invitations: ["view", "create", "edit", "delete"],
     notifications: ["view", "create", "edit", "delete"],
     venues: ["view"],
-    check_in: ["view", "create"],
     ticketing: ["view", "create", "edit", "delete"],
     finance: ["view", "create", "edit", "delete"],
     archive: ["view", "create", "edit", "delete"],
@@ -44,7 +44,6 @@ const CEILING: Record<Department, Ceiling> = {
     venues: ["view", "create", "edit", "delete"],
     staff: ["view", "create", "edit", "delete"],
     reviews: ["view", "create", "edit", "delete"],
-    check_in: ["view", "create"],
   },
   casino: {
     events: ["view"],
@@ -52,7 +51,11 @@ const CEILING: Record<Department, Ceiling> = {
     venues: ["view"],
     reservations: ["view", "create", "edit", "delete"],
     customers: ["view", "create", "edit", "delete"],
-    check_in: ["view", "create"],
+  },
+  checkin: {
+    reservations: ["view", "create", "edit"],
+    customers: ["view", "create"],
+    check_in: ["view", "create", "edit", "delete"],
   },
 };
 
@@ -60,14 +63,17 @@ export function ceilingOf(department: Department, module: Module): readonly Verb
   return CEILING[department][module] ?? [];
 }
 
-// Yalnızca member düzeyindeki üyeliklerin tavan birleşimi.
+// member tavanın tamamını, assistant `delete` dışını alabilir; manager satır almaz.
 export function grantableCeiling(memberships: readonly Membership[]): Partial<Record<Module, readonly Verb[]>> {
   const unions: Partial<Record<Module, Set<Verb>>> = {};
   for (const { department, level } of memberships) {
-    if (level !== "member") continue;
+    if (level === "manager") continue;
     for (const mod of Object.keys(CEILING[department]) as Module[]) {
       const set = unions[mod] ?? new Set<Verb>();
-      for (const verb of ceilingOf(department, mod)) set.add(verb);
+      for (const verb of ceilingOf(department, mod)) {
+        if (level === "assistant" && verb === "delete") continue;
+        set.add(verb);
+      }
       unions[mod] = set;
     }
   }

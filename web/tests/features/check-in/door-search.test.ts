@@ -122,7 +122,7 @@ describe("kapıda rezervasyon kodu ve PNR araması", () => {
     const run = createAction({ getActor: async () => noAccessActor() }).defineAction(checkInActionDefs.findOrder);
     expect(await run({ eventId: te.event.id, pnr: te.order.pnr! })).toMatchObject({ ok: false, code: "forbidden" });
     const view = createAction({
-      getActor: async () => memberActor("casino", { check_in: "v---" }),
+      getActor: async () => memberActor("checkin", { check_in: "v---" }),
     }).defineAction(checkInActionDefs.findOrder);
     expect(await view({ eventId: te.event.id, pnr: "ABCD2345" })).toMatchObject({ ok: true, data: null });
   });

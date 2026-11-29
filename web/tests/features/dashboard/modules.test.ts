@@ -14,10 +14,16 @@ describe("launcherModules", () => {
     expect(keys(adminActor())).toEqual(["entertainment", "fnb", "casino", "check_in", "admin"]);
   });
 
-  it("F&B yöneticisi Food & Beverage ve Check-in kartlarını görür", () => {
+  it("F&B yöneticisi yalnızca Food & Beverage kartını görür", () => {
     const a = managerActor("fnb");
-    expect(keys(a)).toEqual(["fnb", "check_in"]);
+    expect(keys(a)).toEqual(["fnb"]);
     expect(cards(a)[0]).toMatchObject({ name: "Food & Beverage", href: "/fnb" });
+  });
+
+  it("Check-in yöneticisi yalnızca Check-in kartını görür", () => {
+    expect(cards(managerActor("checkin"))).toEqual([
+      expect.objectContaining({ key: "check_in", name: "Check-in", href: "/check-in" }),
+    ]);
   });
 
   it("Entertainment yöneticisi panoya, Casino yöneticisi rezervasyonlara gider", () => {
@@ -53,7 +59,7 @@ describe("launcherModules", () => {
       adminActor(),
       noAccessActor(),
       ...DEPARTMENTS.flatMap((d) => [managerActor(d, { staffId: "s1" }), assistantActor(d, { staffId: "s1" }), memberActor(d, { events: "v---", reviews: "v---", reservations: "v---" }, { staffId: "s1" })]),
-      memberActor("casino", { check_in: "vc--" }),
+      memberActor("checkin", { check_in: "vc--" }),
     ];
     for (const a of actors) {
       const groups = visibleNavGroups(a);
@@ -83,7 +89,7 @@ describe("landingFor", () => {
 
   it("çok grup ya da hiç grup varsa ana sayfa", () => {
     expect(landingFor(adminActor())).toBe("/");
-    expect(landingFor(managerActor("fnb"))).toBe("/");
+    expect(landingFor(managerActor("fnb"))).toBe("/fnb");
     expect(landingFor(noAccessActor())).toBe("/");
   });
 
@@ -103,7 +109,7 @@ describe("landingFor", () => {
   });
 
   it("yalnızca check-in yetkili kullanıcı check-in sayfasına iner", () => {
-    expect(landingFor(memberActor("casino", { check_in: "vc--" }))).toBe("/check-in");
+    expect(landingFor(memberActor("checkin", { check_in: "vc--" }))).toBe("/check-in");
   });
 });
 

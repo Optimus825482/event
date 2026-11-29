@@ -29,7 +29,7 @@ export const REALTIME_EVENT_TYPES = [
 export type RealtimeEventType = (typeof REALTIME_EVENT_TYPES)[number];
 
 /** `notifications.audience` ile aynı değerler. */
-export const NOTIFICATION_AUDIENCES = ["all", "admin", "entertainment", "fnb", "casino"] as const;
+export const NOTIFICATION_AUDIENCES = ["all", "admin", "entertainment", "fnb", "casino", "checkin"] as const;
 export type NotificationAudience = (typeof NOTIFICATION_AUDIENCES)[number];
 
 // Kimlik: yalnızca harf, rakam, "-" ve "_" (e-posta, telefon, ad gibi değerler bu kalıba uymaz).

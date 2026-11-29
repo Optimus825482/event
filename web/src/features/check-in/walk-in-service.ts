@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { checkInEvents, reservations } from "@/db/schema";
-import { can } from "@/features/auth/policy";
+import { authorize, can } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { publish } from "@/features/realtime/publish";
 import { lockEvent, MSG, type Executor } from "@/features/reservations/internal";
@@ -30,6 +30,9 @@ export async function registerWalkIn(
   options: WalkInOptions = {},
 ): Promise<CheckInSuccess> {
   const input = walkInInput.parse(raw);
+  // Walk-in müşteri ve rezervasyon yazar: iki modülün de oluşturma yetkisi gerekir.
+  authorize(actor, "customers", "create");
+  authorize(actor, "reservations", "create");
   // İzinler transaction AÇILMADAN okunur: açıkken havuzdan ikinci bağlantı almak, eşzamanlı
   // walk-in'lerde havuzu tüketip kilitlenmeye yol açar.
   const mayReadCustomers = options.mayReadCustomers ?? can(actor, "customers", "view");
@@ -88,6 +91,8 @@ export async function updateGuestCount(
   raw: UpdateGuestCountInput,
 ): Promise<{ reservationId: string; guestCount: number }> {
   const input = updateGuestCountInput.parse(raw);
+  // Kişi sayısı rezervasyonu düzenler: `reservations:edit` gerekir.
+  authorize(actor, "reservations", "edit");
   return db.transaction(async (tx) => {
     const [ref] = await tx
       .select({ eventId: reservations.eventId })

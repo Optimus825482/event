@@ -3,12 +3,11 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { checkInEvents } from "@/db/schema";
 import { checkIn, registerWalkIn, registerWalkInOnce } from "@/features/check-in/service";
-import { memberActor } from "../../helpers/actors";
 import { setupTestDb, truncateAll } from "../../helpers/db";
 import { createTable } from "../../helpers/factories";
-import { actorOf, bookedGuest, checkInLog, expectDomain, key, reservationRow, setReservationStatus } from "./fixtures";
+import { actorOf, bookedGuest, checkInLog, expectDomain, key, reservationRow, setReservationStatus, walkInStaffActor } from "./fixtures";
 
-const doorActor = () => actorOf(memberActor("casino", { check_in: "vc--" }));
+const doorActor = () => actorOf(walkInStaffActor());
 
 describe("kapı numarası", () => {
   beforeAll(async () => {

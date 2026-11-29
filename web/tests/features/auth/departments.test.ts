@@ -17,33 +17,44 @@ const toVerbs = (notation: string): Verb[] =>
     .filter((ch) => ch !== "-")
     .map((ch) => VERB_CHARS[ch as keyof typeof VERB_CHARS]);
 
-// Tablo elle yazıldı: 14 modül × 3 departman.
+// Tablo elle yazıldı: 14 modül × 4 departman.
 const MATRIX: Record<Department, Record<Module, string>> = {
   entertainment: {
     events: "vced", invitations: "vced", notifications: "vced", venues: "v---",
     staff: "----", reviews: "----", reservations: "----", customers: "----",
-    check_in: "vc--", users: "----", settings: "----",
+    check_in: "----", users: "----", settings: "----",
     ticketing: "vced", finance: "vced", archive: "vced",
   },
   fnb: {
     events: "v---", invitations: "----", notifications: "v---", venues: "vced",
     staff: "vced", reviews: "vced", reservations: "----", customers: "----",
-    check_in: "vc--", users: "----", settings: "----",
+    check_in: "----", users: "----", settings: "----",
     ticketing: "----", finance: "----", archive: "----",
   },
   casino: {
     events: "v---", invitations: "----", notifications: "v---", venues: "v---",
     staff: "----", reviews: "----", reservations: "vced", customers: "vced",
-    check_in: "vc--", users: "----", settings: "----",
+    check_in: "----", users: "----", settings: "----",
+    ticketing: "----", finance: "----", archive: "----",
+  },
+  checkin: {
+    events: "----", invitations: "----", notifications: "----", venues: "----",
+    staff: "----", reviews: "----", reservations: "vce-", customers: "vc--",
+    check_in: "vced", users: "----", settings: "----",
     ticketing: "----", finance: "----", archive: "----",
   },
 };
 
 describe("departman tavanı", () => {
   it("sözlük sabittir", () => {
-    expect(DEPARTMENTS).toEqual(["entertainment", "fnb", "casino"]);
+    expect(DEPARTMENTS).toEqual(["entertainment", "fnb", "casino", "checkin"]);
     expect(DEPARTMENT_LEVELS).toEqual(["manager", "assistant", "member"]);
-    expect(DEPARTMENT_LABELS).toEqual({ entertainment: "Entertainment", fnb: "Food & Beverage", casino: "Casino" });
+    expect(DEPARTMENT_LABELS).toEqual({
+      entertainment: "Entertainment",
+      fnb: "Food & Beverage",
+      casino: "Casino",
+      checkin: "Kapı · Check-in",
+    });
     expect(LEVEL_LABELS).toEqual({ manager: "Yönetici", assistant: "Yönetici Asistanı", member: "Kullanıcı" });
   });
   it("matris tablodaki gibidir", () => {
@@ -53,13 +64,31 @@ describe("departman tavanı", () => {
       }
     }
   });
+  it("checkin departmanı check_in ile walk-in için reservations ve customers açar; diğer departmanlarda check_in yoktur", () => {
+    expect(ceilingOf("checkin", "check_in")).toEqual(["view", "create", "edit", "delete"]);
+    expect(ceilingOf("checkin", "reservations")).toEqual(["view", "create", "edit"]);
+    expect(ceilingOf("checkin", "customers")).toEqual(["view", "create"]);
+    for (const d of ["entertainment", "fnb", "casino"] as const) expect(ceilingOf(d, "check_in")).toEqual([]);
+  });
   it("users ve settings hiçbir tavanda yoktur", () => {
     for (const d of DEPARTMENTS) for (const m of ["users", "settings"] as const) expect(ceilingOf(d, m)).toEqual([]);
   });
-  it("grantableCeiling yalnızca member üyeliklerini birleştirir", () => {
+  it("grantableCeiling member üyeliğinin tavanını birleştirir, manager satır üretmez", () => {
     const g = grantableCeiling([{ department: "fnb", level: "member" }, { department: "casino", level: "manager" }]);
     expect(g.venues).toEqual(["view", "create", "edit", "delete"]);
     expect(g.reservations).toBeUndefined();
     expect(grantableCeiling([])).toEqual({});
+  });
+  it("grantableCeiling asistan üyeliğini delete hariç birleştirir", () => {
+    const g = grantableCeiling([
+      { department: "checkin", level: "assistant" },
+      { department: "casino", level: "manager" },
+    ]);
+    expect(g).toEqual({
+      reservations: ["view", "create", "edit"],
+      customers: ["view", "create"],
+      check_in: ["view", "create", "edit"],
+    });
+    expect(grantableCeiling([{ department: "fnb", level: "manager" }])).toEqual({});
   });
 });

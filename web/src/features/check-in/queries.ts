@@ -20,7 +20,16 @@ export async function loadCheckInConsole(eventId: string) {
   if (!isUuid(eventId)) notFound();
   try {
     const [event, stats] = await Promise.all([getCheckInEvent(db, actor, eventId), eventStats(db, actor, eventId)]);
-    return { userId: actor.id, event, stats, canWrite: can(actor, "check_in", "create") };
+    const canWrite = can(actor, "check_in", "create");
+    return {
+      userId: actor.id,
+      event,
+      stats,
+      canWrite,
+      // Walk-in müşteri + rezervasyon yazar; kişi sayısı rezervasyonu düzenler.
+      canWalkIn: canWrite && can(actor, "reservations", "create") && can(actor, "customers", "create"),
+      canEditGuestCount: canWrite && can(actor, "reservations", "edit"),
+    };
   } catch (error) {
     if (error instanceof DomainError && error.code === "not_found") notFound();
     throw error;

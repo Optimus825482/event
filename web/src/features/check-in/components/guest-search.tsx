@@ -87,6 +87,7 @@ function GuestCountEditor({ eventId, guest }: { eventId: string; guest: GuestRow
 export function GuestSearch({
   eventId,
   canWrite,
+  canEditGuestCount,
   pending,
   onCheckIn,
   onCheckInTicket,
@@ -95,6 +96,7 @@ export function GuestSearch({
 }: {
   eventId: string;
   canWrite: boolean;
+  canEditGuestCount: boolean;
   pending: boolean;
   onCheckIn: (reservationId: string) => void;
   onCheckInTicket: (ticketId: string) => void;
@@ -184,7 +186,7 @@ export function GuestSearch({
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   Masayı planda göster
                 </Link>
-                {canWrite && (guest.status === "checked_in" || CHECKABLE.has(guest.status)) ? (
+                {canEditGuestCount && (guest.status === "checked_in" || CHECKABLE.has(guest.status)) ? (
                   <GuestCountEditor key={guest.guestCount} eventId={eventId} guest={guest} />
                 ) : null}
               </div>

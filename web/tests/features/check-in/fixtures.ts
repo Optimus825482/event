@@ -4,13 +4,18 @@ import { db } from "@/db/client";
 import { checkInEvents, customers, events, reservations } from "@/db/schema";
 import type { Actor } from "@/features/auth/session";
 import { createReservation as bookReservation } from "@/features/reservations/service";
-import { managerActor, persistActor } from "../../helpers/actors";
+import { managerActor, memberActor, persistActor } from "../../helpers/actors";
 import { createCustomer, createEvent, createTable } from "../../helpers/factories";
 
 export { expectDomain, rejection } from "../reservations/fixtures";
 
 export async function actorOf(actor: Actor): Promise<Actor> {
   return persistActor(db, actor);
+}
+
+/** Walk-in yapan kapı personeli: check-in, müşteri ve rezervasyon yetkileri checkin tavanından gelir. */
+export function walkInStaffActor(): Actor {
+  return memberActor("checkin", { check_in: "vc--", customers: "vc--", reservations: "vce-" });
 }
 
 /**

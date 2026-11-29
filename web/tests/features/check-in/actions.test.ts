@@ -5,7 +5,7 @@ import { checkInActionDefs } from "@/features/check-in/action-defs";
 import { createAction } from "@/lib/action";
 import { setupTestDb, truncateAll } from "../../helpers/db";
 import { createTable } from "../../helpers/factories";
-import { actorOf, bookedGuest, key } from "./fixtures";
+import { actorOf, bookedGuest, key, walkInStaffActor } from "./fixtures";
 import { memberActor } from "../../helpers/actors";
 
 function as(actor: Actor | null) {
@@ -23,8 +23,8 @@ describe("check-in action'ları", () => {
   it("check-in yetkili kullanıcılar check-in, walk-in ve kişi sayısı yapabilir; check_in yetkisi olmayan yapamaz", async () => {
     const { event, reservation } = await bookedGuest();
     const free = await createTable(db, event.id, { capacity: 4 });
-    const controller = await actorOf(memberActor("casino", { check_in: "vc--" }));
-    const leader = await actorOf(memberActor("fnb", { reviews: "vce-", check_in: "vc--", notifications: "v---" }));
+    const controller = await actorOf(walkInStaffActor());
+    const leader = await actorOf(walkInStaffActor());
 
     const checked = await as(controller)(checkInActionDefs.checkIn)({
       eventId: event.id,
@@ -79,7 +79,7 @@ describe("check-in action'ları", () => {
 
   it("geçersiz girdi alan hatalarıyla döner; conflict mesajı kullanıcıya iletilir", async () => {
     const { event, table } = await bookedGuest();
-    const controller = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const controller = await actorOf(walkInStaffActor());
     const invalid = await as(controller)(checkInActionDefs.walkIn)({
       eventId: event.id,
       tableId: "",
@@ -121,7 +121,7 @@ describe("check-in action'ları", () => {
       capacity: 4,
       label: "VIP-3",
     });
-    const controller = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const controller = await actorOf(walkInStaffActor());
     await as(controller)(checkInActionDefs.walkIn)({
       eventId: event.id,
       tableId: table.id,
@@ -151,7 +151,7 @@ describe("check-in action'ları", () => {
     const free = await createTable(db, event.id, { label: "F1", capacity: 4, allocation: "casino" });
     await createTable(db, event.id, { label: "F2", capacity: 4, allocation: "pending" });
     await createTable(db, event.id, { label: "F3", capacity: 4, allocation: "online" });
-    const controller = await actorOf(memberActor("casino", { check_in: "vc--" }));
+    const controller = await actorOf(walkInStaffActor());
     const result = await as(controller)(checkInActionDefs.freeTables)({ eventId: event.id });
     expect(result.ok && result.data.map((t) => t.id)).toEqual([free.id]);
   });

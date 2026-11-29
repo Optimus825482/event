@@ -23,7 +23,7 @@ import { truncateAll } from "../../helpers/db";
 import * as f from "../../helpers/factories";
 import { expectDomain, expectForbidden, makeActor } from "../reviews/helpers";
 
-type Target = "all" | "admin" | "entertainment" | "fnb" | "casino";
+type Target = "all" | "admin" | "entertainment" | "fnb" | "casino" | "checkin";
 
 async function seed(audience: Target, title = `Bildirim ${audience}`, extra: Partial<typeof notifications.$inferInsert> = {}) {
   return insertNotification(db, { type: "system_announcement", title, message: "Metin", audience, ...extra });
@@ -39,7 +39,7 @@ describe("hedef kitle görünürlüğü", () => {
   });
 
   it("visibleAudiences", () => {
-    expect(visibleAudiences(adminActor())).toEqual(["all", "admin", "entertainment", "fnb", "casino"]);
+    expect(visibleAudiences(adminActor())).toEqual(["all", "admin", "entertainment", "fnb", "casino", "checkin"]);
     expect(visibleAudiences(managerActor("fnb"))).toEqual(["all", "fnb"]);
     expect(visibleAudiences(noAccessActor())).toEqual(["all"]);
   });
@@ -77,11 +77,12 @@ describe("hedef kitle görünürlüğü", () => {
   });
 
   it("admin tüm kitlelerin bildirimini görür", async () => {
-    for (const a of ["all", "admin", "entertainment", "fnb", "casino"] as const) await seed(a);
+    for (const a of ["all", "admin", "entertainment", "fnb", "casino", "checkin"] as const) await seed(a);
     expect(await audiencesSeenBy(await persistActor(db, adminActor()))).toEqual([
       "admin",
       "all",
       "casino",
+      "checkin",
       "entertainment",
       "fnb",
     ]);
