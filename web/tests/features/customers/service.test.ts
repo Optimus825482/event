@@ -56,7 +56,7 @@ describe("customers service", () => {
       ).rejects.toMatchObject({
         name: "DomainError",
         code: "conflict",
-        message: "Bu telefon numarası başka bir müşteriye ait",
+        message: "Bu telefon numarası başka bir misafire ait",
       });
     });
 
@@ -65,7 +65,7 @@ describe("customers service", () => {
 
       await expect(
         createCustomer(db, actor, createCustomerInput.parse({ fullName: "İkinci", email: "A@TEST.com" })),
-      ).rejects.toMatchObject({ code: "conflict", message: "Bu e-posta adresi başka bir müşteriye ait" });
+      ).rejects.toMatchObject({ code: "conflict", message: "Bu e-posta adresi başka bir misafire ait" });
     });
 
     it("şema geçersiz telefon, kısa isim ve geçersiz e-postayı reddeder; boş string yok sayılır", () => {

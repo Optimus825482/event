@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { holdAction } from "@/features/checkout/actions";
+import { izle } from "@/features/olcum/izle";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import type { Availability, EventDetail, OrderResponse } from "@/lib/core/contract";
 import { ERROR_MESSAGES } from "@/lib/core/errors";
@@ -107,6 +108,11 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
 
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
 
+  // Ölçüm: salon planı bu sayfada ilk kez gösterildi (satış kapalıyken gezilen salon dahil).
+  useEffect(() => {
+    izle("plan_open", event.id);
+  }, [event.id]);
+
   const model = useMemo(
     () => buildPlanModel(event.plan, event.prices, availability, event.sale.mode),
     [event.plan, event.prices, availability, event.sale.mode],
@@ -143,6 +149,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
     const before = state.picks.find((p) => p.tableId === tableId);
     const after = step.state.picks.find((p) => p.tableId === tableId) ?? null;
     autoRef.current = !before && after ? after : null;
+    if (after) izle("seat_select", event.id);
     setState(step.state);
     setError(null);
     setNotice(step.notice);
@@ -164,6 +171,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   const handleSeat = (tableId: string, seatNo: number) => {
     if (model.saleMode !== "seat") return;
     runAction({ type: "toggleSeat", tableId, seatNo });
+    izle("seat_select", event.id);
   };
 
   const trimmedQuery = query.trim();
@@ -220,6 +228,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
         clientKey: keyRef.current.key,
       });
       if (result.ok) {
+        izle("checkout_start", event.id);
         if (result.data.order) {
           autoRef.current = null;
           setDialogTableId(null);

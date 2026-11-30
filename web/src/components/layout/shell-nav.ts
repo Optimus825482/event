@@ -1,7 +1,7 @@
 import type { NavAccent, NavGroupView, NavIconName } from "@/features/auth/nav";
 
 /** Kabuğa (istemci bileşenlerine) geçen düz, serileştirilebilir menü modeli. */
-export type ShellItem = { href: string; label: string; icon: NavIconName };
+export type ShellItem = { href: string; label: string; icon: NavIconName; activePrefixes?: readonly string[] };
 export type ShellGroup = {
   key: string;
   label: string;
@@ -18,7 +18,7 @@ export type ShellNav = {
 };
 
 const toItems = (group: NavGroupView): ShellItem[] =>
-  group.items.map(({ href, label, icon }) => ({ href, label, icon }));
+  group.items.map(({ href, label, icon, activePrefixes }) => ({ href, label, icon, ...(activePrefixes ? { activePrefixes } : {}) }));
 
 /** Yetkiye göre süzülmüş grupları kabuk modeline çevirir; menü yalnızca görünür gruplardan türer. */
 export function buildShellNav(groups: readonly NavGroupView[]): ShellNav {

@@ -23,7 +23,8 @@ describe("buildShellNav", () => {
       "Sistem Yönetimi",
     ]);
     const fnb = nav.modules.find((g) => g.key === "fnb");
-    expect(fnb?.extraPrefixes).toEqual(["/import/assignments", "/import/template", "/settings/organization"]);
+    expect(fnb?.extraPrefixes).toEqual(["/import/assignments", "/import/template", "/events/*/venue", "/events/*/team-organization"]);
+    expect(fnb?.items[2]).toEqual({ href: "/fnb/templates", label: "Şablonlar", icon: "layout-template", activePrefixes: ["/venues"] });
     expect(fnb?.items[0]).toEqual({ href: "/fnb", label: "Pano", icon: "layout-dashboard" });
     expect(Object.keys(fnb ?? {}).sort()).toEqual(["accent", "extraPrefixes", "icon", "items", "key", "label"]);
   });
@@ -33,10 +34,7 @@ describe("buildShellNav", () => {
     expect(nav.modules).toHaveLength(1);
     expect(nav.modules[0]?.items.map((i) => i.href)).toEqual([
       "/fnb/team",
-      "/fnb/team/events",
-      "/fnb/team/members",
-      "/fnb/team/reviews",
-      "/fnb/team/reports",
+      "/fnb/reports",
     ]);
   });
 

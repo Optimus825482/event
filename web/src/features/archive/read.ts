@@ -1,4 +1,5 @@
-import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, or, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
 import { type ArchiveDetails, eventArchives } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
@@ -60,8 +61,8 @@ export async function listArchives(
   const term = filter.search?.trim();
   const searchWhere: SQL | undefined = term
     ? or(
-        ilike(eventArchives.eventName, `%${escapeLike(term)}%`),
-        ilike(eventArchives.artistName, `%${escapeLike(term)}%`),
+        foldedLike(eventArchives.eventName, `%${escapeLike(term)}%`),
+        foldedLike(eventArchives.artistName, `%${escapeLike(term)}%`),
       )
     : undefined;
   const where = searchWhere ? and(realArchivesOnly(), searchWhere) : realArchivesOnly();

@@ -49,3 +49,28 @@ export function defaultPeriod(now: Date): PeriodInput {
   const today = dateToZonedWallClock(now).slice(0, 10);
   return { from: `${today.slice(0, 4)}-01-01`, to: today };
 }
+
+const pad2 = (value: number): string => String(value).padStart(2, "0");
+
+/** Gün numarasından `YYYY-AA-GG`. */
+function dayString(day: number): string {
+  const date = new Date(day * DAY_MS);
+  return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+}
+
+/** Hızlı dönem kısayolları: Bu ay, Geçen ay, Son 30 gün, Bu yıl. */
+export function quickPeriods(now: Date): readonly { label: string; from: string; to: string }[] {
+  const today = dateToZonedWallClock(now).slice(0, 10);
+  const todayNumber = dayNumber(today) ?? 0;
+  const [year, month] = today.split("-").map(Number);
+  const safeYear = year ?? 2026;
+  const safeMonth = month ?? 1;
+  const prevMonth = safeMonth === 1 ? { y: safeYear - 1, m: 12 } : { y: safeYear, m: safeMonth - 1 };
+  const prevEnd = dayString(new Date(Date.UTC(prevMonth.y, prevMonth.m, 0)).getTime() / DAY_MS);
+  return [
+    { label: "Bu ay", from: `${safeYear}-${pad2(safeMonth)}-01`, to: today },
+    { label: "Geçen ay", from: `${prevMonth.y}-${pad2(prevMonth.m)}-01`, to: prevEnd },
+    { label: "Son 30 gün", from: dayString(todayNumber - 29), to: today },
+    { label: "Bu yıl", from: `${safeYear}-01-01`, to: today },
+  ];
+}

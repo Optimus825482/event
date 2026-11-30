@@ -1,7 +1,8 @@
 import { asc, gte, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { eventTables, events, teams } from "@/db/schema";
-import { authorize } from "@/features/auth/policy";
+import { authorize, type PolicyActor } from "@/features/auth/policy";
+import { inDepartment, isAdmin } from "@/features/auth/scope";
 import type { EventStatus } from "@/domain/event-status";
 import type { PlanningStage } from "@/domain/planning-stage";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
@@ -52,4 +53,32 @@ export async function listEventsForFnb(db: Executor, actor: Actor): Promise<FnbE
     rows: rows.slice(0, FNB_LIST_LIMIT).map(({ tableCount: tables, ...row }) => ({ ...row, hasLayout: tables > 0, tableCount: tables })),
     truncated,
   };
+}
+
+export type FnbMissingStep = "layout" | "team";
+
+/** F&B akışında etkinliğin eksik adımları: masası yoksa yerleşim, ekibi yoksa ekip kurulmamıştır. */
+export function fnbMissingSteps(row: { tableCount: number; teamCount: number }): FnbMissingStep[] {
+  const missing: FnbMissingStep[] = [];
+  if (row.tableCount === 0) missing.push("layout");
+  if (row.teamCount === 0) missing.push("team");
+  return missing;
+}
+
+export type FnbBackLink = {
+  href: string;
+  label: string;
+  /** Etkinlik detayına ikinci bağlantı (yalnızca admin: hem F&B listesine hem detaya erişir). */
+  eventHref: string | null;
+};
+
+/**
+ * Salon yerleşimi ve ekip organizasyonu sayfalarının geri bağlantısı. Etkinlik detayı (`/events/{id}`)
+ * yalnızca Entertainment'a ve admine açıktır; F&B kullanıcısı kendi etkinlik listesine döner. Bu sayfalarda
+ * menü F&B bağlamında etkin olduğundan admin de F&B listesine döner, detay bağlantısı ayrıca verilir.
+ */
+export function fnbEventBackLink(actor: PolicyActor, event: { id: string; name: string }): FnbBackLink {
+  const eventHref = `/events/${event.id}`;
+  if (!isAdmin(actor) && inDepartment(actor, "entertainment")) return { href: eventHref, label: event.name, eventHref: null };
+  return { href: "/fnb/events", label: "F&B Etkinlikleri", eventHref: isAdmin(actor) ? eventHref : null };
 }

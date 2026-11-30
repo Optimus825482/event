@@ -50,7 +50,7 @@ export function NavLinks({ modules }: { modules: readonly ShellGroup[] }) {
           <span
             className={cn(
               "font-[family-name:var(--font-cinzel)] font-semibold tracking-[0.1em] whitespace-nowrap",
-              crowded ? "text-lg min-[1600px]:text-xl" : "text-xl min-[1600px]:text-2xl",
+              crowded ? "text-lg" : "text-xl min-[1600px]:text-2xl",
               BRAND_WORD[group.accent],
             )}
           >
@@ -74,7 +74,8 @@ export function NavLinks({ modules }: { modules: readonly ShellGroup[] }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-3 text-sm font-medium whitespace-nowrap transition-colors min-[1600px]:px-3",
+                  "flex shrink-0 items-center gap-2 rounded-lg py-3 text-sm font-medium whitespace-nowrap transition-colors",
+                  crowded ? "px-2" : "px-2.5 min-[1600px]:px-3",
                   active ? accent.active : "text-slate-400 hover:bg-slate-800 hover:text-white",
                 )}
               >

@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
 import {
   eventInvitations,
@@ -227,7 +228,7 @@ export async function listEvents(db: Executor, actor: Actor, filter: ListEventsF
 
   const conditions: SQL[] = [];
   if (filter.status) conditions.push(eq(events.status, filter.status));
-  if (filter.search) conditions.push(ilike(events.name, `%${escapeLike(filter.search)}%`));
+  if (filter.search) conditions.push(foldedLike(events.name, `%${escapeLike(filter.search)}%`));
   const where = conditions.length > 0 ? and(...conditions) : undefined;
 
   const reservationCount = sql<number>`(select count(*)::int from ${reservations} where ${reservations.eventId} = "events"."id")`;
@@ -282,7 +283,7 @@ const BOARD_LIMIT = 500;
 export async function listEventBoard(db: Executor, actor: Actor, filter: { search?: string | undefined }) {
   // Satış sitesinde görünen demo etkinlikler de panelde listelenir; tamamlananlar kendi sekmesinde kalır.
   const conditions: SQL[] = [];
-  if (filter.search) conditions.push(ilike(events.name, `%${escapeLike(filter.search)}%`));
+  if (filter.search) conditions.push(foldedLike(events.name, `%${escapeLike(filter.search)}%`));
   const where = conditions.length > 0 ? and(...conditions) : undefined;
 
   const reservationCount = sql<number>`(select count(*)::int from ${reservations} where ${reservations.eventId} = "events"."id")`;

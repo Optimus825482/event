@@ -18,9 +18,11 @@ import { parsePnr } from "@/features/ticketing/pnr";
 import type { PaymentProvider } from "@/features/ticketing/payment/provider";
 import { activeProvider } from "@/features/ticketing/payment/registry";
 import { sha256Hex } from "@/lib/digest";
+import { recordSiteEvents } from "@/features/site-analytics/ingest";
 import { checkSalesAuth, salesClientIp } from "./auth";
 import { computeAvailability, getSaleEventDetail, listSaleEvents } from "./catalog";
 import {
+  analyticsBodySchema,
   createOrderBodySchema,
   DEMO_NOTICE,
   lookupBodySchema,
@@ -41,6 +43,8 @@ export type SalesDeps = {
   /** Yanıttan sonra iş erteler (varsayılan: Next.js `after`). */
   defer: (task: () => Promise<void>) => void;
   sendEmail: (orderId: string) => Promise<unknown>;
+  /** Ziyaretçi kimliklerini özetlerken kullanılan tuz; ham kimlik saklanmaz. */
+  analyticsSalt: string;
 };
 
 export type SalesReadHandlers = {
@@ -55,6 +59,7 @@ export type SalesHandlers = SalesReadHandlers & {
   payOrder(request: Request, orderToken: string): Promise<Response>;
   cancelOrder(request: Request, orderToken: string): Promise<Response>;
   lookupOrder(request: Request): Promise<Response>;
+  recordAnalytics(request: Request): Promise<Response>;
 };
 
 /** Sipariş yanıtı: alıcı bilgisi içermez. */
@@ -145,6 +150,16 @@ export function createSalesHandlers(deps: SalesDeps): SalesHandlers {
         const found = await findOrderByPnr(deps.db, { pnr, lastName: body.data.lastName });
         return found ? salesJson(200, { orderToken: signOrderToken(found.orderId) }) : salesFailure("order_not_found");
       }),
+    recordAnalytics: (request) =>
+      guarded(request, async () => {
+        // IP yalnızca hız sınırı anahtarıdır; ölçüm tablosuna yazılmaz.
+        const denied = await limited("sales_analytics", salesClientIp(request.headers));
+        if (denied) return denied;
+        const body = await readJsonBody(request, analyticsBodySchema);
+        if (!body.ok) return body.response;
+        const accepted = await recordSiteEvents(deps.db, body.data, { salt: deps.analyticsSalt });
+        return salesJson(202, { accepted });
+      }),
     listEvents: (request) =>
       guarded(request, async () => {
         const events = await listSaleEvents(deps.db, { provider: deps.provider(), now: new Date(deps.now()) });
@@ -176,4 +191,5 @@ export const salesHandlers = createSalesHandlers({
   limiters: createSalesLimiters(db),
   defer: (task) => after(task),
   sendEmail: (orderId) => sendOrderEmail(db, orderId),
+  analyticsSalt: env.BETTER_AUTH_SECRET,
 });

@@ -55,7 +55,7 @@ export async function createReservation(
   options: { mayReadCustomers?: boolean } = {},
 ): Promise<ReservationRow> {
   const mayReadCustomers = options.mayReadCustomers ?? (await canReadCustomers(actor));
-  if (input.customerId && !mayReadCustomers) throw new DomainError("not_found", "Müşteri bulunamadı");
+  if (input.customerId && !mayReadCustomers) throw new DomainError("not_found", "Misafir bulunamadı");
   return inTransaction(db, async (tx) => {
     const event = await lockEvent(tx, actor, input.eventId);
     assertBookable(event);

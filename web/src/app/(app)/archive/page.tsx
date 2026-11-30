@@ -1,12 +1,14 @@
-import { Archive } from "lucide-react";
+import { Archive, BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { ArchiveTable } from "@/features/archive/components/archive-table";
 import { listArchives } from "@/features/archive/read";
 import { requirePolicyActor } from "@/features/auth/permissions";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Arşiv | EventFlow" };
 
@@ -42,6 +44,13 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
         title="Arşiv"
         description="Tamamlanan etkinliklerin anlık görüntüsü"
         icon={<Archive className="size-8 text-blue-400" aria-hidden />}
+        actions={
+          // Dönem raporları da `archive:view` ister; bu sayfaya ulaşan kullanıcı onu da görür.
+          <Link href="/reports" className={cn(buttonVariants({ variant: "outline" }), "gap-2")}>
+            <BarChart3 aria-hidden className="size-4" />
+            Dönem raporları
+          </Link>
+        }
       />
       <form action="/archive" method="get" role="search" className="flex gap-2">
         <input
@@ -57,17 +66,19 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
         </button>
       </form>
       {list.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {q
-            ? "Aramayla eşleşen arşiv kaydı yok."
-            : list.total > 0
-              ? "Bu sayfada kayıt yok."
-              : "Henüz arşivlenmiş etkinlik yok. Etkinlik tamamlandığında burada görünür."}
-        </p>
+        <EmptyState
+          icon={<Archive aria-hidden />}
+          title={q ? "Aramayla eşleşen arşiv kaydı yok" : list.total > 0 ? "Bu sayfada kayıt yok" : "Henüz arşivlenmiş etkinlik yok"}
+          description={
+            q
+              ? "Etkinlik ya da sanatçı adını kontrol edip yeniden deneyin."
+              : "Etkinlik tamamlandığında anlık görüntüsü ve raporu burada görünür."
+          }
+        />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <ArchiveTable items={list.items} caption="Arşivlenmiş etkinlikler" />
+            <ArchiveTable items={list.items} caption="Arşivlenmiş etkinlikler" pdfDepartment="entertainment" />
           </div>
           <nav aria-label="Sayfalama" className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">

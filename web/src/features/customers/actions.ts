@@ -18,7 +18,7 @@ import { createCustomer, deleteCustomer, setBlacklist, updateCustomer } from "./
 // Bu dosyadaki her dışa aktarım defineAction(...) sonucu olmalıdır.
 
 function refresh(customerId?: string): void {
-  revalidatePath("/customers");
+  // Liste `/guests` adresindedir; `/customers` yalnızca oraya yönlenir. Detay `/customers/[id]` kalır.
   revalidatePath("/guests");
   if (customerId) revalidatePath(`/customers/${customerId}`);
 }

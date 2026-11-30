@@ -13,9 +13,9 @@ type Executor = Db | Tx;
 function rethrowUnique(error: unknown): never {
   if (pgCodeOf(error) === "23505") {
     const constraint = pgConstraintOf(error) ?? "";
-    if (constraint.includes("phone")) throw new DomainError("conflict", "Bu telefon numarası başka bir müşteriye ait");
-    if (constraint.includes("email")) throw new DomainError("conflict", "Bu e-posta adresi başka bir müşteriye ait");
-    throw new DomainError("conflict", "Müşteri zaten kayıtlı");
+    if (constraint.includes("phone")) throw new DomainError("conflict", "Bu telefon numarası başka bir misafire ait");
+    if (constraint.includes("email")) throw new DomainError("conflict", "Bu e-posta adresi başka bir misafire ait");
+    throw new DomainError("conflict", "Misafir zaten kayıtlı");
   }
   throw error;
 }
@@ -34,7 +34,7 @@ export async function createCustomer(db: Db, _actor: Actor, input: CreateCustome
           notes: input.notes ?? null,
         })
         .returning({ id: customers.id });
-      if (!row) throw new DomainError("conflict", "Müşteri oluşturulamadı");
+      if (!row) throw new DomainError("conflict", "Misafir oluşturulamadı");
       const tags = [...new Set(input.tags)];
       if (tags.length > 0) {
         await tx.insert(customerTags).values(tags.map((tag) => ({ customerId: row.id, tag })));
@@ -66,7 +66,7 @@ export async function updateCustomer(db: Db, _actor: Actor, input: UpdateCustome
       .set({ ...changes, updatedAt: new Date() })
       .where(eq(customers.id, input.id))
       .returning({ id: customers.id });
-    if (!row) throw new DomainError("not_found", "Müşteri bulunamadı");
+    if (!row) throw new DomainError("not_found", "Misafir bulunamadı");
     return row;
   } catch (error) {
     return rethrowUnique(error);
@@ -83,7 +83,7 @@ export async function setBlacklist(
     .set({ isBlacklisted: input.isBlacklisted, updatedAt: new Date() })
     .where(eq(customers.id, input.id))
     .returning({ id: customers.id, isBlacklisted: customers.isBlacklisted });
-  if (!row) throw new DomainError("not_found", "Müşteri bulunamadı");
+  if (!row) throw new DomainError("not_found", "Misafir bulunamadı");
   return row;
 }
 
@@ -91,11 +91,11 @@ export async function setBlacklist(
 export async function deleteCustomer(db: Executor, _actor: Actor, input: { id: string }): Promise<{ id: string }> {
   try {
     const [row] = await db.delete(customers).where(eq(customers.id, input.id)).returning({ id: customers.id });
-    if (!row) throw new DomainError("not_found", "Müşteri bulunamadı");
+    if (!row) throw new DomainError("not_found", "Misafir bulunamadı");
     return row;
   } catch (error) {
     if (pgCodeOf(error) === "23503") {
-      throw new DomainError("conflict", "Rezervasyonu olan müşteri silinemez");
+      throw new DomainError("conflict", "Rezervasyonu olan misafir silinemez");
     }
     throw error;
   }

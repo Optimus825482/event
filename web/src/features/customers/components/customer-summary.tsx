@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { vipTier } from "../vip";
 import { TagChips } from "./tag-chips";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
+import { nameInitial } from "@/lib/initial";
 
 type Props = {
   fullName: string;
@@ -23,13 +24,13 @@ export function CustomerSummary({ fullName, vipScore, isBlacklisted, totalReserv
   const tier = vipTier(vipScore);
   const score = Math.max(0, Math.min(100, vipScore));
   return (
-    <section aria-label="Müşteri özeti" className="space-y-4 rounded-2xl border border-slate-700 bg-slate-800/50 p-5">
+    <section aria-label="Misafir özeti" className="space-y-4 rounded-2xl border border-slate-700 bg-slate-800/50 p-5">
       <div className="flex flex-wrap items-center gap-4">
         <span
           className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-2xl font-bold text-white"
           aria-hidden
         >
-          {fullName.trim().charAt(0).toLocaleUpperCase("tr")}
+          {nameInitial(fullName)}
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold text-white">

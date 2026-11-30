@@ -14,10 +14,3 @@ describe("arşiv menüsü, hazır bayrağı açıkken", () => {
     expect(hrefs(managerActor("fnb"))).not.toContain("/archive");
   });
 });
-
-describe("satış sitesi menüsü, hazır bayrağı açıkken", () => {
-  it("bayrak açıkken Entertainment yöneticisi /sales-site'ı görür, F&B yöneticisi görmez", () => {
-    expect(hrefs(managerActor("entertainment"))).toContain("/sales-site");
-    expect(hrefs(managerActor("fnb"))).not.toContain("/sales-site");
-  });
-});

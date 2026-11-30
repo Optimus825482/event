@@ -31,10 +31,10 @@ export function CustomerControls({ customerId, isBlacklisted, canEdit, canDelete
           setConfirm(null);
           router.refresh();
         },
-        isBlacklisted ? "Müşteri kara listeden çıkarıldı" : "Müşteri kara listeye alındı",
+        isBlacklisted ? "Misafir kara listeden çıkarıldı" : "Misafir kara listeye alındı",
       );
     } else if (confirm === "delete") {
-      run(deleteCustomerAction, { id: customerId }, () => router.push("/customers"), "Müşteri silindi");
+      run(deleteCustomerAction, { id: customerId }, () => router.push("/guests"), "Misafir silindi");
     }
   }
 
@@ -50,7 +50,7 @@ export function CustomerControls({ customerId, isBlacklisted, canEdit, canDelete
         ) : null}
         {canDelete ? (
           <Button type="button" variant="destructive" onClick={() => setConfirm("delete")}>
-            Müşteriyi sil
+            Misafiri sil
           </Button>
         ) : null}
       </div>
@@ -63,13 +63,13 @@ export function CustomerControls({ customerId, isBlacklisted, canEdit, canDelete
         open={confirm !== null}
         onOpenChange={close}
         variant={confirm === "delete" ? "destructive" : "warning"}
-        title={confirm === "delete" ? "Müşteri silinsin mi?" : isBlacklisted ? "Kara listeden çıkarılsın mı?" : "Kara listeye alınsın mı?"}
+        title={confirm === "delete" ? "Misafir silinsin mi?" : isBlacklisted ? "Kara listeden çıkarılsın mı?" : "Kara listeye alınsın mı?"}
         description={
           confirm === "delete"
-            ? "Müşteri, etiketleri ve notları kalıcı olarak silinir. Rezervasyonu olan müşteri silinemez."
+            ? "Misafir, etiketleri ve notları kalıcı olarak silinir. Rezervasyonu olan misafir silinemez."
             : isBlacklisted
-              ? "Müşteri yeniden rezervasyon alabilir."
-              : "Kara listedeki müşteri için yeni rezervasyon yalnızca yönetici onayıyla oluşturulabilir."
+              ? "Misafir yeniden rezervasyon alabilir."
+              : "Kara listedeki misafir için yeni rezervasyon yalnızca yönetici onayıyla oluşturulabilir."
         }
         confirmText={confirm === "delete" ? "Sil" : "Onayla"}
         cancelText="Vazgeç"

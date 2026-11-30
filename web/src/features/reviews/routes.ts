@@ -7,5 +7,5 @@ export const REVIEW_ROUTES = {
   member: (staffId: string) => `/fnb/team/members/${staffId}`,
   reviews: "/fnb/team/reviews",
   reviewBoard: (eventId: string) => `/fnb/team/reviews/${eventId}`,
-  reports: "/fnb/team/reports",
+  reports: "/fnb/reports",
 } as const;

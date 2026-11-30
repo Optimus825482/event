@@ -97,7 +97,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
       <WizardCard index={1} title="Misafir bilgileri">
         {customers.length > 0 ? (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Bulunan müşteriler</legend>
+            <legend className="text-sm font-medium">Bulunan misafirler</legend>
             <ul className="divide-y divide-border rounded-md border border-border">
               {customers.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
@@ -123,7 +123,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
 
         {selected ? (
           <p className="rounded-md bg-muted p-3 text-sm">
-            Müşteri: <strong>{selected.fullName}</strong>. Aşağıdaki misafir alanları boş bırakılırsa müşteri bilgisi kullanılır.
+            Kayıtlı misafir: <strong>{selected.fullName}</strong>. Aşağıdaki alanlar boş bırakılırsa kayıtlı bilgiler kullanılır.
           </p>
         ) : null}
 
@@ -224,7 +224,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
         {canOverrideBlacklist ? (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="overrideBlacklist" />
-            Müşteri kara listedeyse yine de rezervasyon yap (yönetici onayı)
+            Misafir kara listedeyse yine de rezervasyon yap (yönetici onayı)
           </label>
         ) : null}
 

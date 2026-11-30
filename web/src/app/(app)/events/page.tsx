@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { cn } from "@/lib/utils";
-import { groupBoard, parseBoardTab } from "@/features/events/board";
+import { groupBoard, parseBoardTab, parseBoardView } from "@/features/events/board";
 import { EventBoard } from "@/features/events/components/event-board";
 import { loadEventBoard } from "@/features/events/queries";
 import { AutoRefresh } from "@/features/realtime/components/auto-refresh";
@@ -21,6 +21,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
   const sp = await searchParams;
   const tab = parseBoardTab(first(sp.tab));
   const search = first(sp.search)?.trim() || undefined;
+  const view = parseBoardView(first(sp.gorunum));
   const board = await loadEventBoard(search);
   const now = new Date();
   const groups = groupBoard(board.items, now);
@@ -35,6 +36,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
         actions={
           <form role="search" className="flex items-center gap-2">
             <input type="hidden" name="tab" value={tab} />
+            <input type="hidden" name="gorunum" value={view} />
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
               <input
@@ -55,6 +57,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
         groups={groups}
         activeTab={tab}
         search={search}
+        view={view}
         now={now}
         canCreate={board.canCreate}
         canEdit={board.canEdit}

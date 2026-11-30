@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, ClipboardCheck, Clock, Percent } from "lucide-react";
+import { BarChart3, CheckCircle2, ClipboardCheck, Clock, Percent } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
+import { can } from "@/features/auth/policy";
 import { formatDateTime, LeaderStat } from "@/features/reviews/components/leader-ui";
+import { countPendingReviewEvents } from "@/features/reviews/pending";
 import { listReviewableEvents } from "@/features/reviews/queries";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
 
@@ -19,14 +22,24 @@ export default async function ReviewsPage() {
   const memberTotal = events.reduce((sum, e) => sum + e.memberCount, 0);
   const reviewed = events.reduce((sum, e) => sum + e.completedCount, 0);
   const done = events.filter((e) => e.memberCount > 0 && e.completedCount >= e.memberCount).length;
-  const pending = events.filter((e) => e.reviewEnabled && e.completedCount < e.memberCount).length;
+  const pending = countPendingReviewEvents(events);
+  // Personel puan özeti `/staff` sayfasındadır (`staff:view` + `reviews:view`).
+  const canStaffSummary = can(actor, "staff", "view") && can(actor, "reviews", "view");
   const percent = memberTotal === 0 ? 0 : Math.round((reviewed / memberTotal) * 100);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Değerlendirmeler"
         description="Ekibinizin görev aldığı etkinlikler. Bir etkinliği seçip ekip üyelerini değerlendirin."
+        actions={
+          canStaffSummary ? (
+            <Link href="/staff?tab=reviews" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <BarChart3 aria-hidden className="size-4" />
+              Personel puan özeti
+            </Link>
+          ) : null
+        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -47,15 +60,15 @@ export default async function ReviewsPage() {
             <li key={event.id}>
               <Link
                 href={REVIEW_ROUTES.reviewBoard(event.id)}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/50 p-4 transition-colors hover:border-cyan-500/40 hover:bg-slate-800 focus-visible:outline-2"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/50 p-4 transition-colors duration-200 ease-out-quint hover:border-cyan-500/40 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
               >
-                <div className="space-y-1">
-                  <p className="font-medium text-white">{event.name}</p>
+                <div className="min-w-0 space-y-1">
+                  <p className="truncate font-medium text-white">{event.name}</p>
                   <p className="text-sm text-slate-400">
                     {formatDateTime(event.startsAt)} · {event.teamCount} ekip · {event.memberCount} üye
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">
                     {event.completedCount}/{event.memberCount} tamamlandı
                   </Badge>

@@ -10,5 +10,5 @@ export const LEGACY_LEADER_REDIRECTS: readonly { source: string; destination: st
   { source: "/leader/team/:staffId", destination: "/fnb/team/members/:staffId", permanent: true },
   { source: "/leader/reviews", destination: "/fnb/team/reviews", permanent: true },
   { source: "/leader/reviews/:eventId", destination: "/fnb/team/reviews/:eventId", permanent: true },
-  { source: "/leader/reports", destination: "/fnb/team/reports", permanent: true },
+  { source: "/leader/reports", destination: "/fnb/reports", permanent: true },
 ];

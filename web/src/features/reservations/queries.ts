@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, gte, ilike, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lt, ne, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import { notFound } from "next/navigation";
 import { db as defaultDb } from "@/db/client";
 import { customers, eventTables, events, reservations } from "@/db/schema";
@@ -15,6 +16,7 @@ import { MSG, type Executor } from "./internal";
 import { getReservationPlan } from "./plan-service";
 import { availableTables } from "./read-service";
 import { listReservationsInput, type ListReservationsInput } from "./schemas";
+import { reservationSearchCondition } from "./search";
 
 
 async function accessibleEvent(db: Executor, actor: Actor, eventId: string) {
@@ -23,24 +25,7 @@ async function accessibleEvent(db: Executor, actor: Actor, eventId: string) {
   return event;
 }
 
-/** `withCustomer` yalnızca `customers:view` olanlar içindir; yoksa yalnızca rezervasyonun kendi alanlarında aranır. */
-function searchCondition(q: string, withCustomer: boolean): SQL | undefined {
-  const pattern = `%${escapeLike(q)}%`;
-  const conditions: SQL[] = [
-    ilike(reservations.guestName, pattern),
-    ilike(reservations.guestEmail, pattern),
-    ilike(eventTables.label, pattern),
-  ];
-  if (withCustomer) conditions.push(ilike(customers.fullName, pattern));
-  const digits = q.replace(/\D/g, "").replace(/^0+/, "");
-  if (digits.length >= 3) {
-    if (withCustomer) conditions.push(ilike(customers.phoneNormalized, `%${digits}%`));
-    conditions.push(sql`regexp_replace(coalesce(${reservations.guestPhone}, ''), '\\D', '', 'g') like ${`%${digits}%`}`);
-  }
-  return or(...conditions);
-}
-
-/** Etkinliğin rezervasyonları: ada/telefona/masaya göre arama, durum süzgeci, sayfalama, durum sayıları. */
+/** Etkinliğin rezervasyonları: ada/telefona/masaya/rezervasyon koduna göre arama, durum süzgeci, sayfalama, durum sayıları. */
 export async function listReservations(db: Executor, actor: Actor, raw: ListReservationsInput) {
   authorize(actor, "reservations", "view");
   const input = listReservationsInput.parse(raw);
@@ -50,7 +35,7 @@ export async function listReservations(db: Executor, actor: Actor, raw: ListRese
   const conditions: SQL[] = [eq(reservations.eventId, event.id)];
   if (input.status) conditions.push(eq(reservations.status, input.status));
   if (input.q) {
-    const search = searchCondition(input.q, seeCustomers);
+    const search = reservationSearchCondition(input.q, seeCustomers);
     if (search) conditions.push(search);
   }
   const where = and(...conditions);
@@ -193,20 +178,32 @@ export async function loadReservationMap(eventId: string) {
   }
 }
 
+/** Rezervasyon ana ekranında tek sekmede listelenen en fazla etkinlik. */
+const RESERVATION_EVENT_LIMIT = 48;
+
+export type ReservationEventScope = "upcoming" | "past";
+
 /**
- * Rezervasyon ana ekranı: bugünden itibaren (iptal edilmemiş) yaklaşan etkinlikler, en yakın önce.
- * İlk etkinlik hero kartında gösterilir.
+ * Rezervasyon ana ekranının etkinlikleri (iptal edilmemiş). `upcoming`: bugünden (iş saat dilimi)
+ * itibaren, en yakın önce. `past`: bugünden önce, en yeni önce. Hazırlık koşulu yoktur: yerleşimi ya da
+ * ekibi olmayan etkinlik de listelenir; rezervasyon için etkinliğin var olması yeter.
  */
-export async function loadReservationDashboard(raw: { search?: string }) {
-  const actor = await requirePolicyActor();
+export async function listReservationEvents(
+  db: Executor,
+  actor: Actor,
+  options: { scope: ReservationEventScope; search?: string | undefined },
+) {
   authorize(actor, "reservations", "view");
-  const search = raw.search?.trim() || undefined;
   const dayStart = zonedDayStart(new Date());
+  const upcoming = options.scope === "upcoming";
 
-  const conditions: SQL[] = [gte(events.startsAt, dayStart), ne(events.status, "cancelled")];
-  if (search) conditions.push(ilike(events.name, `%${escapeLike(search)}%`));
+  const conditions: SQL[] = [
+    upcoming ? gte(events.startsAt, dayStart) : lt(events.startsAt, dayStart),
+    ne(events.status, "cancelled"),
+  ];
+  if (options.search) conditions.push(foldedLike(events.name, `%${escapeLike(options.search)}%`));
 
-  const items = await defaultDb
+  return db
     .select({
       id: events.id,
       name: events.name,
@@ -219,12 +216,24 @@ export async function loadReservationDashboard(raw: { search?: string }) {
     })
     .from(events)
     .where(and(...conditions))
-    .orderBy(asc(events.startsAt), asc(events.id))
-    .limit(48);
+    .orderBy(upcoming ? asc(events.startsAt) : desc(events.startsAt), asc(events.id))
+    .limit(RESERVATION_EVENT_LIMIT);
+}
 
-  const dayEnd = zonedNextDayStart(dayStart);
-  const todayCount = items.filter((e) => e.startsAt < dayEnd).length;
-  return { actor, search, items, todayCount };
+/**
+ * Rezervasyon ana ekranı: "Yaklaşan" (varsayılan) ya da "Geçmiş" sekmesi. Yaklaşanların ilki hero
+ * kartında gösterilir.
+ */
+export async function loadReservationDashboard(raw: { search?: string | undefined; tab?: string | undefined }) {
+  const actor = await requirePolicyActor();
+  authorize(actor, "reservations", "view");
+  const search = raw.search?.trim() || undefined;
+  const scope: ReservationEventScope = raw.tab === "past" ? "past" : "upcoming";
+  const items = await listReservationEvents(defaultDb, actor, { scope, search });
+
+  const dayEnd = zonedNextDayStart(zonedDayStart(new Date()));
+  const todayCount = scope === "upcoming" ? items.filter((e) => e.startsAt < dayEnd).length : 0;
+  return { actor, search, scope, items, todayCount };
 }
 
 /** E-davetiye penceresi için alıcılar; yalnızca `invitations:view` olanlara döner, yoksa `null`. */

@@ -11,6 +11,7 @@ import {
   hasInvitation,
   hasSalesSite,
   parseBoardTab,
+  parseBoardView,
   type BoardEvent,
 } from "@/features/events/board";
 import { listEventBoard, listEvents } from "@/features/events/service";
@@ -116,6 +117,13 @@ describe("parseBoardTab / eventTypeBadge", () => {
     expect(parseBoardTab("upcoming")).toBe("upcoming");
     expect(parseBoardTab("x")).toBe("planning");
     expect(parseBoardTab(undefined)).toBe("planning");
+  });
+
+  it("görünüm süzgeci liste/kart kabul eder, bilinmeyen listeye düşer", () => {
+    expect(parseBoardView("grid")).toBe("grid");
+    expect(parseBoardView("list")).toBe("list");
+    expect(parseBoardView("kart")).toBe("list");
+    expect(parseBoardView(undefined)).toBe("list");
   });
 
   it("bilinen türler renk alır, bilinmeyenler nötr kalır, boş tür Diğer olur", () => {

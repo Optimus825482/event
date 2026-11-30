@@ -18,11 +18,11 @@ export const MSG = {
   eventNotFound: "Etkinlik bulunamadı",
   reservationNotFound: "Rezervasyon bulunamadı",
   tableNotFound: "Masa bu etkinlikte bulunamadı",
-  blacklisted: "Müşteri kara listede; rezervasyon yalnızca yönetici onayıyla yapılabilir",
+  blacklisted: "Misafir kara listede; rezervasyon yalnızca yönetici onayıyla yapılabilir",
   reservationsClosed: "Bu etkinlik rezervasyona kapalı",
   eventClosed: "Rezervasyon, tamamlanmış veya iptal edilmiş etkinlikte değiştirilemez",
   guestCountRange: "Kişi sayısı 1 ile 50 arasında olmalıdır",
-  missingParent: "Masa veya müşteri artık mevcut değil",
+  missingParent: "Masa veya misafir artık mevcut değil",
   notCasinoTable: "Bu masa Casino'ya ayrılmamış",
 } as const;
 

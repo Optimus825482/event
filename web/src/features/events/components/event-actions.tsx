@@ -5,9 +5,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
-import { EVENT_STATUSES, canTransitionEvent, type EventStatus } from "@/domain/event-status";
+import type { EventStatus } from "@/domain/event-status";
 import { changeEventStatusAction, deleteEventAction } from "../actions";
-import { EVENT_TRANSITION_ACTIONS, transitionConfirmation } from "../labels";
+import { EVENT_TRANSITION_ACTIONS, manualTransitionTargets, transitionConfirmation } from "../labels";
 
 const STATUS_TOAST: Record<EventStatus, string> = {
   draft: "Etkinlik taslağa alındı",
@@ -44,7 +44,7 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<EventStatus | null>(null);
   // Başlatma sistemin zamanlanmış geçişidir; elle hedef listesinde yer almaz.
-  const targets = EVENT_STATUSES.filter((to) => to !== "active" && canTransitionEvent(status, to));
+  const targets = manualTransitionTargets(status);
 
   async function run(
     task: () => Promise<{ ok: boolean; message?: string }>,

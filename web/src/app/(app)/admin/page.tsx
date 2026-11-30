@@ -144,7 +144,7 @@ export default async function AdminDashboardPage() {
           icon={<Building2 aria-hidden="true" className="h-5 w-5 text-emerald-400" />}
           iconBg="bg-emerald-600/20"
           hover="hover:border-emerald-500/50"
-          href="/settings/organization"
+          href="/admin/definitions"
           action="Organizasyonu Yönet"
           actionClass="bg-emerald-600 text-white hover:bg-emerald-700"
         >

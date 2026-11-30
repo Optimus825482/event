@@ -4,6 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { FinanceOverview } from "../overview";
 import { summaryCards } from "../view-model";
+import { FinanceCharts } from "./finance-charts";
 import { ItemsSection } from "./items-section";
 import { PlanForm } from "./plan-form";
 import { PricingSection, type ComputedRecommendation } from "./pricing-section";
@@ -40,6 +41,7 @@ export function FinanceView({ overview }: { overview: FinanceOverview }) {
           </div>
         ))}
       </section>
+      <FinanceCharts overview={overview} />
       <ItemsSection overview={overview} />
       <PlanForm
         key={formKey}

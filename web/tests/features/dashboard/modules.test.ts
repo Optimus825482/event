@@ -42,7 +42,7 @@ describe("launcherModules", () => {
 
   it("etkinlik izni olmayan Entertainment kullanıcısı için panoyu atlar", () => {
     const a = memberActor("entertainment", { invitations: "v---" });
-    expect(cards(a)).toEqual([expect.objectContaining({ key: "entertainment", href: "/studio" })]);
+    expect(cards(a)).toEqual([expect.objectContaining({ key: "entertainment", href: "/ticket-sales" })]);
   });
 
   it("üyeliksiz kullanıcı hiç kart görmez", () => {
@@ -77,10 +77,10 @@ describe("landingFor", () => {
     expect(landingFor(memberActor("fnb", { reviews: "v---" }, { staffId: "s1" }))).toBe("/fnb/team");
   });
 
-  it("events:view olmayan F&B kullanıcısı /venues sayfasına iner; kart da oraya gider", () => {
+  it("events:view olmayan F&B kullanıcısı Şablonlar sayfasına iner; kart da oraya gider", () => {
     const a = memberActor("fnb", { venues: "v---" });
-    expect(landingFor(a)).toBe("/venues");
-    expect(cards(a)).toEqual([expect.objectContaining({ key: "fnb", href: "/venues" })]);
+    expect(landingFor(a)).toBe("/fnb/templates");
+    expect(cards(a)).toEqual([expect.objectContaining({ key: "fnb", href: "/fnb/templates" })]);
   });
 
   it("bildirim grubu modül sayılmaz", () => {

@@ -1,4 +1,5 @@
 import { and, asc, count, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
 import { eventStaffAssignments, staff } from "@/db/schema";
 import type { Actor } from "@/features/auth/session";
@@ -44,7 +45,7 @@ export function staffConditions(filter: StaffFilter): SQL[] {
   const search = filter.search?.trim();
   if (search) {
     const pattern = likePattern(search);
-    const match = or(ilike(staff.fullName, pattern), ilike(staff.sicilNo, pattern));
+    const match = or(foldedLike(staff.fullName, pattern), ilike(staff.sicilNo, pattern));
     if (match) conditions.push(match);
   }
   return conditions;

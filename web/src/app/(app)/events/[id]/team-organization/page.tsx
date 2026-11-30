@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { can } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
+import { fnbEventBackLink } from "@/features/events/fnb-list";
 import { ReviewToggles } from "@/features/events/components/review-toggles";
 import { PlanningStagePanel } from "@/features/planning/components/stage-panel";
 import { loadPlanningPanel } from "@/features/planning/queries";
@@ -27,16 +28,28 @@ export default async function TeamOrganizationPage({
   const [data, planning] = await Promise.all([loadTeamOrganization(id), loadPlanningPanel(id)]);
   const { event } = data.organization;
   const canReviewEdit = can(actor, "reviews", "edit");
+  const back = fnbEventBackLink(actor, event);
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link
-        href={`/events/${event.id}`}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white"
-      >
-        <ArrowLeft aria-hidden className="size-4" />
-        {event.name}
-      </Link>
+      <p className="mb-4 flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-slate-400">
+        <Link href={back.href} className="inline-flex items-center gap-1 rounded-sm transition-colors duration-200 ease-out-quint hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+          <ArrowLeft aria-hidden className="size-4" />
+          {back.label}
+        </Link>
+        {back.label === event.name ? null : (
+          <>
+            <span aria-hidden>/</span>
+            {back.eventHref ? (
+              <Link href={back.eventHref} className="min-w-0 truncate rounded-sm transition-colors duration-200 ease-out-quint hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+                {event.name}
+              </Link>
+            ) : (
+              <span className="min-w-0 truncate">{event.name}</span>
+            )}
+          </>
+        )}
+      </p>
       <PageHeader
         title="Ekip organizasyonu"
         description="Masaları gruplara ayırın, ekipleri kurun ve personeli atayın."

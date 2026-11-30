@@ -130,7 +130,7 @@ describe("rezervasyon yalnızca Casino masasına", () => {
         }),
       ),
       "conflict",
-      "Masa veya müşteri artık mevcut değil",
+      "Masa veya misafir artık mevcut değil",
     );
   });
 

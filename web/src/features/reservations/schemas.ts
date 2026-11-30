@@ -45,7 +45,7 @@ export const createReservationInput = z
   })
   .refine((v) => v.customerId !== undefined || v.guestName !== undefined, {
     path: ["guestName"],
-    message: "Müşteri seçin ya da misafir adı girin",
+    message: "Kayıtlı misafir seçin ya da misafir adı girin",
   });
 export type CreateReservationInput = z.infer<typeof createReservationInput>;
 

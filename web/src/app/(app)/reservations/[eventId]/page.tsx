@@ -1,4 +1,4 @@
-import { ArrowLeft, FileSpreadsheet, LayoutGrid, Plus, Ticket } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText, LayoutGrid, Plus, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -90,6 +90,14 @@ export default async function EventReservationsPage({ params, searchParams }: { 
               <LayoutGrid />
               Masa tahsisi
             </Link>
+            <a
+              href={`/api/reports/organization/${eventId}/pdf?departman=casino`}
+              aria-label={`${event.name} Casino raporu (PDF)`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <FileText />
+              Rapor indir
+            </a>
             {canCreate ? (
               <Link href={`/import/reservations/${eventId}`} className={buttonVariants({ variant: "outline" })}>
                 <FileSpreadsheet />
@@ -170,9 +178,9 @@ export default async function EventReservationsPage({ params, searchParams }: { 
             <input
               name="q"
               defaultValue={q ?? ""}
-              placeholder="Ad, telefon veya masa"
+              placeholder="Ad, telefon, masa veya rezervasyon kodu"
               aria-label="Rezervasyon ara"
-              className="h-10 min-w-64 flex-1 rounded-lg border border-slate-700 bg-slate-800/50 px-3 text-base text-white placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 md:text-sm"
+              className="h-10 min-w-0 flex-1 basis-56 rounded-lg border border-slate-700 bg-slate-800/50 px-3 text-base text-white placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 md:text-sm"
             />
             {activeStatus ? <input type="hidden" name="status" value={activeStatus} /> : null}
             <button type="submit" className={buttonVariants({ variant: "outline" })}>

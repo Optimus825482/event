@@ -30,6 +30,15 @@ export function parseBoardTab(value: string | undefined): BoardTab {
   return BOARD_TABS.find((t) => t === value) ?? "planning";
 }
 
+/** Etkinlik listesi görünümü: satır listesi ya da kart ızgarası. */
+export type BoardView = "list" | "grid";
+
+export const BOARD_VIEWS: readonly BoardView[] = ["list", "grid"];
+
+export function parseBoardView(value: string | undefined): BoardView {
+  return BOARD_VIEWS.find((v) => v === value) ?? "list";
+}
+
 export type BoardEvent = {
   id: string;
   name: string;

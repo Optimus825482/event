@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import type { LeaderTeamCard } from "../leader-queries";
 import { REVIEW_ROUTES } from "../routes";
 import { formatDate } from "./leader-ui";
+import { nameInitial } from "@/lib/initial";
 
 /** "Takımlarım": ekip kartları ve üye arama (eski `leader/team`). */
 export function TeamMemberList({ teams }: { teams: LeaderTeamCard[] }) {
@@ -56,7 +57,7 @@ export function TeamMemberList({ teams }: { teams: LeaderTeamCard[] }) {
                         aria-hidden
                         className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cyan-500/20 text-sm font-semibold text-cyan-300"
                       >
-                        {m.fullName.slice(0, 1).toLocaleUpperCase("tr-TR")}
+                        {nameInitial(m.fullName)}
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-white">{m.fullName}</span>

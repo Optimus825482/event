@@ -57,10 +57,10 @@ describe("F&B kullanıcısı yalnızca kendi ekibini görür (ownTeamOnly)", () 
     await expectForbidden(completeAllReviews(db, noStaff, { eventId: w.event.id }));
   });
 
-  it("menüde değerlendirme öğesi staffId'si olan kullanıcıya ve yöneticiye görünür, staffId'siz kullanıcıya görünmez", async () => {
+  it("menüde Ekip öğesi (değerlendirmeler sekmesi) staffId'si olan kullanıcıya ve yöneticiye görünür, staffId'siz kullanıcıya görünmez", async () => {
     const w = await setupReviewWorld();
     const hasReviews = (a: Parameters<typeof visibleNavItems>[0]) =>
-      visibleNavItems(a).some((i) => i.href === "/fnb/team/reviews");
+      visibleNavItems(a).some((i) => i.href === "/fnb/team");
     expect(hasReviews(w.leader)).toBe(true);
     expect(hasReviews(managerActor("fnb"))).toBe(true);
     expect(hasReviews(await makeLeader(null))).toBe(false);

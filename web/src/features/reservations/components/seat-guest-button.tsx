@@ -34,10 +34,12 @@ type Props = {
   size?: "sm" | "default";
   /** Misafir adı gibi ek bağlam için erişilebilir ad. */
   ariaLabel?: string;
+  /** Düğmeye ek sınıf (ör. kapı ekranında daha büyük dokunma hedefi). */
+  className?: string;
 };
 
 /** Check-in yapılmış misafiri masasına ulaştırır; başarıda sayfa yenilenir ve bildirim gösterilir. */
-export function SeatGuestButton({ eventId, reservationId, size = "default", ariaLabel }: Props) {
+export function SeatGuestButton({ eventId, reservationId, size = "default", ariaLabel, className }: Props) {
   const router = useRouter();
   const { pending, failure, run } = useRunAction();
 
@@ -47,6 +49,7 @@ export function SeatGuestButton({ eventId, reservationId, size = "default", aria
         size={size}
         variant="outline"
         aria-label={ariaLabel}
+        className={className}
         disabled={pending}
         onClick={() =>
           run(

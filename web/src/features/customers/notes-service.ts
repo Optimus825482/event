@@ -11,7 +11,7 @@ type Executor = Db | Tx;
 
 async function assertCustomerExists(db: Executor, customerId: string): Promise<void> {
   const [row] = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, customerId));
-  if (!row) throw new DomainError("not_found", "Müşteri bulunamadı");
+  if (!row) throw new DomainError("not_found", "Misafir bulunamadı");
 }
 
 export async function addTag(
@@ -23,7 +23,7 @@ export async function addTag(
   try {
     await db.insert(customerTags).values({ customerId: input.customerId, tag }).onConflictDoNothing();
   } catch (error) {
-    if (pgCodeOf(error) === "23503") throw new DomainError("not_found", "Müşteri bulunamadı");
+    if (pgCodeOf(error) === "23503") throw new DomainError("not_found", "Misafir bulunamadı");
     throw error;
   }
   return { customerId: input.customerId, tag };
@@ -63,7 +63,7 @@ async function assertNoteParents(db: Executor, input: AddNoteInput): Promise<voi
       throw new DomainError("not_found", "Rezervasyon bulunamadı");
     }
     if (reservation.customerId !== input.customerId) {
-      throw new DomainError("invalid", "Rezervasyon bu müşteriye ait değil");
+      throw new DomainError("invalid", "Rezervasyon bu misafire ait değil");
     }
     if (input.eventId && reservation.eventId !== input.eventId) {
       throw new DomainError("invalid", "Rezervasyon seçilen etkinliğe ait değil");

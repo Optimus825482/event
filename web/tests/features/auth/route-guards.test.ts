@@ -21,6 +21,13 @@ import VenuesLayout from "@/app/(app)/venues/layout";
 
 const child = "içerik";
 
+/** Düzen çocuğu doğrudan ya da sekme çubuğuyla birlikte bir fragment içinde döndürebilir. */
+function rendersChild(result: unknown): boolean {
+  if (result === child) return true;
+  const children = (result as { props?: { children?: unknown } } | null)?.props?.children;
+  return Array.isArray(children) ? children.includes(child) : children === child;
+}
+
 const layouts = [
   { name: "Entertainment panosu", Layout: DashboardLayout, department: "entertainment" },
   { name: "Casino panosu", Layout: CasinoLayout, department: "casino" },
@@ -39,7 +46,7 @@ describe.each(layouts)("$name düzeni", ({ Layout, department }) => {
   it("kendi departmanının üyesini ve admine geçirir", async () => {
     for (const actor of [managerActor(department), adminActor()]) {
       mocks.requirePolicyActor.mockResolvedValue(actor);
-      await expect(Layout({ children: child })).resolves.toBe(child);
+      expect(rendersChild(await Layout({ children: child }))).toBe(true);
     }
     expect(mocks.notFound).not.toHaveBeenCalled();
   });

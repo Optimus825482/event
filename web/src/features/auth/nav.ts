@@ -1,5 +1,4 @@
 import { ARCHIVE_READY } from "@/features/archive/ready";
-import { SALES_SITE_READY } from "@/features/sales-site/ready";
 import type { Department } from "./departments";
 import { can, type Module, type PolicyActor, type Verb } from "./policy";
 import { inDepartment, isAdmin, ownTeamOnly } from "./scope";
@@ -42,6 +41,8 @@ export type NavItem = {
   anyOf?: readonly Module[];
   group: NavGroupKey;
   icon: NavIconName;
+  /** Menüde ayrı öğesi olmayan ama bu öğenin sekmesi sayılan yollar; öğe bu yollarda da etkin görünür. */
+  activePrefixes?: readonly string[];
   /** `false` ise sayfa henüz yayında değildir; öğe kimseye (admin dâhil) gösterilmez. */
   ready?: boolean;
 };
@@ -56,13 +57,16 @@ export type NavGroup = {
    * öğelerin modül izni belirler.
    */
   departments: readonly Department[] | null;
-  /** Menüde öğesi olmayan ama bu modüle ait sayfa yolları (etkin modülü bulmak için). */
+  /**
+   * Menüde öğesi olmayan ama bu modüle ait sayfa yolları (etkin modülü bulmak için). `*` tek bir yol
+   * parçasına uyar: etkinliğin yerleşim sayfası deseni, Entertainment'ın `/events` önekinden uzun olduğu için kazanır.
+   */
   extraPrefixes: readonly string[];
 };
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   { key: "entertainment", label: "Entertainment", accent: "blue", icon: "calendar", departments: ["entertainment"], extraPrefixes: [] },
-  { key: "fnb", label: "Food & Beverage", accent: "cyan", icon: "star", departments: ["fnb"], extraPrefixes: ["/import/assignments", "/import/template", "/settings/organization"] },
+  { key: "fnb", label: "Food & Beverage", accent: "cyan", icon: "star", departments: ["fnb"], extraPrefixes: ["/import/assignments", "/import/template", "/events/*/venue", "/events/*/team-organization"] },
   { key: "casino", label: "Casino", accent: "purple", icon: "ticket", departments: ["casino"], extraPrefixes: ["/import/reservations"] },
   { key: "check_in", label: "Check-in", accent: "emerald", icon: "scan-line", departments: ["checkin"], extraPrefixes: [] },
   { key: "admin", label: "Sistem Yönetimi", accent: "amber", icon: "shield", departments: null, extraPrefixes: [] },
@@ -74,30 +78,45 @@ export const NAV_GROUPS: readonly NavGroup[] = [
  * rotalar zaten buradaki yollara karşılık gelir.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
+  // Entertainment: tanımla → fiyatla → sat → arşivle/raporla sırasıyla.
   { href: "/dashboard", label: "Pano", module: "events", group: "entertainment", icon: "layout-template" },
   { href: "/events", label: "Etkinlikler", module: "events", group: "entertainment", icon: "calendar" },
-  { href: "/studio", label: "Stüdyo", module: "events", anyOf: ["events", "invitations"], group: "entertainment", icon: "image" },
+  { href: "/artists", label: "Sanatçılar", module: "archive", group: "entertainment", icon: "music", ready: ARCHIVE_READY },
   { href: "/finance", label: "Finans", module: "finance", group: "entertainment", icon: "wallet" },
+  // Bilet Satış: müşteriler (siteden bilet alanlar; Casino'nun "misafir" kayıtlarından ayrıdır), satış sitesi
+  // ve görsel tasarım stüdyosu sekmeleri. Giriş, aktörün erişebildiği ilk sekmeye yönlenir.
+  {
+    href: "/ticket-sales",
+    label: "Bilet Satış",
+    module: "ticketing",
+    anyOf: ["ticketing", "events", "invitations"],
+    group: "entertainment",
+    icon: "ticket",
+    activePrefixes: ["/buyers", "/sales-site", "/studio", "/templates"],
+  },
+  { href: "/archive", label: "Arşiv", module: "archive", group: "entertainment", icon: "archive", ready: ARCHIVE_READY },
   { href: "/reports", label: "Raporlar", module: "archive", group: "entertainment", icon: "bar-chart", ready: ARCHIVE_READY },
-  { href: "/sales-site", label: "Satış Sitesi", module: "events", group: "entertainment", icon: "ticket", ready: SALES_SITE_READY },
+  // Food & Beverage: yerleşim → ekip/hiyerarşi → değerlendirme → rapor sırasıyla.
   { href: "/fnb", label: "Pano", module: "venues", alsoRequires: "events", group: "fnb", icon: "layout-dashboard" },
-  { href: "/venues", label: "Yerleşim Şablonları", module: "venues", group: "fnb", icon: "layout-template" },
-  { href: "/settings/table-types", label: "Masa Tipleri", module: "venues", verb: "edit", group: "fnb", icon: "table" },
-  { href: "/staff", label: "Ekipler", module: "staff", group: "fnb", icon: "users" },
-  { href: "/settings/organization", label: "Organizasyon Katalogları", module: "staff", group: "fnb", icon: "users" },
-  { href: "/fnb/team", label: "Ekip Panosu", module: "reviews", group: "fnb", icon: "layout-dashboard" },
-  { href: "/fnb/team/events", label: "Ekip Etkinlikleri", module: "reviews", group: "fnb", icon: "calendar" },
-  { href: "/fnb/team/members", label: "Ekibim", module: "reviews", group: "fnb", icon: "users" },
-  { href: "/fnb/team/reviews", label: "Değerlendirmeler", module: "reviews", group: "fnb", icon: "star" },
-  { href: "/fnb/team/reports", label: "Raporlar", module: "reviews", group: "fnb", icon: "bar-chart" },
+  { href: "/fnb/events", label: "Etkinlikler", module: "venues", alsoRequires: "events", group: "fnb", icon: "calendar" },
+  // Şablonlar: yerleşim şablonları (`/venues`) ve ekip atama şablonları (`/fnb/templates/team`) sekmeleri.
+  { href: "/fnb/templates", label: "Şablonlar", module: "venues", anyOf: ["venues", "staff"], group: "fnb", icon: "layout-template", activePrefixes: ["/venues"] },
+  // Ekip: personel ve ekipler (`/staff`), kaptanın kendi ekibi ve değerlendirmeler (`/fnb/team/*`) sekmeleri.
+  { href: "/fnb/team", label: "Ekip", module: "reviews", anyOf: ["reviews", "staff"], group: "fnb", icon: "users", activePrefixes: ["/staff"] },
+  { href: "/fnb/reports", label: "Raporlar", module: "reviews", anyOf: ["reviews", "staff"], group: "fnb", icon: "bar-chart" },
+  // Casino: ayır → rezerve et → karşıla → raporla sırasıyla.
   { href: "/casino", label: "Pano", module: "reservations", group: "casino", icon: "layout-dashboard" },
   { href: "/reservations", label: "Rezervasyonlar", module: "reservations", group: "casino", icon: "ticket" },
-  { href: "/customers", label: "Müşteriler", module: "customers", group: "casino", icon: "user-round" },
-  { href: "/guests", label: "Misafirler", module: "customers", group: "casino", icon: "contact" },
+  { href: "/casino/host", label: "Karşılama", module: "reservations", group: "casino", icon: "scan-line" },
+  // Misafir: Casino'nun kendi kaydı. Eski `/customers` adresi buraya yönlenir; detay `/customers/[id]` kalır.
+  { href: "/guests", label: "Misafirler", module: "customers", group: "casino", icon: "contact", activePrefixes: ["/customers"] },
+  { href: "/casino/reports", label: "Raporlar", module: "reservations", group: "casino", icon: "bar-chart" },
   { href: "/check-in", label: "Check-in", module: "check_in", group: "check_in", icon: "scan-line" },
   { href: "/admin", label: "Yönetim Paneli", module: "users", group: "admin", icon: "shield" },
   { href: "/admin/users", label: "Kullanıcılar", module: "users", group: "admin", icon: "users" },
-  // Masa tipleri F&B'nin alan düzeni sorumluluğundadır; menüde de F&B grubunda ve `venues:edit` ile görünür.
+  // Tanımlamalar: masa tipleri ve kuruluş katalogları. Tanımları sistem yöneticisi yapar; sınıflandırmayı
+  // etkinlik planlanırken Entertainment seçer.
+  { href: "/admin/definitions", label: "Tanımlamalar", module: "settings", group: "admin", icon: "table", activePrefixes: ["/settings/table-types", "/settings/organization"] },
   { href: "/admin/settings", label: "Sistem Ayarları", module: "settings", group: "admin", icon: "settings" },
   { href: "/notifications", label: "Bildirimler", module: "notifications", group: "general", icon: "bell" },
 ];

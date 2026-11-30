@@ -1,5 +1,7 @@
 import { Music } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
@@ -20,10 +22,11 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Sear
   const q = first(params.q)?.trim() || undefined;
   const includeInactive = first(params.inactive) === "1";
   const rows = await listArtistComparison(db, actor, { search: q, includeInactive });
+  const canCreate = can(actor, "archive", "create");
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Sanatçılar" description="Sanatçı karşılaştırması" icon={<Music className="size-8 text-blue-400" aria-hidden />} />
+      <PageHeader title="Sanatçılar" description="Sanatçıların geçmiş etkinliklerdeki satış ve katılım karşılaştırması" icon={<Music className="size-8 text-blue-400" aria-hidden />} />
       <form action="/artists" method="get" role="search" className="flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -41,8 +44,29 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Sear
           Ara
         </button>
       </form>
-      {rows.length === 0 ? <p className="text-sm text-muted-foreground">Sanatçı bulunamadı.</p> : <ArtistTable rows={rows} />}
-      {can(actor, "archive", "create") ? (
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={<Music aria-hidden />}
+          title={q ? "Aramayla eşleşen sanatçı yok" : "Henüz sanatçı yok"}
+          description={
+            q
+              ? "Adı kontrol edin ya da pasif sanatçıları da gösterin."
+              : canCreate
+                ? "Aşağıdaki formdan sanatçı ekleyin ya da etkinlik tanımlarken sanatçı adını yazın."
+                : "Etkinliklere sanatçı tanımlandığında burada listelenir."
+          }
+          action={
+            q ? (
+              <Link href="/artists" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Aramayı temizle
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ArtistTable rows={rows} />
+      )}
+      {canCreate ? (
         <section aria-labelledby="new-artist" className="space-y-3 rounded-xl border border-slate-500 bg-card p-5 text-card-foreground">
           <h2 id="new-artist" className="text-lg font-medium text-foreground">
             Yeni sanatçı

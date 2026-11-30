@@ -60,18 +60,18 @@ export default async function NewReservationPage({ params, searchParams }: { par
               <input
                 name="customerQ"
                 defaultValue={customerQ ?? ""}
-                placeholder="Kayıtlı müşteri ara (ad, telefon, e-posta)"
-                aria-label="Müşteri ara"
+                placeholder="Kayıtlı misafir ara (ad, telefon, e-posta)"
+                aria-label="Misafir ara"
                 className="min-w-64 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
               />
               <button type="submit" className={buttonVariants({ variant: "outline" })}>
-                Müşteri ara
+                Misafir ara
               </button>
             </form>
           ) : null}
           {customerQ && customerResults.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Müşteri bulunamadı; misafir bilgisini girin, telefon/e-postaya göre müşteri kaydı otomatik oluşturulur.
+              Kayıtlı misafir bulunamadı; bilgileri aşağıya girin, telefon/e-postaya göre misafir kaydı otomatik oluşturulur.
             </p>
           ) : null}
           <ReservationForm

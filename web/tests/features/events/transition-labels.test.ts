@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_STATUSES, canTransitionEvent } from "@/domain/event-status";
-import { EVENT_TRANSITION_ACTIONS, transitionConfirmation } from "@/features/events/labels";
+import { EVENT_TRANSITION_ACTIONS, manualTransitionTargets, transitionConfirmation } from "@/features/events/labels";
 
 describe("etkinlik durum geçişi düğme metinleri", () => {
   it("her durum için fiil biçiminde bir eylem metni vardır (\"… yap\" yok)", () => {
@@ -27,6 +27,15 @@ describe("etkinlik durum geçişi düğme metinleri", () => {
     }
     const cancel = transitionConfirmation("cancelled");
     expect(cancel?.description).toMatch(/geri alınamaz/);
+  });
+
+  it("başlatma elle yapılamaz; diğer elle hedefler alan kurallarıyla aynıdır", () => {
+    for (const from of EVENT_STATUSES) {
+      expect(manualTransitionTargets(from)).not.toContain("active");
+      expect(manualTransitionTargets(from)).toEqual(
+        EVENT_STATUSES.filter((to) => to !== "active" && canTransitionEvent(from, to)),
+      );
+    }
   });
 
   it("ulaşılabilir her geçişin bir metni vardır", () => {

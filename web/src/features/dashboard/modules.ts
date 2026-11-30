@@ -26,14 +26,14 @@ const DEFINITIONS: readonly LauncherDefinition[] = [
   {
     key: "fnb",
     name: "Food & Beverage",
-    description: "Salon yerleşimi, ekip organizasyonu ve ekip değerlendirmeleri",
+    description: "Salon yerleşimi, hizmet ekibi, personel değerlendirme ve raporlar",
     icon: "star",
     accent: "cyan",
   },
   {
     key: "casino",
     name: "Casino",
-    description: "Misafir rezervasyonları, müşteriler ve QR bilet yönetimi",
+    description: "Masa ayırma, misafir rezervasyonları, karşılama ve raporlar",
     icon: "ticket",
     accent: "purple",
   },

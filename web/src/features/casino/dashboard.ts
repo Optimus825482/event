@@ -51,7 +51,59 @@ export type CasinoDashboard = {
   awaitingSeating: CasinoAwaitingSeatingEvent[];
 };
 
-/** Casino panosu özeti: hafif sayımlar; müşteri sayısı yalnızca `customers:view` ile döner. */
+export type CasinoEventCounts = {
+  /** Casino'ya ayrılmış masa sayısı. */
+  casinoTables: number;
+  /** Aktif (bekleyen, onaylı, giriş yapmış) rezervasyon sayısı. */
+  activeReservations: number;
+  /** Casino'ya ayrılmış, aktif rezervasyonu olmayan (bırakılabilir) masa sayısı. */
+  releasableTables: number;
+};
+
+/**
+ * Verilen etkinliklerin Casino sayıları; tek sorgu, etkinlik başına bir satır. Kimliği bulunmayan
+ * etkinlik sonuçta yer almaz. `reservations:view` ister.
+ */
+export async function getCasinoEventCounts(
+  db: Executor,
+  actor: Actor,
+  eventIds: readonly string[],
+): Promise<Map<string, CasinoEventCounts>> {
+  authorize(actor, "reservations", "view");
+  const result = new Map<string, CasinoEventCounts>();
+  if (eventIds.length === 0) return result;
+
+  const active = sql.join(
+    ACTIVE_RESERVATION_STATUSES.map((status) => sql`${status}`),
+    sql`, `,
+  );
+  const rows = await db
+    .select({
+      eventId: events.id,
+      casinoTables: sql<number>`(
+        select count(*)::int from event_tables t
+        where t.event_id = "events"."id" and t.allocation = 'casino'
+      )`,
+      activeReservations: sql<number>`(
+        select count(*)::int from reservations r
+        where r.event_id = "events"."id" and r.status in (${active})
+      )`,
+      releasableTables: sql<number>`(
+        select count(*)::int from event_tables t
+        where t.event_id = "events"."id" and t.allocation = 'casino' and not exists (
+          select 1 from reservations r
+          where r.event_id = t.event_id and r.table_id = t.id and r.status in (${active})
+        )
+      )`,
+    })
+    .from(events)
+    .where(inArray(events.id, [...eventIds]));
+
+  for (const { eventId, ...counts } of rows) result.set(eventId, counts);
+  return result;
+}
+
+/** Casino panosu özeti: hafif sayımlar; misafir sayısı yalnızca `customers:view` ile döner. */
 export async function getCasinoDashboard(db: Executor, actor: Actor): Promise<CasinoDashboard> {
   authorize(actor, "reservations", "view");
 

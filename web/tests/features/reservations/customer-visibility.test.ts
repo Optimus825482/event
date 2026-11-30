@@ -22,11 +22,11 @@ describe("rezervasyon: müşteri verisi customers:view ister", () => {
     const staff = await staffWithoutCustomerView();
     const { event, table, customer } = await bookable();
     const base = { eventId: event.id, tableId: table.id, guestCount: 2 };
-    await expectDomain(createReservation(db, staff, { ...base, customerId: customer.id }), "not_found", "Müşteri bulunamadı");
+    await expectDomain(createReservation(db, staff, { ...base, customerId: customer.id }), "not_found", "Misafir bulunamadı");
     await expectDomain(
       createReservation(db, staff, { ...base, customerId: crypto.randomUUID() }),
       "not_found",
-      "Müşteri bulunamadı",
+      "Misafir bulunamadı",
     );
   });
 

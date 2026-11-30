@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_NAME, SITE_TAGLINE } from "@/content/site";
+import { OlcumIzleyici } from "@/features/olcum/olcum-izleyici";
 import { env } from "@/lib/env";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </div>
         <SiteFooter />
+        <OlcumIzleyici />
       </body>
     </html>
   );

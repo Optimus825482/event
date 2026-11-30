@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import { customers, eventTables, events, orders, reservations, tickets } from "@/db/schema";
 import type { ReservationStatus } from "@/domain/reservation-status";
 import type { Actor } from "@/features/auth/session";
@@ -89,9 +90,9 @@ export type GuestRow = {
 function searchCondition(q: string): SQL | undefined {
   const pattern = `%${escapeLike(q)}%`;
   const conditions: SQL[] = [
-    ilike(reservations.guestName, pattern),
-    ilike(customers.fullName, pattern),
-    ilike(eventTables.label, pattern),
+    foldedLike(reservations.guestName, pattern),
+    foldedLike(customers.fullName, pattern),
+    foldedLike(eventTables.label, pattern),
   ];
   const digits = q.replace(/\D/g, "").replace(/^0+/, "");
   if (digits.length >= 3) {

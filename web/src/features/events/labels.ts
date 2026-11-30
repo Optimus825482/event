@@ -1,4 +1,4 @@
-import type { EventStatus } from "@/domain/event-status";
+import { EVENT_STATUSES, canTransitionEvent, type EventStatus } from "@/domain/event-status";
 
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   draft: "Taslak",
@@ -16,6 +16,14 @@ export const EVENT_TRANSITION_ACTIONS: Record<EventStatus, { label: string }> = 
   completed: { label: "Tamamla" },
   cancelled: { label: "İptal et" },
 };
+
+/**
+ * Yöneticinin elle yapabileceği geçişler. Başlatma sistemin zamanlanmış geçişidir; elle hedef
+ * listesinde yer almaz (düğmesi yoktur).
+ */
+export function manualTransitionTargets(status: EventStatus): EventStatus[] {
+  return EVENT_STATUSES.filter((to) => to !== "active" && canTransitionEvent(status, to));
+}
 
 /** Geri dönüşü olmayan (terminal) hedefler onay ister; diğerleri doğrudan uygulanır. */
 export function transitionConfirmation(to: EventStatus): { title: string; description: string } | null {

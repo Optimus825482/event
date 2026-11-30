@@ -33,7 +33,7 @@ export function MarkNoShowsButton({ eventId, candidates }: { eventId: string; ca
         open={open}
         onOpenChange={setOpen}
         title="Gelmeyenler işaretlensin mi?"
-        description="Bekleyen ve onaylı tüm rezervasyonlar gelmedi olur; müşterilerin gelmedi sayısı artar."
+        description="Bekleyen ve onaylı tüm rezervasyonlar gelmedi olur; misafirlerin gelmedi sayısı artar."
         confirmText="İşaretle"
         cancelText="Vazgeç"
         variant="warning"

@@ -14,7 +14,7 @@ import { TagsEditor } from "@/features/customers/components/tags-editor";
 import { getCustomerDetail } from "@/features/customers/queries";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 
-export const metadata: Metadata = { title: "Müşteri | EventFlow" };
+export const metadata: Metadata = { title: "Misafir | EventFlow" };
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "Beklemede",
@@ -46,8 +46,8 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <div className="space-y-3">
-        <Link href="/customers" className="text-sm text-slate-400 hover:text-white">
-          ← Müşteriler
+        <Link href="/guests" className="rounded-sm text-sm text-slate-400 transition-colors duration-200 ease-out-quint hover:text-white focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:outline-none">
+          ← Misafirler
         </Link>
         <CustomerSummary
           fullName={customer.fullName}

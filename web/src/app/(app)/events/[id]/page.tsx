@@ -66,7 +66,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             {dateFormat.format(event.startsAt)}
             {event.endsAt ? ` – ${dateFormat.format(event.endsAt)}` : ""}
           </p>
-          <ArtistLine artistName={event.artistName} />
+          <ArtistLine
+            artistName={event.artistName}
+            href={can(actor, "archive", "view") ? (event.artistId ? `/artists/${event.artistId}` : "/artists") : undefined}
+          />
           {event.description ? <p className="max-w-3xl text-sm text-slate-300">{event.description}</p> : null}
           <div className="flex flex-wrap items-center gap-2">
             <EventActions

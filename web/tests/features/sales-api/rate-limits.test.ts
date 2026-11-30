@@ -14,6 +14,7 @@ describe("satış API hız sınırları", () => {
       sales_pay: { limit: 10, windowMs: 600_000, onFailure: "open" },
       sales_lookup_ip: { limit: 5, windowMs: 600_000, onFailure: "closed" },
       sales_lookup_pnr: { limit: 10, windowMs: 3_600_000, onFailure: "closed" },
+      sales_analytics: { limit: 600, windowMs: 600_000, onFailure: "open" },
     });
   });
 
@@ -23,6 +24,7 @@ describe("satış API hız sınırları", () => {
     expect((await broken.sales_lookup_pnr.check("k")).allowed).toBe(false);
     expect((await broken.sales_hold.check("k")).allowed).toBe(true);
     expect((await broken.sales_pay.check("k")).allowed).toBe(true);
+    expect((await broken.sales_analytics.check("k")).allowed).toBe(true);
   });
 
   it("gerçek veritabanında tutma sınırı IP başına 6'dır ve kapsamlar karışmaz", async () => {

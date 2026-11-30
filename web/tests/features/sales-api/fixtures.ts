@@ -8,10 +8,18 @@ import type { AsyncRateLimiter } from "@/lib/rate-limit";
 
 export const TEST_SECRET = randomBytes(24).toString("hex");
 
+export const TEST_ANALYTICS_SALT = "test-analytics-salt";
+
 export const allowAll: AsyncRateLimiter = { check: async () => ({ allowed: true }) };
 
 export function allowAllLimiters(): Record<SalesRateScope, AsyncRateLimiter> {
-  return { sales_hold: allowAll, sales_pay: allowAll, sales_lookup_ip: allowAll, sales_lookup_pnr: allowAll };
+  return {
+    sales_hold: allowAll,
+    sales_pay: allowAll,
+    sales_lookup_ip: allowAll,
+    sales_lookup_pnr: allowAll,
+    sales_analytics: allowAll,
+  };
 }
 
 /** Çağrı anahtarlarını kaydeder ve her zaman izin verir. */
@@ -43,6 +51,7 @@ export function makeApi(overrides: Partial<SalesDeps> = {}) {
       deferred.push(task);
     },
     sendEmail,
+    analyticsSalt: TEST_ANALYTICS_SALT,
     ...overrides,
   });
   return {

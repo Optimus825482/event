@@ -23,7 +23,7 @@ export function ReservationEventCard({ event }: { event: EventCardData }) {
   return (
     <Link
       href={`/reservations/${event.id}`}
-      className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-700/50 bg-slate-800/50 p-5 transition-[border-color,background-color] duration-150 hover:border-purple-500/40 hover:bg-slate-800"
+      className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-700/50 bg-slate-800/50 p-5 transition-[border-color,background-color] duration-150 hover:border-purple-500/40 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:outline-none"
     >
       <div className="min-w-0 space-y-2">
         <p className="truncate text-lg font-semibold text-white">{event.name}</p>

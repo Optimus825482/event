@@ -28,6 +28,19 @@ export type PayInput = {
   payment: { provider: "demo"; action: "approve" | "decline" };
 };
 
+/** Anonim ziyaret/ilgi ölçümü gövdesi (`POST /analytics`); kişisel veri taşımaz. */
+export type AnalyticsInput = {
+  visitorId: string;
+  sessionId: string;
+  device: "mobile" | "tablet" | "desktop";
+  referrerHost: string | null;
+  events: {
+    kind: "page_view" | "event_view" | "plan_open" | "seat_select" | "checkout_start";
+    eventId?: string;
+    path: string;
+  }[];
+};
+
 export type CoreClient = {
   listEvents(): Promise<EventCard[]>;
   getEvent(eventId: string): Promise<EventDetail>;
@@ -38,6 +51,8 @@ export type CoreClient = {
   payOrder(orderToken: string, input: PayInput, ctx: WriteContext): Promise<OrderResponse>;
   releaseOrder(orderToken: string, ctx: WriteContext): Promise<void>;
   lookupOrder(input: { pnr: string; lastName: string }, ctx: WriteContext): Promise<{ orderToken: string }>;
+  /** Ölçüm olaylarını iletir; kısa zaman aşımıyla çalışır, çağıran hatayı yutar. */
+  sendAnalytics(input: AnalyticsInput, ctx: WriteContext): Promise<void>;
 };
 
 type CoreConfig = { baseUrl: string; secret: string; fetch?: typeof fetch; timeoutMs?: number };
@@ -45,6 +60,7 @@ type CoreConfig = { baseUrl: string; secret: string; fetch?: typeof fetch; timeo
 const API_PREFIX = "/api/sales/v1";
 const DEFAULT_TIMEOUT_MS = 8000;
 const MEDIA_TIMEOUT_MS = 25000;
+const ANALYTICS_TIMEOUT_MS = 2000;
 const KNOWN_CODES: readonly string[] = SALES_ERROR_CODES;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -121,7 +137,7 @@ export function createCoreClient(config: CoreConfig): CoreClient {
   async function request(
     method: "GET" | "POST" | "DELETE",
     path: string,
-    options: { body?: unknown; ctx?: WriteContext; read?: "json" | "none" } = {},
+    options: { body?: unknown; ctx?: WriteContext; read?: "json" | "none"; timeoutMs?: number } = {},
   ): Promise<unknown> {
     const headers: Record<string, string> = {
       authorization: `Bearer ${config.secret}`,
@@ -129,14 +145,21 @@ export function createCoreClient(config: CoreConfig): CoreClient {
     };
     if (options.body !== undefined) headers["content-type"] = "application/json";
     if (options.ctx?.clientIp) headers["x-sales-client-ip"] = options.ctx.clientIp;
-    return requestRaw(method, path, headers, options.body, async (response) => {
-      if (options.read === "none") return undefined;
-      try {
-        return await response.json();
-      } catch {
-        throw new CoreError("core_unreachable", response.status);
-      }
-    });
+    return requestRaw(
+      method,
+      path,
+      headers,
+      options.body,
+      async (response) => {
+        if (options.read === "none") return undefined;
+        try {
+          return await response.json();
+        } catch {
+          throw new CoreError("core_unreachable", response.status);
+        }
+      },
+      options.timeoutMs,
+    );
   }
 
   const orderPath = (orderToken: string) => `/orders/${encodeURIComponent(orderToken)}`;
@@ -208,6 +231,25 @@ export function createCoreClient(config: CoreConfig): CoreClient {
     async lookupOrder(input, ctx) {
       const body = { pnr: input.pnr, lastName: input.lastName };
       return (await request("POST", "/orders/lookup", { body, ctx })) as { orderToken: string };
+    },
+    async sendAnalytics(input, ctx) {
+      const body = {
+        visitorId: input.visitorId,
+        sessionId: input.sessionId,
+        device: input.device,
+        referrerHost: input.referrerHost,
+        events: input.events.map((e) => ({
+          kind: e.kind,
+          ...(e.eventId === undefined ? {} : { eventId: e.eventId }),
+          path: e.path,
+        })),
+      };
+      await request("POST", "/analytics", {
+        body,
+        ctx,
+        read: "none",
+        timeoutMs: Math.min(timeoutMs, ANALYTICS_TIMEOUT_MS),
+      });
     },
   };
 }

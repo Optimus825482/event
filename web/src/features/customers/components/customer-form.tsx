@@ -52,7 +52,7 @@ export function CustomerForm({ customer }: Props) {
           ...(vip === "" ? {} : { vipScore: Number(vip) }),
         },
         () => router.refresh(),
-        "Müşteri güncellendi",
+        "Misafir güncellendi",
       );
       return;
     }
@@ -69,7 +69,7 @@ export function CustomerForm({ customer }: Props) {
           .filter(Boolean),
       },
       (data) => router.push(`/customers/${data.id}`),
-      "Müşteri oluşturuldu",
+      "Misafir oluşturuldu",
     );
   }
 
@@ -114,7 +114,7 @@ export function CustomerForm({ customer }: Props) {
         {failure && Object.keys(errors).length === 0 ? failure.message : null}
       </p>
       <Button type="submit" disabled={pending}>
-        {pending ? "Kaydediliyor…" : customer ? "Değişiklikleri kaydet" : "Müşteri oluştur"}
+        {pending ? "Kaydediliyor…" : customer ? "Değişiklikleri kaydet" : "Misafir oluştur"}
       </Button>
     </form>
   );

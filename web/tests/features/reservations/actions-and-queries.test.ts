@@ -113,6 +113,19 @@ describe("rezervasyon sorguları", () => {
     expect((await listReservations(db, admin, { eventId: event.id, status: "cancelled" })).total).toBe(1);
   });
 
+  it("arama rezervasyon kodunu kapsar: tam kod (tire/boşluk/küçük harf) ve parça kod", async () => {
+    const admin = await actorOf(adminActor());
+    const { event, table, customer } = await bookable();
+    const t2 = await createTable(db, event.id, { label: "B2" });
+    await seedReservation(db, { eventId: event.id, tableId: table.id, customerId: customer.id, bookingCode: "RXYZ789" });
+    await seedReservation(db, { eventId: event.id, tableId: t2.id, customerId: customer.id, bookingCode: "RQQQ222" });
+
+    for (const q of ["RXYZ789", "r-xyz 789", "xyz78"]) {
+      const result = await listReservations(db, admin, { eventId: event.id, q });
+      expect(result.items.map((i) => i.bookingCode), q).toEqual(["RXYZ789"]);
+    }
+  });
+
   it("liste ve detay seatedAt alanını taşır", async () => {
     const admin = await actorOf(adminActor());
     const { event, table, customer } = await bookable();

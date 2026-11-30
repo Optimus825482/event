@@ -1,14 +1,18 @@
 import type { ShellGroup, ShellItem } from "./shell-nav";
 
+/** `prefix` yolun kendisi ya da öncülüdür; önekteki `*` tek bir yol parçasına (ör. etkinlik kimliği) uyar. */
 export function pathMatches(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  if (!prefix.includes("*")) return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  const want = prefix.split("/");
+  const have = pathname.split("/");
+  return have.length >= want.length && want.every((part, index) => part === "*" || part === have[index]);
 }
 
 /** Yola en uzun önekle uyan modül; hiçbiri uymazsa ilk modül (ör. ana sayfa, bildirimler). */
 export function findActiveGroup(groups: readonly ShellGroup[], pathname: string): ShellGroup | undefined {
   let best: { group: ShellGroup; length: number } | undefined;
   for (const group of groups) {
-    const prefixes = [...group.items.map((i) => i.href), ...group.extraPrefixes];
+    const prefixes = [...group.items.flatMap((i) => [i.href, ...(i.activePrefixes ?? [])]), ...group.extraPrefixes];
     for (const prefix of prefixes) {
       if (pathMatches(pathname, prefix) && (!best || prefix.length > best.length)) {
         best = { group, length: prefix.length };
@@ -23,6 +27,7 @@ export function findActiveGroup(groups: readonly ShellGroup[], pathname: string)
  * (ör. /fnb/team ve /fnb/team/events) yola uymuyorsa etkindir.
  */
 export function isItemActive(pathname: string, item: ShellItem, siblings: readonly ShellItem[] = []): boolean {
+  if (item.activePrefixes?.some((prefix) => pathMatches(pathname, prefix))) return true;
   if (!pathMatches(pathname, item.href)) return false;
   if (pathname === item.href) return true;
   return !siblings.some((other) => other.href.length > item.href.length && pathMatches(pathname, other.href));
@@ -40,14 +45,22 @@ const ROUTE_LABELS: Record<string, string> = {
   invitation: "Davetiye",
   reservations: "Rezervasyonlar",
   guests: "Misafirler",
-  customers: "Müşteriler",
+  customers: "Misafirler",
+  buyers: "Müşteriler",
+  definitions: "Tanımlamalar",
+  host: "Karşılama",
+  artists: "Sanatçılar",
+  archive: "Arşiv",
+  studio: "Stüdyo",
+  "sales-site": "Satış Sitesi",
+  "ticket-sales": "Bilet Satış",
   "check-in": "Check-in",
-  staff: "Ekipler",
-  venues: "Şablonlar",
-  templates: "Davetiye Şablonları",
-  team: "Ekip Panosu",
+  staff: "Ekip",
+  venues: "Yerleşim Şablonları",
+  templates: "Şablonlar",
+  team: "Ekip",
   reports: "Raporlar",
-  members: "Ekibim",
+  members: "Üyeler",
   reviews: "Değerlendirmeler",
   notifications: "Bildirimler",
   admin: "Yönetim",

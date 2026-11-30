@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
 import { eventTables, orders, paymentAttempts, tableSeatSlots, tickets } from "@/db/schema";
 import { seatNoShown, type SaleCategory } from "@/domain/seating";
@@ -134,8 +135,8 @@ function searchCondition(term: string): SQL | undefined {
   const pattern = `%${escapeLike(term)}%`;
   const conditions: SQL[] = [
     ilike(orders.pnr, pattern),
-    ilike(orders.buyerFirstName, pattern),
-    ilike(orders.buyerLastName, pattern),
+    foldedLike(orders.buyerFirstName, pattern),
+    foldedLike(orders.buyerLastName, pattern),
   ];
   const compact = term.replace(/[^0-9a-z]/gi, "");
   if (compact !== "" && compact !== term) conditions.push(ilike(orders.pnr, `%${escapeLike(compact)}%`));

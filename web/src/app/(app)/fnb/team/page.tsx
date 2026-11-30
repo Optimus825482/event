@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Award, CalendarDays, ClipboardCheck, Users, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
+import { can } from "@/features/auth/policy";
 import {
   EventStatusBadge,
   formatDateTime,
@@ -21,7 +23,11 @@ export const metadata: Metadata = { title: "Kaptan Paneli | EventFlow" };
 
 export default async function LeaderDashboardPage() {
   const actor = await requirePolicyActor();
-  if (!canUseLeaderPanel(actor)) return <LeaderNoAccess />;
+  if (!canUseLeaderPanel(actor)) {
+    // Kaptan paneli yok ama personel izni var: "Ekip" başlığının Personel sekmesine iner.
+    if (can(actor, "staff", "view")) redirect("/staff");
+    return <LeaderNoAccess />;
+  }
   const data = await getLeaderDashboard(db, actor);
 
   return (
@@ -87,10 +93,10 @@ export default async function LeaderDashboardPage() {
                   <li key={event.id}>
                     <Link
                       href={REVIEW_ROUTES.event(event.id)}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 p-3 transition-colors hover:border-cyan-500/40 hover:bg-slate-800 focus-visible:outline-2"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 p-3 transition-colors duration-200 ease-out-quint hover:border-cyan-500/40 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                     >
-                      <span>
-                        <span className="block font-medium text-white">{event.name}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-white">{event.name}</span>
                         <span className="block text-sm text-slate-400">{formatDateTime(event.startsAt)}</span>
                       </span>
                       <EventStatusBadge status={event.status} />

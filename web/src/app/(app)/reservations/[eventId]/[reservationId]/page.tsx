@@ -65,7 +65,7 @@ export default async function ReservationDetailPage({ params }: { params: Params
           <dd>{reservation.guestCount}</dd>
           {customer ? (
             <>
-              <dt className="text-muted-foreground">Müşteri</dt>
+              <dt className="text-muted-foreground">Misafir</dt>
               <dd>
                 <Link href={`/customers/${customer.id}`} className="hover:underline">
                   {customer.fullName}

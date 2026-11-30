@@ -129,6 +129,40 @@ export const lookupBodySchema = z.strictObject({
 });
 export type LookupBody = z.infer<typeof lookupBodySchema>;
 
+// --- Ziyaret ve ilgi ölçümü ---
+export const ANALYTICS_EVENT_KINDS = ["page_view", "event_view", "plan_open", "seat_select", "checkout_start"] as const;
+export const ANALYTICS_DEVICES = ["mobile", "tablet", "desktop"] as const;
+export const ANALYTICS_MAX_EVENTS = 20;
+
+/** Tarayıcıda üretilen rastgele kimlik; çekirdek ham değeri saklamaz. */
+const analyticsId = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+
+const analyticsEventSchema = z
+  .strictObject({
+    kind: z.enum(ANALYTICS_EVENT_KINDS),
+    eventId: uuid().optional(),
+    /** Sorgu dizesi içermeyen yol; çekirdek değişken parçaları ayrıca normalize eder. */
+    path: z.string().min(1).max(200).startsWith("/"),
+  })
+  .refine((event) => event.kind === "page_view" || event.eventId !== undefined, {
+    path: ["eventId"],
+    message: "Bu olay türünde eventId zorunludur",
+  });
+
+export const analyticsBodySchema = z.strictObject({
+  visitorId: analyticsId,
+  sessionId: analyticsId,
+  device: z.enum(ANALYTICS_DEVICES),
+  /** Yalnızca alan adı (küçük harf); yoksa null. */
+  referrerHost: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9.-]+$/)
+    .nullable(),
+  events: z.array(analyticsEventSchema).min(1).max(ANALYTICS_MAX_EVENTS),
+});
+export type AnalyticsBody = z.infer<typeof analyticsBodySchema>;
+
 // --- Yanıt şemaları ---
 export const eventCardSchema = z.strictObject({
   id: z.string(),
@@ -236,6 +270,8 @@ export const orderResponseSchema = z.strictObject({
 export type OrderResponse = z.infer<typeof orderResponseSchema>;
 
 export const lookupResponseSchema = z.strictObject({ orderToken: z.string() });
+
+export const analyticsResponseSchema = z.strictObject({ accepted: z.number().int().nonnegative() });
 
 export const errorBodySchema = z.strictObject({
   error: z.strictObject({

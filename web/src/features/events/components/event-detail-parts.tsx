@@ -4,10 +4,21 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { countdownParts } from "../board";
 
-/** Sanatçı satırı: yalnızca sanatçı adı doluysa gösterilir. */
-export function ArtistLine({ artistName }: { artistName: string | null | undefined }) {
+/** Sanatçı satırı: yalnızca sanatçı adı doluysa gösterilir. `href` verilirse ad sanatçı sayfasına bağlanır. */
+export function ArtistLine({ artistName, href }: { artistName: string | null | undefined; href?: string }) {
   if (!artistName) return null;
-  return <p className="text-sm text-slate-300">Sanatçı: {artistName}</p>;
+  return (
+    <p className="text-sm text-slate-300">
+      Sanatçı:{" "}
+      {href ? (
+        <Link href={href} className="rounded-sm font-medium text-blue-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500">
+          {artistName}
+        </Link>
+      ) : (
+        artistName
+      )}
+    </p>
+  );
 }
 
 /** Geri sayım şeridi: kalan gün/saat/dakika; başlamış etkinlik için kısa bir durum cümlesi. */

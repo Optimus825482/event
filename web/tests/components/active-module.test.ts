@@ -14,6 +14,17 @@ describe("findActiveGroup", () => {
     expect(findActiveGroup(groups, "/import/assignments/x")?.key).toBe("events");
   });
 
+  it("joker önek tek yol parçasına uyar ve kısa düz önekten önce gelir", () => {
+    const withFnb: ShellGroup[] = [
+      ...groups,
+      { key: "fnb", label: "F&B", accent: "cyan", icon: "star", extraPrefixes: ["/events/*/venue"], items: [{ href: "/fnb", label: "Pano", icon: "star" }] },
+    ];
+    expect(findActiveGroup(withFnb, "/events/abc/venue")?.key).toBe("fnb");
+    expect(findActiveGroup(withFnb, "/events/abc/venue/edit")?.key).toBe("fnb");
+    expect(findActiveGroup(withFnb, "/events/abc/tables")?.key).toBe("events");
+    expect(findActiveGroup(withFnb, "/events/abc")?.key).toBe("events");
+  });
+
   it("uyuşmayan yolda ilk modüle düşer", () => {
     expect(findActiveGroup(groups, "/")?.key).toBe("events");
   });
@@ -48,36 +59,36 @@ describe("isItemActive", () => {
   });
 });
 
+describe("activePrefixes", () => {
+  const team: ShellItem = { href: "/fnb/team", label: "Ekip", icon: "users", activePrefixes: ["/staff"] };
+  const templates: ShellItem = { href: "/fnb/templates", label: "Şablonlar", icon: "layout-template", activePrefixes: ["/venues"] };
+  const fnb: ShellGroup = { key: "fnb", label: "F&B", accent: "cyan", icon: "star", extraPrefixes: [], items: [team, templates] };
+
+  it("sekme yolu, öğesi olmasa da öğeyi ve modülü etkin kılar", () => {
+    expect(isItemActive("/staff", team, fnb.items)).toBe(true);
+    expect(isItemActive("/staff/abc", team, fnb.items)).toBe(true);
+    expect(isItemActive("/venues", templates, fnb.items)).toBe(true);
+    expect(isItemActive("/venues", team, fnb.items)).toBe(false);
+    expect(findActiveGroup([...groups, fnb], "/staff/abc")?.key).toBe("fnb");
+  });
+});
+
 describe("buildCrumbs F&B ekip yolları", () => {
   const navLinks = new Set(NAV_ITEMS.map((i) => i.href));
   const id = "3f2c1a9e-1111-4222-8333-444455556666";
-  const navLabel = (href: string) => NAV_ITEMS.find((i) => i.href === href)?.label;
 
-  it("ekip üyesi sayfası kırıntıları Türkçe ve menü etiketleriyle aynıdır", () => {
+  it("ekip sayfaları menüdeki Ekip başlığı altında kırıntılanır", () => {
     expect(buildCrumbs(`/fnb/team/members/${id}`, navLinks)).toEqual([
-      { label: "Ekip Panosu", href: "/fnb/team" },
-      { label: "Ekibim", href: "/fnb/team/members" },
+      { label: "Ekip", href: "/fnb/team" },
+      { label: "Üyeler", href: null },
       { label: "Detay", href: null },
     ]);
-    expect(navLabel("/fnb/team")).toBe("Ekip Panosu");
-    expect(navLabel("/fnb/team/members")).toBe("Ekibim");
-  });
-
-  it("raporlar sayfası Türkçe etiketlenir; /fnb tek başına Etkinlikler kalır", () => {
-    expect(buildCrumbs("/fnb/team/reports", navLinks)).toEqual([
-      { label: "Ekip Panosu", href: "/fnb/team" },
-      { label: "Raporlar", href: null },
+    expect(buildCrumbs(`/fnb/team/reviews/${id}`, navLinks)).toEqual([
+      { label: "Ekip", href: "/fnb/team" },
+      { label: "Değerlendirmeler", href: null },
+      { label: "Detay", href: null },
     ]);
     expect(buildCrumbs("/fnb", navLinks)).toEqual([{ label: "Pano", href: null }]);
-  });
-
-  it("değerlendirme kurulu kırıntıları Türkçe ve menü etiketiyle aynıdır", () => {
-    expect(buildCrumbs(`/fnb/team/reviews/${id}`, navLinks)).toEqual([
-      { label: "Ekip Panosu", href: "/fnb/team" },
-      { label: "Değerlendirmeler", href: "/fnb/team/reviews" },
-      { label: "Detay", href: null },
-    ]);
-    expect(navLabel("/fnb/team/reviews")).toBe("Değerlendirmeler");
   });
 });
 

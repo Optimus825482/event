@@ -1,5 +1,6 @@
-import { Calendar, Clock, Search, Ticket, UserCheck } from "lucide-react";
+import { Calendar, Clock, History, Search, Ticket, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
@@ -16,17 +17,27 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
+const TABS = [
+  { scope: "upcoming", label: "Yaklaşan", href: "/reservations" },
+  { scope: "past", label: "Geçmiş", href: "/reservations?tab=past" },
+] as const;
+
 export default async function ReservationsDashboardPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
   const sp = await searchParams;
-  const { actor, search, items, todayCount } = await loadReservationDashboard({
+  const { actor, search, scope, items, todayCount } = await loadReservationDashboard({
     search: first(sp.search),
+    tab: first(sp.tab),
   });
-  const next = items[0];
-  const others = items.slice(1);
+  const past = scope === "past";
+  // Hero yalnızca "Yaklaşan" sekmesinde ve arama yokken en yakın etkinliği öne çıkarır.
+  const next = past || search ? undefined : items[0];
+  const listed = next ? items.slice(1) : items;
+  const showList = past || Boolean(search) || items.length > 1;
+  const basePath = past ? "/reservations?tab=past" : "/reservations";
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8 md:space-y-8">
@@ -36,7 +47,26 @@ export default async function ReservationsDashboardPage({
         icon={<Ticket className="size-8 text-purple-400" />}
       />
 
-      {next && !search ? (
+      <nav aria-label="Etkinlik dönemi" className="flex gap-2">
+        {TABS.map((tab) => {
+          const active = tab.scope === scope;
+          return (
+            <Link
+              key={tab.scope}
+              href={tab.href}
+              aria-current={active ? "page" : undefined}
+              className={buttonVariants({
+                variant: active ? "default" : "outline",
+                className: active ? "h-11 bg-purple-600 text-white hover:bg-purple-500" : "h-11",
+              })}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {past ? null : next ? (
         <ReservationsHero
           event={next}
           canCheckIn={can(actor, "check_in", "view")}
@@ -45,48 +75,51 @@ export default async function ReservationsDashboardPage({
         <EmptyState
           icon={<Calendar />}
           title="Yaklaşan etkinlik bulunmuyor"
-          description="Yayınlanan etkinlikler burada görünür."
+          description="Entertainment bir etkinlik tanımladığında burada görünür. Önceki etkinlikler Geçmiş sekmesindedir."
         />
       )}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-        <StatCard
-          tone="purple"
-          icon={<Calendar className="size-5" />}
-          value={items.length}
-          label="Yaklaşan Etkinlik"
-        />
-        <StatCard
-          tone="amber"
-          icon={<Clock className="size-5" />}
-          value={todayCount}
-          label="Bugün"
-        />
-        <StatCard
-          tone="emerald"
-          icon={<UserCheck className="size-5" />}
-          value={next?.checkedInCount ?? 0}
-          label="Check-in"
-          className="col-span-2 md:col-span-1"
-        />
-      </div>
+      {past ? null : (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          <StatCard
+            tone="purple"
+            icon={<Calendar className="size-5" />}
+            value={items.length}
+            label="Yaklaşan Etkinlik"
+          />
+          <StatCard
+            tone="amber"
+            icon={<Clock className="size-5" />}
+            value={todayCount}
+            label="Bugün"
+          />
+          <StatCard
+            tone="emerald"
+            icon={<UserCheck className="size-5" />}
+            value={items[0]?.checkedInCount ?? 0}
+            label="Check-in"
+            className="col-span-2 md:col-span-1"
+          />
+        </div>
+      )}
 
-      {items.length > 1 || search ? (
+      {showList ? (
         <section className="space-y-4" aria-labelledby="all-events">
           <div className="flex items-center justify-between px-1">
             <h2
               id="all-events"
               className="text-base font-semibold tracking-wide text-white md:text-lg"
             >
-              Tüm Yaklaşan Etkinlikler
+              {past ? "Geçmiş Etkinlikler" : "Tüm Yaklaşan Etkinlikler"}
             </h2>
-            <span className="rounded-full border border-purple-500/30 px-3 py-1 text-sm text-purple-300">
+            <span className="rounded-full border border-purple-500/30 px-3 py-1 text-sm text-purple-300 tabular-nums">
               {items.length}
             </span>
           </div>
 
           <form className="flex flex-wrap gap-2" role="search">
-            <div className="relative min-w-64 flex-1">
+            {past ? <input type="hidden" name="tab" value="past" /> : null}
+            <div className="relative min-w-0 flex-1 basis-56">
               <Search
                 className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-500"
                 aria-hidden
@@ -108,17 +141,34 @@ export default async function ReservationsDashboardPage({
             >
               Ara
             </button>
+            {search ? (
+              <Link href={basePath} className={buttonVariants({ variant: "ghost", className: "h-12" })}>
+                Temizle
+              </Link>
+            ) : null}
           </form>
 
-          {items.length === 0 ? (
+          {listed.length === 0 ? (
             <EmptyState
+              icon={past ? <History /> : <Calendar />}
               title={
-                search ? "Etkinlik bulunamadı" : "Yaklaşan etkinlik bulunmuyor"
+                search
+                  ? "Aramaya uyan etkinlik bulunamadı"
+                  : past
+                    ? "Geçmiş etkinlik bulunmuyor"
+                    : "Yaklaşan etkinlik bulunmuyor"
+              }
+              description={
+                search
+                  ? "Yazımı kontrol edin ya da aramayı temizleyin."
+                  : past
+                    ? "Tarihi geçen etkinlikler burada listelenir; rezervasyon listelerine buradan ulaşılır."
+                    : undefined
               }
             />
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {(search ? items : others).map((event) => (
+              {listed.map((event) => (
                 <ReservationEventCard key={event.id} event={event} />
               ))}
             </div>

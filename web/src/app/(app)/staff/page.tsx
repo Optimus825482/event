@@ -11,19 +11,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
+import { isAdmin } from "@/features/auth/scope";
+import { REVIEW_ROUTES } from "@/features/reviews/routes";
 import { listStaffReviewSummaries } from "@/features/reviews/staff-summary";
 import { DepartmentCards } from "@/features/staff/components/department-cards";
 import { ReviewSummaryTable } from "@/features/staff/components/review-summary-table";
 import { StaffFilters } from "@/features/staff/components/staff-filters";
 import { StaffForm } from "@/features/staff/components/staff-form";
 import { StaffImport } from "@/features/staff/components/staff-import";
-import { StaffTabs, type StaffTabKey } from "@/features/staff/components/staff-tabs";
+import type { StaffTabKey } from "@/features/staff/components/staff-tabs";
 import { TeamCardsGrid } from "@/features/staff/components/team-cards-grid";
 import { getStaffStats, listDepartmentCards } from "@/features/staff/overview-queries";
 import { getStaffFormOptions, listStaff } from "@/features/staff/queries";
 import { staffFilterSchema } from "@/features/staff/schemas";
+import { TeamSectionTabs } from "@/features/staffing/components/team-section-tabs";
 import { listTeamCards } from "@/features/staffing/team-cards";
 import { canOpenTeamOrganization } from "@/features/staffing/team-organization-access";
+import { teamSectionTabs } from "@/features/staffing/team-sections";
 
 export const metadata: Metadata = { title: "Personel | EventFlow" };
 
@@ -48,16 +52,19 @@ export default async function StaffPage({
   const tab: StaffTabKey = available.find((key) => key === requested) ?? "people";
 
   const canImport = can(actor, "staff", "create");
-  const canSettings = can(actor, "staff", "edit");
+  // Kuruluş katalogları Sistem Yönetimi → Tanımlamalar altındadır; kısayol yalnızca admine gösterilir.
+  const canSettings = isAdmin(actor) && can(actor, "settings", "view");
+  const sectionTabs = teamSectionTabs(actor);
+  const hasReviewsSection = sectionTabs.some((item) => item.key === "reviews");
   const headerActions =
     canImport || canSettings ? (
       <div className="flex flex-wrap gap-2">
         {canImport ? <StaffImport /> : null}
         {canSettings ? (
           <Button asChild variant="outline" size="sm">
-            <Link href="/settings/organization">
+            <Link href="/admin/definitions">
               <Settings aria-hidden className="size-4" />
-              Kuruluş ayarları
+              Tanımlamalar
             </Link>
           </Button>
         ) : null}
@@ -67,10 +74,12 @@ export default async function StaffPage({
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Personel" description="Personel, ekipler ve değerlendirmeler" actions={headerActions} />
-      <StaffTabs active={tab} available={available} />
+      <TeamSectionTabs tabs={sectionTabs} active={tab === "reviews" ? (hasReviewsSection ? "reviews" : null) : tab} />
       {tab === "people" ? <PeopleTab actor={actor} raw={raw} /> : null}
       {tab === "teams" ? <TeamsTab actor={actor} /> : null}
-      {tab === "reviews" ? <ReviewsTab actor={actor} /> : null}
+      {tab === "reviews" ? (
+        <ReviewsTab actor={actor} backHref={hasReviewsSection ? REVIEW_ROUTES.reviews : null} />
+      ) : null}
     </div>
   );
 }
@@ -165,7 +174,23 @@ async function TeamsTab({ actor }: { actor: Actor }) {
   return <TeamCardsGrid teams={teamCards} canOrganize={canOpenTeamOrganization(actor)} />;
 }
 
-async function ReviewsTab({ actor }: { actor: Actor }) {
+/**
+ * Personel puan özeti. Sekme çubuğunda ayrı sekmesi yoktur ("Değerlendirmeler" sekmesi etkinlik bazlı
+ * değerlendirme listesidir); o sayfadan bağlantıyla açılır ve aynı sekme etkin görünür.
+ */
+async function ReviewsTab({ actor, backHref }: { actor: Actor; backHref: string | null }) {
   const rows = await listStaffReviewSummaries(db, actor);
-  return <ReviewSummaryTable rows={rows} />;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-white">Personel puan özeti</h2>
+        {backHref ? (
+          <Button asChild variant="outline" size="sm">
+            <Link href={backHref}>Etkinlik değerlendirmeleri</Link>
+          </Button>
+        ) : null}
+      </div>
+      <ReviewSummaryTable rows={rows} />
+    </div>
+  );
 }

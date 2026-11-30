@@ -1,4 +1,5 @@
 import { desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
 import { customers, customerTags, events, guestNotes, reservations, users } from "@/db/schema";
 import { authorize, type PolicyActor } from "@/features/auth/policy";
@@ -10,7 +11,7 @@ type Executor = Db | Tx;
 
 function searchCondition(q: string): SQL | undefined {
   const pattern = `%${escapeLike(q)}%`;
-  const conditions: SQL[] = [ilike(customers.fullName, pattern), ilike(customers.email, pattern)];
+  const conditions: SQL[] = [foldedLike(customers.fullName, pattern), ilike(customers.email, pattern)];
   // Telefon: yalnızca rakamlarla, baştaki 0'lar atılarak normalize numaranın içinde aranır.
   const digits = q.replace(/\D/g, "").replace(/^0+/, "");
   if (digits.length >= 3) conditions.push(ilike(customers.phoneNormalized, `%${digits}%`));

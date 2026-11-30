@@ -38,7 +38,7 @@ async function findByContact(executor: Db | Tx, key: Normalized): Promise<FoundC
 export async function findOrCreateCustomer(executor: Db | Tx, input: FindOrCreateInput): Promise<FoundCustomer> {
   if (input.customerId) {
     const [row] = await executor.select(SELECTED).from(customers).where(eq(customers.id, input.customerId));
-    if (!row) throw new DomainError("not_found", "Müşteri bulunamadı");
+    if (!row) throw new DomainError("not_found", "Misafir bulunamadı");
     return row;
   }
 
@@ -50,7 +50,7 @@ export async function findOrCreateCustomer(executor: Db | Tx, input: FindOrCreat
   if (existing) return existing;
 
   const fullName = input.fullName?.trim();
-  if (!fullName) throw new DomainError("not_found", "Müşteri bulunamadı");
+  if (!fullName) throw new DomainError("not_found", "Misafir bulunamadı");
 
   const [created] = await executor
     .insert(customers)
@@ -67,6 +67,6 @@ export async function findOrCreateCustomer(executor: Db | Tx, input: FindOrCreat
 
   // Başka bir bağlantı aynı telefon/e-postayı az önce yazdı; onun satırını oku.
   const winner = await findByContact(executor, key);
-  if (!winner) throw new DomainError("conflict", "Müşteri kaydı oluşturulamadı, yeniden deneyin");
+  if (!winner) throw new DomainError("conflict", "Misafir kaydı oluşturulamadı, yeniden deneyin");
   return winner;
 }

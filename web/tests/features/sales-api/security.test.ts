@@ -52,6 +52,7 @@ describe("satış API güvenliği", () => {
       sales_pay: countingLimiter(),
       sales_lookup_ip: countingLimiter(),
       sales_lookup_pnr: countingLimiter(),
+      sales_analytics: countingLimiter(),
     };
     const { event, table, create } = await setup();
     const pending = await create();
@@ -110,7 +111,9 @@ describe("satış API güvenliği", () => {
     const pending = await create();
     const before = await orderCount();
     const deny = denyLimiter(42);
-    const api = makeApi({ limiters: { sales_hold: deny, sales_pay: deny, sales_lookup_ip: deny, sales_lookup_pnr: deny } });
+    const api = makeApi({
+      limiters: { sales_hold: deny, sales_pay: deny, sales_lookup_ip: deny, sales_lookup_pnr: deny, sales_analytics: deny },
+    });
     const responses = [
       await api.createOrder(
         req("POST", O, { body: { eventId: event.id, items: [{ tableId: table.id, quantity: 2 }], clientKey: randomUUID() } }),
@@ -249,5 +252,5 @@ describe("satış API güvenliği", () => {
 
 function limitersOf(): Record<SalesRateScope, AsyncRateLimiter> {
   const allow: AsyncRateLimiter = { check: async () => ({ allowed: true }) };
-  return { sales_hold: allow, sales_pay: allow, sales_lookup_ip: allow, sales_lookup_pnr: allow };
+  return { sales_hold: allow, sales_pay: allow, sales_lookup_ip: allow, sales_lookup_pnr: allow, sales_analytics: allow };
 }
