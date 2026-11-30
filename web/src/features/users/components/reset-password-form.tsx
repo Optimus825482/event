@@ -35,7 +35,7 @@ export function ResetPasswordForm({ userId, onDone }: { userId: string; onDone?:
   }
 
   return (
-    <form onSubmit={onReset} className="flex flex-wrap items-end gap-3" noValidate>
+    <form method="post" onSubmit={onReset} className="flex flex-wrap items-end gap-3" noValidate>
       <div className="w-full max-w-xs">
         <Field id="new-password" label="Yeni parola" errors={state?.fieldErrors?.password} hint={PASSWORD_RULE_HINT}>
           <Input id="new-password" name="password" type="password" autoComplete="new-password" required />

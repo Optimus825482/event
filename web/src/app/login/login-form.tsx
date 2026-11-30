@@ -50,8 +50,9 @@ export function LoginForm({ next }: { next: string | null }) {
     }
   }
 
+  // method="post": JS yüklenmeden gönderilirse tarayıcı parolayı adres çubuğuna/geçmişe yazmasın.
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-xl bg-slate-800 p-8" noValidate>
+    <form method="post" onSubmit={handleSubmit} className="space-y-6 rounded-xl bg-slate-800 p-8" noValidate>
       <div
         role="alert"
         aria-live="polite"

@@ -60,7 +60,7 @@ export function ChangePasswordForm() {
   const list = (key: string) => (errors[key] ? [errors[key]] : undefined);
   const describe = (key: string, id: string) => (errors[key] ? `${id}-error` : undefined);
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="space-y-4" noValidate>
       <div
         role="alert"
         className={formError ? "rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400" : "sr-only"}

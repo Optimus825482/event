@@ -71,7 +71,7 @@ export function CreateUserForm({
 
   const errors = state?.fieldErrors;
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
+    <form method="post" onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
       <Field id="username" label="Kullanıcı adı" errors={errors?.username}>
         <Input id="username" name="username" autoComplete="off" required aria-invalid={Boolean(errors?.username)} />
       </Field>
