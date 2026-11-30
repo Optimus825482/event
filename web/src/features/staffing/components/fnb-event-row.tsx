@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileDown, FileSpreadsheet, Layout, Users } from "lucide-react";
+import { ClipboardCheck, FileDown, FileSpreadsheet, Layout, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { DepartmentEventRow } from "@/features/events/department-list";
@@ -26,6 +26,8 @@ export function fnbReportHref(eventId: string): string {
 }
 
 export type FnbEventAccess = {
+  /** F&B gider kalemleri sayfası (F&B yöneticisi/asistanı). */
+  canCosts?: boolean;
   /** Salon yerleşimi sayfası (`events:view` + `venues:view`). */
   canLayout: boolean;
   /** Ekip organizasyonu sayfası (`staff:view` + `events:view`). */
@@ -86,6 +88,12 @@ export function FnbEventRow({
             <Link href={teamHref} className={actionClass}>
               <Users aria-hidden className="size-4" />
               Ekip organizasyonu
+            </Link>
+          ) : null}
+          {access.canCosts ? (
+            <Link href={`/fnb/events/${event.id}/costs`} className={actionClass}>
+              <Wallet aria-hidden className="size-4" />
+              Giderler
             </Link>
           ) : null}
           {access.canImport ? (

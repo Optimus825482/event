@@ -1,9 +1,12 @@
-import { asc, eq, type SQL, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { eventFinanceItems } from "@/db/schema";
 import { getSaleSettings } from "@/features/seating/settings-service";
 import type { CasinoCostMode } from "./constants";
+import { type EffectiveAmounts, effectiveAmounts } from "./effective";
+import { type FinanceHeadcount, getFinanceHeadcount } from "./headcount";
 import type { FinanceItemRow } from "./items-service";
+import { addMoney } from "./money";
 import { getFinancePlan } from "./plan-service";
 
 /** Sözleşme §4.2 biçimi; Faz 9 arşivi tüketir. */
@@ -37,32 +40,55 @@ export async function getFinanceItems(ex: Db | Tx, eventId: string): Promise<Fin
     .orderBy(asc(eventFinanceItems.sortOrder), asc(eventFinanceItems.createdAt));
 }
 
-/** Finans özeti. Yetki denetimi yoktur; çağıran yapar. Toplamlar SQL `numeric` ile hesaplanır. */
-export async function getFinanceSummary(ex: Db | Tx, eventId: string): Promise<FinanceSummary> {
-  const i = eventFinanceItems;
-  const total = (expr: SQL) => sql<string>`coalesce(${expr}, 0)::numeric(15,2)::text`;
+export type ResolvedFinanceItem = FinanceItemRow & EffectiveAmounts;
+
+/** Kalemler, etkin tutarlarıyla: kişi başı kalemler kişi sayısıyla çarpılmış gelir. */
+export async function getResolvedFinanceItems(
+  ex: Db | Tx,
+  eventId: string,
+  headcount: Pick<FinanceHeadcount, "expected" | "attended">,
+): Promise<ResolvedFinanceItem[]> {
+  const rows = await getFinanceItems(ex, eventId);
+  return rows.map((row) => ({ ...row, ...effectiveAmounts(row, headcount) }));
+}
+
+const sum = (amounts: string[]) => addMoney(...amounts);
+
+/**
+ * Finans özeti. Yetki denetimi yoktur; çağıran yapar. Tutarlar etkin tutardır (kişi başı kalemler kişi
+ * sayısıyla çarpılır) ve `bigint` ile toplanır.
+ */
+export async function getFinanceSummary(
+  ex: Db | Tx,
+  eventId: string,
+  /** Çağıranın aynı görüntüden zaten okuduğu veriler; verilirse yeniden okunmaz. */
+  preloaded: { headcount?: FinanceHeadcount; items?: ResolvedFinanceItem[] } = {},
+): Promise<FinanceSummary> {
   // Sıralı okuma: işlem (tek bağlantı) içinde eşzamanlı sorgu pg'de kullanımdan kaldırılmış bir kullanımdır.
-  const [totals] = await ex
-      .select({
-        estimatedExpense: total(sql`sum(${i.estimatedAmount}) filter (where ${i.direction} = 'expense')`),
-        actualExpense: total(sql`sum(${i.actualAmount}) filter (where ${i.direction} = 'expense')`),
-        estimatedOtherIncome: total(sql`sum(${i.estimatedAmount}) filter (where ${i.direction} = 'income')`),
-        actualOtherIncome: total(sql`sum(${i.actualAmount}) filter (where ${i.direction} = 'income')`),
-        artistFee: sql<string | null>`(sum(coalesce(${i.actualAmount}, ${i.estimatedAmount})) filter (where ${i.direction} = 'expense' and ${i.category} = 'artist_fee'))::numeric(15,2)::text`,
-      })
-      .from(i)
-      .where(eq(i.eventId, eventId));
-  const items = await getFinanceItems(ex, eventId);
+  const headcount = preloaded.headcount ?? (await getFinanceHeadcount(ex, eventId));
+  const items = preloaded.items ?? (await getResolvedFinanceItems(ex, eventId, headcount));
   const plan = await getFinancePlan(ex, eventId);
   const settings = await getSaleSettings(ex, eventId);
 
+  const expenses = items.filter((item) => item.direction === "expense");
+  const incomes = items.filter((item) => item.direction === "income");
+  const actuals = (rows: ResolvedFinanceItem[]) => rows.flatMap((row) => (row.actualAmount === null ? [] : [row.actualAmount]));
+  const artistFees = expenses.filter((item) => item.category === "artist_fee");
+  const totals = {
+    estimatedExpense: sum(expenses.map((item) => item.estimatedAmount)),
+    actualExpense: sum(actuals(expenses)),
+    estimatedOtherIncome: sum(incomes.map((item) => item.estimatedAmount)),
+    actualOtherIncome: sum(actuals(incomes)),
+    artistFee: artistFees.length === 0 ? null : sum(artistFees.map((item) => item.actualAmount ?? item.estimatedAmount)),
+  };
+
   return {
     currency: settings.currency,
-    estimatedExpense: totals?.estimatedExpense ?? "0.00",
-    actualExpense: totals?.actualExpense ?? "0.00",
-    estimatedOtherIncome: totals?.estimatedOtherIncome ?? "0.00",
-    actualOtherIncome: totals?.actualOtherIncome ?? "0.00",
-    artistFee: totals?.artistFee ?? null,
+    estimatedExpense: totals.estimatedExpense,
+    actualExpense: totals.actualExpense,
+    estimatedOtherIncome: totals.estimatedOtherIncome,
+    actualOtherIncome: totals.actualOtherIncome,
+    artistFee: totals.artistFee,
     targetProfit: plan.targetProfit,
     casinoCostMode: plan.casinoCostMode,
     casinoTransferPrice: plan.casinoTransferPrice,

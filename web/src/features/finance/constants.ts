@@ -36,6 +36,28 @@ export const CATEGORIES_BY_DIRECTION: Record<FinanceDirection, readonly FinanceC
   income: ["sponsorship", "other"],
 };
 
+/** Tutarın dayanağı: sabit tutar ya da kişi başı birim fiyat. */
+export const FINANCE_BASES = ["fixed", "per_guest"] as const;
+export type FinanceBasis = (typeof FINANCE_BASES)[number];
+
+export const FINANCE_BASIS_LABELS: Record<FinanceBasis, string> = {
+  fixed: "Sabit tutar",
+  per_guest: "Kişi başı",
+};
+
+/** Kalemi giren departman. */
+export const FINANCE_SOURCES = ["entertainment", "fnb"] as const;
+export type FinanceSource = (typeof FINANCE_SOURCES)[number];
+
+export const FINANCE_SOURCE_LABELS: Record<FinanceSource, string> = {
+  entertainment: "Entertainment",
+  fnb: "Food & Beverage",
+};
+
+/** F&B'nin kendi panelinden girebildiği gider kategorileri. */
+export const FNB_COST_CATEGORIES = ["fnb", "staff"] as const satisfies readonly FinanceCategory[];
+export type FnbCostCategory = (typeof FNB_COST_CATEGORIES)[number];
+
 export const CASINO_COST_MODES = ["free", "transfer"] as const;
 export type CasinoCostMode = (typeof CASINO_COST_MODES)[number];
 

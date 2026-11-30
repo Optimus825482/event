@@ -41,6 +41,7 @@ const ROUTE_LABELS: Record<string, string> = {
   casino: "Pano",
   new: "Yeni",
   venue: "Yerleşim Planı",
+  costs: "Giderler",
   "team-organization": "Ekip Organizasyonu",
   invitation: "Davetiye",
   reservations: "Rezervasyonlar",

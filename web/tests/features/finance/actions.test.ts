@@ -31,6 +31,10 @@ describe("finans eylemleri", () => {
     expect(
       Object.fromEntries(Object.entries(financeActionDefs).map(([k, d]) => [k, `${d.module}:${d.verb}`])),
     ).toEqual({
+      // F&B gider eylemleri etkinlik görme iznini ister; F&B üyeliğini servis denetler.
+      createFnbCost: "events:view",
+      updateFnbCost: "events:view",
+      deleteFnbCost: "events:view",
       createItem: "finance:create",
       updateItem: "finance:edit",
       deleteItem: "finance:delete",

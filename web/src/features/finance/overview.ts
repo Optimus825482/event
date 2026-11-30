@@ -8,27 +8,57 @@ import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize, can } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { getEventOrThrow } from "@/features/events/service";
-import { getSeatPrices, type SeatPrice } from "@/features/seating/prices";
+import type { SeatPrice } from "@/features/seating/prices";
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
-import type { CasinoCostMode, FinanceCategory, FinanceDirection } from "./constants";
+import {
+  type CasinoCostMode,
+  type FinanceBasis,
+  type FinanceCategory,
+  type FinanceDirection,
+  type FinanceSource,
+  isCasinoCostItem,
+} from "./constants";
+import { readFinanceCore, todayInAppZone } from "./core";
+import type { FinanceHeadcount } from "./headcount";
+import type { FinanceMetrics } from "./metrics";
 import { getFinancePlan } from "./plan-service";
 import { categoriesMissingFinalPrice } from "./price-service";
-import { type FinanceSummary, getFinanceItems, getFinanceSummary } from "./queries";
-import { previewRecommendation } from "./recommendation-service";
+import type { FinanceSummary } from "./queries";
+import type { FinanceRevenue } from "./revenue";
 
 export type FinanceOverview = {
-  event: { id: string; name: string; status: EventStatus; planningStage: PlanningStage };
+  event: { id: string; name: string; startsAt: string; status: EventStatus; planningStage: PlanningStage };
   currency: string;
+  /** Bugünün tarihi (`YYYY-AA-GG`, uygulama saat dilimi); vadesi geçen ödemeleri işaretler. */
+  today: string;
   summary: FinanceSummary;
+  /** Bilet geliri dahil gelir tablosu; net ve hedef karşılaştırması bundan türer. */
+  revenue: FinanceRevenue;
+  /** Kişi sayıları: kişi başı kalemlerin çarpanı ve Casino/kapı verisi. */
+  headcount: FinanceHeadcount;
+  metrics: FinanceMetrics;
   items: {
     id: string;
     direction: FinanceDirection;
     category: FinanceCategory;
     label: string;
+    /** Etkin tutarlar: kişi başı kalemde birim × kişi. */
     estimatedAmount: string;
     actualAmount: string | null;
+    /** Gerçekleşen elle girilmedi, gelen kişi sayısından hesaplandı. */
+    actualIsAuto: boolean;
+    /** Elle girilmiş gerçekleşen tutar (form alanı için). */
+    enteredActual: string | null;
     note: string | null;
+    basis: FinanceBasis;
+    unitAmount: string | null;
+    source: FinanceSource;
+    vendor: string | null;
+    dueDate: string | null;
+    paidAt: string | null;
+    /** Plandan otomatik oluşan Casino payı kalemi; elle düzenlenmez. */
+    auto: boolean;
   }[];
   plan: {
     targetProfit: string;
@@ -45,16 +75,23 @@ export type FinanceOverview = {
 
 async function readOverview(tx: Db | Tx, actor: Actor, eventId: string): Promise<FinanceOverview> {
   const event = await getEventOrThrow(tx, eventId);
-  const summary = await getFinanceSummary(tx, eventId);
-  const items = await getFinanceItems(tx, eventId);
+  const { summary, items, headcount, seatPrices, recommendation, revenue, metrics } = await readFinanceCore(tx, eventId);
   const plan = await getFinancePlan(tx, eventId);
-  const seatPrices = await getSeatPrices(tx, eventId);
-  const recommendation = await previewRecommendation(tx, eventId, { summary, prices: seatPrices });
   const missingFinalPrice = await categoriesMissingFinalPrice(tx, eventId);
   return {
-    event: { id: event.id, name: event.name, status: event.status, planningStage: event.planningStage },
+    event: {
+      id: event.id,
+      name: event.name,
+      startsAt: event.startsAt.toISOString(),
+      status: event.status,
+      planningStage: event.planningStage,
+    },
     currency: summary.currency,
+    today: todayInAppZone(),
     summary,
+    revenue,
+    headcount,
+    metrics,
     items: items.map((row) => ({
       id: row.id,
       direction: row.direction,
@@ -62,7 +99,16 @@ async function readOverview(tx: Db | Tx, actor: Actor, eventId: string): Promise
       label: row.label,
       estimatedAmount: row.estimatedAmount,
       actualAmount: row.actualAmount,
+      actualIsAuto: row.actualIsAuto,
+      enteredActual: row.actualIsAuto ? null : row.actualAmount,
       note: row.note,
+      basis: row.basis,
+      unitAmount: row.unitAmount,
+      source: row.source,
+      vendor: row.vendor,
+      dueDate: row.dueDate,
+      paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+      auto: summary.casinoCostMode === "transfer" && isCasinoCostItem(row),
     })),
     plan: {
       targetProfit: plan.targetProfit,

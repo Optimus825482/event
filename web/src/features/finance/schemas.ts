@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { CASINO_COST_MODES, CATEGORIES_BY_DIRECTION, FINANCE_CATEGORIES, FINANCE_DIRECTIONS } from "./constants";
+import {
+  CASINO_COST_MODES,
+  CATEGORIES_BY_DIRECTION,
+  FINANCE_BASES,
+  FINANCE_CATEGORIES,
+  FINANCE_DIRECTIONS,
+  FNB_COST_CATEGORIES,
+} from "./constants";
 import { fromMinor, MONEY_PATTERN, toMinor } from "./money";
 
 const CATEGORY_MISMATCH = "Bu kategori seçilen yön için geçerli değil";
@@ -20,6 +27,31 @@ const note = z
   .nullish()
   .transform((value) => (value ? value : null));
 
+const UNIT_REQUIRED = "Kişi başı tutar gerekli";
+
+/** Kişi başı, tedarikçi ve ödeme alanları; verilmezse sabit tutarlı, ödenmemiş kalem. */
+const itemExtras = {
+  basis: z.enum(FINANCE_BASES, { error: "Geçersiz hesap yöntemi" }).default("fixed"),
+  unitAmount: moneyAmount.nullable().default(null),
+  vendor: z
+    .string()
+    .trim()
+    .max(120, "Tedarikçi en fazla 120 karakter olabilir")
+    .nullish()
+    .transform((value) => (value ? value : null)),
+  dueDate: z.iso
+    .date("Vade tarihi geçersiz")
+    .nullish()
+    .transform((value) => (value ? value : null)),
+  paid: z.boolean().default(false),
+};
+
+function requireUnit(value: { basis: string; unitAmount: string | null }, ctx: z.RefinementCtx) {
+  if (value.basis === "per_guest" && value.unitAmount === null) {
+    ctx.addIssue({ code: "custom", message: UNIT_REQUIRED, path: ["unitAmount"] });
+  }
+}
+
 export const createFinanceItemSchema = z
   .object({
     eventId: z.uuid("Geçersiz etkinlik"),
@@ -29,23 +61,60 @@ export const createFinanceItemSchema = z
     estimatedAmount: moneyAmount,
     actualAmount: moneyAmount.nullable(),
     note,
+    ...itemExtras,
   })
   .superRefine((value, ctx) => {
+    requireUnit(value, ctx);
     if (!CATEGORIES_BY_DIRECTION[value.direction].includes(value.category)) {
       ctx.addIssue({ code: "custom", message: CATEGORY_MISMATCH, path: ["category"] });
     }
   });
-export type CreateFinanceItemInput = z.infer<typeof createFinanceItemSchema>;
+type ItemExtraKey = keyof typeof itemExtras;
+/** Servis girdisi: ek alanlar isteğe bağlıdır (verilmeyen alan eklemede varsayılan, güncellemede değişmez). */
+type WithOptionalExtras<T> = Omit<T, ItemExtraKey> & Partial<Pick<T, Extract<keyof T, ItemExtraKey>>>;
+export type CreateFinanceItemInput = WithOptionalExtras<z.infer<typeof createFinanceItemSchema>>;
 
-export const updateFinanceItemSchema = z.object({
-  id: z.uuid("Geçersiz kalem"),
-  category,
-  label,
-  estimatedAmount: moneyAmount,
-  actualAmount: moneyAmount.nullable(),
-  note,
-});
-export type UpdateFinanceItemInput = z.infer<typeof updateFinanceItemSchema>;
+export const updateFinanceItemSchema = z
+  .object({
+    id: z.uuid("Geçersiz kalem"),
+    category,
+    label,
+    estimatedAmount: moneyAmount,
+    actualAmount: moneyAmount.nullable(),
+    note,
+    ...itemExtras,
+  })
+  .superRefine(requireUnit);
+export type UpdateFinanceItemInput = WithOptionalExtras<z.infer<typeof updateFinanceItemSchema>>;
+
+const fnbCategory = z.enum(FNB_COST_CATEGORIES, { error: "F&B yalnızca F&B maliyeti ve Personel kalemi girebilir" });
+
+/** F&B'nin kendi panelinden girdiği gider kalemi: yön her zaman gider, kategori F&B ya da Personel. */
+export const createFnbCostSchema = z
+  .object({
+    eventId: z.uuid("Geçersiz etkinlik"),
+    category: fnbCategory,
+    label,
+    estimatedAmount: moneyAmount,
+    actualAmount: moneyAmount.nullable(),
+    note,
+    ...itemExtras,
+  })
+  .superRefine(requireUnit);
+export type CreateFnbCostInput = z.infer<typeof createFnbCostSchema>;
+
+export const updateFnbCostSchema = z
+  .object({
+    id: z.uuid("Geçersiz kalem"),
+    category: fnbCategory,
+    label,
+    estimatedAmount: moneyAmount,
+    actualAmount: moneyAmount.nullable(),
+    note,
+    ...itemExtras,
+  })
+  .superRefine(requireUnit);
+export type UpdateFnbCostInput = z.infer<typeof updateFnbCostSchema>;
 
 export const deleteFinanceItemSchema = z.object({ id: z.uuid("Geçersiz kalem") });
 

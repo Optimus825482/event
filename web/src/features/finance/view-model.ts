@@ -4,48 +4,59 @@ import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory } from "@/doma
 // Net negatif olabildiği için işaretli arşiv para/biçim yardımcıları kullanılır.
 import { formatMoney as formatSignedMoney, isNegativeAmount } from "@/features/archive/format";
 import { subMoney } from "@/features/archive/money";
-import type { FinanceCategory, FinanceDirection } from "./constants";
+import type { FinanceBasis, FinanceCategory, FinanceDirection } from "./constants";
 import { formatMoney, parseMoneyInput, toMilli } from "./money";
 import type { FinanceOverview } from "./overview";
 import type { RecommendationView } from "./recommendation-service";
+import type { FinanceRevenue } from "./revenue";
 
 export const AMOUNT_INPUT_ERROR = "Tutarı binlik ayırıcı olmadan yazın (örn. 12500,50)";
 
-type SummaryInputKey = "estimatedExpense" | "actualExpense" | "estimatedOtherIncome" | "actualOtherIncome";
-
 export type SummaryCard = {
-  key: SummaryInputKey | "estimatedNet" | "actualNet";
+  key: "estimatedIncome" | "estimatedExpense" | "estimatedNet" | "actualIncome" | "actualExpense" | "actualNet";
   label: string;
   value: string;
+  /** Tutarın bileşenleri (bilet, diğer gelir, Casino payı). */
+  hint?: string;
+  tone: "income" | "expense" | "net";
   /** Net tutar negatifse (kırmızı vurgu). */
   negative?: boolean;
   /** Net kartlarında hedef kârla fark; hedefin altındaysa uyarı rengi. */
   difference?: { text: string; warning: boolean };
 };
 
-const CARD_LABELS: readonly { key: SummaryInputKey; label: string }[] = [
-  { key: "estimatedExpense", label: "Tahmini gider" },
-  { key: "actualExpense", label: "Gerçekleşen gider" },
-  { key: "estimatedOtherIncome", label: "Tahmini diğer gelir" },
-  { key: "actualOtherIncome", label: "Gerçekleşen diğer gelir" },
-];
+const PROJECTION_BASIS_TEXT: Record<FinanceRevenue["projectionBasis"], string> = {
+  final: "kesin fiyatla",
+  recommended: "önerilen fiyatla",
+  mixed: "kesin ve önerilen fiyatla",
+  none: "fiyat girilmedi",
+};
 
-/** Net = gelir − gider; hedef kâr farkı işaretli ve renk yönüyle birlikte döner. */
+/** Gelir bileşenlerini tek satırda özetler; Casino payı yalnızca varsa yazılır. */
+function incomeHint(ticket: string, other: string, casinoShare: string, currency: string, ticketNote: string): string {
+  const parts = [
+    `Bilet ${formatSignedMoney(ticket, currency)} (${ticketNote})`,
+    `Diğer ${formatSignedMoney(other, currency)}`,
+  ];
+  if (casinoShare !== "0.00") parts.push(`Casino payı ${formatSignedMoney(casinoShare, currency)}`);
+  return parts.join(" · ");
+}
+
+/** Net tutarın hedef kârla farkı; işaretli ve renk yönüyle birlikte döner. */
 function netCard(
   key: "estimatedNet" | "actualNet",
   label: string,
-  income: string,
-  expense: string,
+  net: string,
   targetProfit: string,
   currency: string,
 ): SummaryCard {
-  const net = subMoney(income, expense);
   const difference = subMoney(net, targetProfit);
   const belowTarget = isNegativeAmount(difference);
   const amount = belowTarget ? difference.slice(1) : difference;
   return {
     key,
     label,
+    tone: "net",
     value: formatSignedMoney(net, currency),
     negative: isNegativeAmount(net),
     difference: {
@@ -59,16 +70,53 @@ function netCard(
   };
 }
 
-export function summaryCards(o: Pick<FinanceOverview, "summary" | "currency">): SummaryCard[] {
-  const { summary, currency } = o;
+/**
+ * Özet kartları. Gelir bilet gelirini de içerir: tahmini taraf tüm sandalyelerin satılacağı varsayımıyla
+ * öngörülür, gerçekleşen taraf kesilmiş biletlerden gelir. Net = gelir − gider.
+ */
+export function summaryCards(o: Pick<FinanceOverview, "summary" | "currency" | "revenue">): SummaryCard[] {
+  const { summary, currency, revenue } = o;
   return [
-    ...CARD_LABELS.map(({ key, label }) => ({
-      key,
-      label,
-      value: `${formatMoney(summary[key])} ${currency}`,
-    })),
-    netCard("estimatedNet", "Tahmini net", summary.estimatedOtherIncome, summary.estimatedExpense, summary.targetProfit, currency),
-    netCard("actualNet", "Gerçekleşen net", summary.actualOtherIncome, summary.actualExpense, summary.targetProfit, currency),
+    {
+      key: "estimatedIncome",
+      label: "Öngörülen gelir",
+      tone: "income",
+      value: formatSignedMoney(revenue.estimatedIncome, currency),
+      hint: incomeHint(
+        revenue.projectedTicket,
+        summary.estimatedOtherIncome,
+        revenue.casinoShare,
+        currency,
+        PROJECTION_BASIS_TEXT[revenue.projectionBasis],
+      ),
+    },
+    {
+      key: "estimatedExpense",
+      label: "Tahmini gider",
+      tone: "expense",
+      value: formatSignedMoney(revenue.estimatedExpense, currency),
+    },
+    netCard("estimatedNet", "Tahmini net", revenue.estimatedNet, summary.targetProfit, currency),
+    {
+      key: "actualIncome",
+      label: "Gerçekleşen gelir",
+      tone: "income",
+      value: formatSignedMoney(revenue.actualIncome, currency),
+      hint: incomeHint(
+        revenue.actualTicket,
+        summary.actualOtherIncome,
+        revenue.casinoShare,
+        currency,
+        `${revenue.ticketsSold} bilet`,
+      ),
+    },
+    {
+      key: "actualExpense",
+      label: "Gerçekleşen gider",
+      tone: "expense",
+      value: formatSignedMoney(revenue.actualExpense, currency),
+    },
+    netCard("actualNet", "Gerçekleşen net", revenue.actualNet, summary.targetProfit, currency),
   ];
 }
 
@@ -102,8 +150,16 @@ export type ItemForm = {
   direction: FinanceDirection;
   category: FinanceCategory;
   label: string;
+  /** Sabit tutar ya da kişi başı birim fiyat. */
+  basis: FinanceBasis;
+  /** Kişi başı birim fiyat (yalnızca `per_guest`). */
+  unit: string;
   estimated: string;
   actual: string;
+  vendor: string;
+  /** `YYYY-AA-GG` ya da boş. */
+  dueDate: string;
+  paid: boolean;
   note: string;
 };
 
@@ -111,35 +167,48 @@ export type ItemInput = {
   direction: FinanceDirection;
   category: FinanceCategory;
   label: string;
+  basis: FinanceBasis;
+  unitAmount: string | null;
   estimatedAmount: string;
   actualAmount: string | null;
+  vendor: string;
+  dueDate: string | null;
+  paid: boolean;
   note: string;
 };
 
-export function itemFormToInput(
-  form: ItemForm,
-):
-  | { ok: true; value: ItemInput }
-  | { ok: false; errors: Partial<Record<"estimated" | "actual", string>> } {
-  const errors: Partial<Record<"estimated" | "actual", string>> = {};
-  const estimatedAmount = parseMoneyInput(form.estimated);
+type ItemFormErrors = Partial<Record<"estimated" | "actual" | "unit", string>>;
+
+/**
+ * Form → eylem girdisi. Kişi başı kalemde tahmini tutar girilmez (birim × kişi olarak hesaplanır),
+ * bu yüzden `0.00` gönderilir; sabit kalemde birim fiyat yoktur.
+ */
+export function itemFormToInput(form: ItemForm): { ok: true; value: ItemInput } | { ok: false; errors: ItemFormErrors } {
+  const errors: ItemFormErrors = {};
+  const perGuest = form.basis === "per_guest";
+  const unitAmount = perGuest ? parseMoneyInput(form.unit) : null;
+  if (perGuest && unitAmount === null) errors.unit = AMOUNT_INPUT_ERROR;
+  const estimatedAmount = perGuest ? "0.00" : parseMoneyInput(form.estimated);
   if (estimatedAmount === null) errors.estimated = AMOUNT_INPUT_ERROR;
   let actualAmount: string | null = null;
   if (form.actual.trim() !== "") {
     actualAmount = parseMoneyInput(form.actual);
     if (actualAmount === null) errors.actual = AMOUNT_INPUT_ERROR;
   }
-  if (estimatedAmount === null || (form.actual.trim() !== "" && actualAmount === null)) {
-    return { ok: false, errors };
-  }
+  if (estimatedAmount === null || Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
     value: {
       direction: form.direction,
       category: form.category,
       label: form.label,
+      basis: form.basis,
+      unitAmount,
       estimatedAmount,
       actualAmount,
+      vendor: form.vendor,
+      dueDate: form.dueDate.trim() === "" ? null : form.dueDate,
+      paid: form.paid,
       note: form.note,
     },
   };

@@ -1,3 +1,4 @@
+import { canManageFnbCosts } from "@/features/finance/fnb-costs-service";
 import type { Db, Tx } from "@/db/client";
 import { can } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
@@ -19,6 +20,7 @@ export async function loadFnbEventAccess(
   return {
     access: {
       canLayout: can(actor, "events", "view") && can(actor, "venues", "view"),
+      canCosts: canManageFnbCosts(actor),
       canTeams: canOpenTeamOrganization(actor),
       canImport: can(actor, "staff", "edit") && can(actor, "events", "view"),
       canReport: can(actor, "staff", "view"),

@@ -10,6 +10,7 @@ import {
   summaryCards,
   type ItemForm,
 } from "@/features/finance/view-model";
+import { buildFinanceRevenue } from "@/features/finance/revenue";
 
 const AMOUNT_ERROR = "Tutarı binlik ayırıcı olmadan yazın (örn. 12500,50)";
 
@@ -17,8 +18,13 @@ const baseForm: ItemForm = {
   direction: "expense",
   category: "production",
   label: "Ses sistemi",
+  basis: "fixed",
+  unit: "",
   estimated: "12500,5",
   actual: "",
+  vendor: "",
+  dueDate: "",
+  paid: false,
   note: "Not",
 };
 
@@ -45,37 +51,45 @@ function view(partial: Partial<RecommendationView> & { distributable?: string })
 }
 
 describe("summaryCards", () => {
-  it("altı kartı para birimiyle biçimler", () => {
+  const revenue = buildFinanceRevenue({
+    seats: { standard: 100, premium: 20, vip: 0 },
+    prices: {
+      standard: { finalPrice: "500.00", recommendedPrice: "450.00" },
+      premium: { finalPrice: "1000.00", recommendedPrice: null },
+      vip: { finalPrice: null, recommendedPrice: null },
+    },
+    sales: {
+      standard: { issued: 10, revenue: "5000.00" },
+      premium: { issued: 1, revenue: "1000.00" },
+      vip: { issued: 0, revenue: "0.00" },
+    },
+    estimatedExpense: "60000.00",
+    actualExpense: "5.00",
+    estimatedOtherIncome: "2000.00",
+    actualOtherIncome: "1234.50",
+    casinoShare: "0.00",
+    autoCasinoItem: null,
+  });
+
+  it("gelire bilet gelirini katar ve neti hedefle karşılaştırır", () => {
     const cards = summaryCards({
       currency: "TRY",
-      summary: {
-        estimatedExpense: "100000.30",
-        actualExpense: "5.00",
-        estimatedOtherIncome: "0.00",
-        actualOtherIncome: "1234.50",
-        targetProfit: "0.00",
-      },
+      revenue,
+      summary: { estimatedOtherIncome: "2000.00", actualOtherIncome: "1234.50", targetProfit: "10000.00" },
     } as Parameters<typeof summaryCards>[0]);
-    expect(cards).toEqual([
-      { key: "estimatedExpense", label: "Tahmini gider", value: "100.000,30 TRY" },
-      { key: "actualExpense", label: "Gerçekleşen gider", value: "5,00 TRY" },
-      { key: "estimatedOtherIncome", label: "Tahmini diğer gelir", value: "0,00 TRY" },
-      { key: "actualOtherIncome", label: "Gerçekleşen diğer gelir", value: "1.234,50 TRY" },
-      {
-        key: "estimatedNet",
-        label: "Tahmini net",
-        value: "-100.000,30 TRY",
-        negative: true,
-        difference: { text: "Hedefin 100.000,30 TRY altında", warning: true },
-      },
-      {
-        key: "actualNet",
-        label: "Gerçekleşen net",
-        value: "1.229,50 TRY",
-        negative: false,
-        difference: { text: "Hedefin 1.229,50 TRY üstünde", warning: false },
-      },
+    expect(cards.map((card) => [card.key, card.value])).toEqual([
+      ["estimatedIncome", "72.000,00 TRY"],
+      ["estimatedExpense", "60.000,00 TRY"],
+      ["estimatedNet", "12.000,00 TRY"],
+      ["actualIncome", "7.234,50 TRY"],
+      ["actualExpense", "5,00 TRY"],
+      ["actualNet", "7.229,50 TRY"],
     ]);
+    expect(cards[0]?.hint).toBe("Bilet 70.000,00 TRY (kesin fiyatla) · Diğer 2.000,00 TRY");
+    expect(cards[3]?.hint).toBe("Bilet 6.000,00 TRY (11 bilet) · Diğer 1.234,50 TRY");
+    expect(cards[2]?.difference).toEqual({ text: "Hedefin 2.000,00 TRY üstünde", warning: false });
+    expect(cards[5]?.difference).toEqual({ text: "Hedefin 2.770,50 TRY altında", warning: true });
+    expect(cards[5]?.negative).toBe(false);
   });
 });
 
@@ -106,11 +120,29 @@ describe("itemFormToInput", () => {
         direction: "expense",
         category: "production",
         label: "Ses sistemi",
+        basis: "fixed",
+        unitAmount: null,
         estimatedAmount: "12500.50",
         actualAmount: null,
+        vendor: "",
+        dueDate: null,
+        paid: false,
         note: "Not",
       },
     });
+  });
+
+  it("kişi başı kalemde birim fiyat zorunludur; tahmini tutar 0 gönderilir", () => {
+    const perGuest = { ...baseForm, basis: "per_guest" as const, estimated: "", unit: "850,5", dueDate: "2027-02-01", paid: true };
+    const result = itemFormToInput(perGuest);
+    expect(result.ok && result.value).toMatchObject({
+      basis: "per_guest",
+      unitAmount: "850.50",
+      estimatedAmount: "0.00",
+      dueDate: "2027-02-01",
+      paid: true,
+    });
+    expect(itemFormToInput({ ...perGuest, unit: "" })).toEqual({ ok: false, errors: { unit: AMOUNT_ERROR } });
   });
 
   it("dolu gerçekleşen kanonikleşir", () => {

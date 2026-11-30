@@ -1,7 +1,13 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, numeric, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, integer, numeric, pgTable, text, uuid } from "drizzle-orm/pg-core";
 // drizzle-kit tsconfig yol takma adlarını çözmeyebilir; göreli içe aktarım.
-import type { CasinoCostMode, FinanceCategory, FinanceDirection } from "../../features/finance/constants";
+import type {
+  CasinoCostMode,
+  FinanceBasis,
+  FinanceCategory,
+  FinanceDirection,
+  FinanceSource,
+} from "../../features/finance/constants";
 import { users } from "./auth";
 import { money, pk, timestamps, tstz } from "./columns";
 import { events } from "./events";
@@ -43,6 +49,14 @@ export const eventFinanceItems = pgTable(
     // money() not null üretir; gerçekleşen tutar girilene kadar boştur.
     actualAmount: numeric("actual_amount", { precision: 12, scale: 2 }),
     note: text("note"),
+    /** `fixed`: tutar elle girilir. `per_guest`: tutar = `unit_amount` × kişi sayısı (okurken hesaplanır). */
+    basis: text("basis").$type<FinanceBasis>().notNull().default("fixed"),
+    unitAmount: numeric("unit_amount", { precision: 12, scale: 2 }),
+    /** Kalemi giren departman; F&B kendi panelinden yalnızca `fnb` kaynaklı kalemleri yönetir. */
+    source: text("source").$type<FinanceSource>().notNull().default("entertainment"),
+    vendor: text("vendor"),
+    dueDate: date("due_date"),
+    paidAt: tstz("paid_at"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps(),
@@ -56,6 +70,12 @@ export const eventFinanceItems = pgTable(
     check(
       "event_finance_items_amounts_non_negative",
       sql`${t.estimatedAmount} >= 0 AND (${t.actualAmount} IS NULL OR ${t.actualAmount} >= 0)`,
+    ),
+    check("event_finance_items_basis_valid", sql`${t.basis} IN ('fixed', 'per_guest')`),
+    check("event_finance_items_source_valid", sql`${t.source} IN ('entertainment', 'fnb')`),
+    check(
+      "event_finance_items_unit_amount_valid",
+      sql`(${t.basis} = 'fixed' AND ${t.unitAmount} IS NULL) OR (${t.basis} = 'per_guest' AND ${t.unitAmount} IS NOT NULL AND ${t.unitAmount} >= 0)`,
     ),
     index("event_finance_items_event_sort_idx").on(t.eventId, t.sortOrder),
   ],
