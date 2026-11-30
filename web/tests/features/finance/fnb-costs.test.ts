@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { ForbiddenError } from "@/features/auth/errors";
+import { CASINO_COST_ITEM_NOTE } from "@/features/finance/constants";
 import { createFnbCost, deleteFnbCost, getFnbCosts, updateFnbCost } from "@/features/finance/fnb-costs-service";
 import { getFinanceHeadcount } from "@/features/finance/headcount";
 import { listFinanceHub } from "@/features/finance/hub";
@@ -81,6 +82,19 @@ describe("kişi başı F&B gideri", () => {
     expect(createFnbCostSchema.safeParse({ ...fnbCost(id), category: "artist_fee" }).success).toBe(false);
     expect(createFnbCostSchema.safeParse({ ...fnbCost(id), category: "staff" }).success).toBe(true);
     expect(createFnbCostSchema.safeParse({ ...fnbCost(id), dueDate: "01.03.2027" }).success).toBe(false);
+  });
+
+  it("otomatik Casino payı kaleminin işaret notu elle yazılamaz (şema ve servis)", async () => {
+    const { event } = await seedEvent();
+    const fnb = await persistActor(db, managerActor("fnb"));
+    expect(createFnbCostSchema.safeParse({ ...fnbCost(event.id), note: CASINO_COST_ITEM_NOTE }).success).toBe(false);
+    expect(createFinanceItemSchema.safeParse({ ...fnbCost(event.id), direction: "expense", note: CASINO_COST_ITEM_NOTE }).success).toBe(false);
+    // Şema atlansa da servis reddeder.
+    await expect(createFnbCost(db, fnb, { ...fnbCost(event.id), note: CASINO_COST_ITEM_NOTE })).rejects.toMatchObject({ code: "invalid" });
+    const row = await createFnbCost(db, fnb, fnbCost(event.id));
+    await expect(
+      updateFnbCost(db, fnb, { ...updateFnbCostSchema.parse({ ...fnbCost(event.id), id: row.id }), note: CASINO_COST_ITEM_NOTE }),
+    ).rejects.toMatchObject({ code: "invalid" });
   });
 });
 

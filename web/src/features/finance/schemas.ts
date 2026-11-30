@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  CASINO_COST_ITEM_NOTE,
   CASINO_COST_MODES,
   CATEGORIES_BY_DIRECTION,
   FINANCE_BASES,
@@ -10,6 +11,7 @@ import {
 import { fromMinor, MONEY_PATTERN, toMinor } from "./money";
 
 const CATEGORY_MISMATCH = "Bu kategori seçilen yön için geçerli değil";
+const RESERVED_NOTE = "Bu not sistem tarafından kullanılıyor; farklı bir not yazın";
 
 /** Tutar girdisi: en fazla 9 tam basamak, 2 ondalık; çıktı her zaman 2 ondalıklı kanonik dizge. */
 export const moneyAmount = z
@@ -25,7 +27,9 @@ const note = z
   .trim()
   .max(500, "Not en fazla 500 karakter olabilir")
   .nullish()
-  .transform((value) => (value ? value : null));
+  .transform((value) => (value ? value : null))
+  // Bu metin plandan otomatik oluşan Casino payı kalemini işaretler; elle yazılırsa kalem otomatik sanılır.
+  .refine((value) => value !== CASINO_COST_ITEM_NOTE, RESERVED_NOTE);
 
 const UNIT_REQUIRED = "Kişi başı tutar gerekli";
 

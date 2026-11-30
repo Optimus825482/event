@@ -4,7 +4,7 @@ import { eventFinanceItems, events } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { DomainError } from "@/lib/action";
-import { CATEGORIES_BY_DIRECTION, type FinanceBasis, type FinanceSource } from "./constants";
+import { CASINO_COST_ITEM_NOTE, CATEGORIES_BY_DIRECTION, type FinanceBasis, type FinanceSource } from "./constants";
 import type { CreateFinanceItemInput, UpdateFinanceItemInput } from "./schemas";
 
 export type FinanceItemRow = typeof eventFinanceItems.$inferSelect;
@@ -12,6 +12,17 @@ export type FinanceItemRow = typeof eventFinanceItems.$inferSelect;
 const CATEGORY_MISMATCH = "Bu kategori seçilen yön için geçerli değil";
 const ITEM_NOT_FOUND = "Kalem bulunamadı";
 const UNIT_REQUIRED = "Kişi başı tutar gerekli";
+const RESERVED_NOTE = "Bu not sistem tarafından kullanılıyor; farklı bir not yazın";
+
+/**
+ * Otomatik Casino payı kalemi nottaki işaretle tanınır ve yalnızca plan servisi yazar. Bu işareti elle
+ * taşıyan bir kalem otomatik sanılıp giderden düşülür ve listeden gizlenirdi; şema atlansa da reddedilir.
+ */
+function assertNoteAllowed(note: string | null | undefined, current?: FinanceItemRow): void {
+  if (note === CASINO_COST_ITEM_NOTE && current?.note !== CASINO_COST_ITEM_NOTE) {
+    throw new DomainError("invalid", RESERVED_NOTE);
+  }
+}
 
 type ItemExtras = {
   basis?: FinanceBasis;
@@ -55,6 +66,7 @@ export async function insertFinanceItem(
   input: InsertInput,
   source: FinanceSource,
 ): Promise<FinanceItemRow> {
+  assertNoteAllowed(input.note);
   const [event] = await tx.select({ id: events.id }).from(events).where(eq(events.id, input.eventId)).for("update");
   if (!event) throw new DomainError("not_found", "Etkinlik bulunamadı");
 
@@ -104,6 +116,7 @@ export async function patchFinanceItem(tx: Tx, input: PatchInput, onlySource?: F
   await tx.select({ id: events.id }).from(events).where(eq(events.id, found.eventId)).for("update");
   const [item] = await tx.select().from(eventFinanceItems).where(eq(eventFinanceItems.id, input.id)).for("update");
   if (!item) throw new DomainError("not_found", ITEM_NOT_FOUND);
+  assertNoteAllowed(input.note, item);
   if (!CATEGORIES_BY_DIRECTION[item.direction].includes(input.category)) {
     throw new DomainError("invalid", CATEGORY_MISMATCH);
   }
