@@ -42,7 +42,10 @@ export async function saveCoefficients(db: Db, actor: Actor, input: Coefficients
   });
 }
 
-/** Verilen kategorilerin kesin fiyatını kaydeder; yalnızca `final_price` ve kim/ne zaman yazılır. */
+/**
+ * Verilen kategorilerin kesin fiyatını kaydeder; `null` değer o kategorinin fiyatını kaldırır.
+ * Yalnızca `final_price` ve kim/ne zaman yazılır.
+ */
 export async function saveFinalPrices(db: Db, actor: Actor, input: FinalPricesInput): Promise<void> {
   authorize(actor, "finance", "edit");
   await db.transaction(async (tx) => {
@@ -51,6 +54,14 @@ export async function saveFinalPrices(db: Db, actor: Actor, input: FinalPricesIn
     for (const category of SALE_CATEGORIES) {
       const value = input.prices[category];
       if (value === undefined) continue;
+      if (value === null) {
+        // Kaldırma var olan satırı günceller; katsayı ve kayıtlı öneri korunur.
+        await tx
+          .update(eventSeatPrices)
+          .set({ finalPrice: null, finalSetBy: null, finalSetAt: null, updatedAt: now })
+          .where(and(eq(eventSeatPrices.eventId, input.eventId), eq(eventSeatPrices.category, category)));
+        continue;
+      }
       const finalPrice = fromMinor(toMinor(value));
       await tx
         .insert(eventSeatPrices)

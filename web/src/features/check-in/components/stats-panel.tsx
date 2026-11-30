@@ -38,7 +38,7 @@ function Tile({
           <p className="text-2xl font-bold tabular-nums text-white">{value}</p>
         </div>
       </div>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-slate-400">{hint}</p> : null}
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function StatsPanel({ stats, stale }: { stats: EventStats; stale: boolean
       </div>
       <div className="h-3 w-full overflow-hidden rounded-full bg-slate-700" aria-hidden="true">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-400 transition-all duration-500"
+          className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-400 transition-[width] duration-150 motion-reduce:transition-none"
           style={{ width: `${stats.checkInPercentage}%` }}
         />
       </div>

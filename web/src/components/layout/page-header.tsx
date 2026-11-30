@@ -13,10 +13,10 @@ type PageHeaderProps = {
 export function PageHeader({ title, description, icon, actions, className }: PageHeaderProps) {
   return (
     <div className={cn("mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", className)}>
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         {icon && <div className="shrink-0">{icon}</div>}
-        <div>
-          <h1 className="text-xl font-bold text-white sm:text-2xl">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold break-words text-white sm:text-2xl">{title}</h1>
           {description && <p className="text-sm text-slate-400 sm:text-base">{description}</p>}
         </div>
       </div>

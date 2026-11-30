@@ -305,8 +305,7 @@ export function CasinoAllocation({
         variant="warning"
         loading={busy}
         onConfirm={() => {
-          setConfirmRelease(false);
-          void release();
+          void release().finally(() => setConfirmRelease(false));
         }}
       />
     </div>

@@ -14,7 +14,8 @@ import { useSettingsSave } from "./use-settings-save";
 export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) {
   const single = useSettingsSave("Oturum kapatıldı");
   const bulk = useSettingsSave("Diğer oturumlar kapatıldı");
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+  const [sessionToRevoke, setSessionToRevoke] = useState<SecuritySession | null>(null);
   const pending = single.pending || bulk.pending;
   const hasOthers = sessions.some((s) => !s.isCurrent);
 
@@ -29,7 +30,7 @@ export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) 
           variant="outline"
           className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
           disabled={pending || !hasOthers}
-          onClick={() => setConfirmOpen(true)}
+          onClick={() => setBulkConfirmOpen(true)}
         >
           Tüm diğer oturumları kapat
         </Button>
@@ -69,7 +70,7 @@ export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) 
                       size="sm"
                       disabled={pending}
                       aria-label={`${s.username} oturumunu kapat`}
-                      onClick={() => single.save(() => revokeSessionAction({ sessionId: s.id }))}
+                      onClick={() => setSessionToRevoke(s)}
                     >
                       Oturumu kapat
                     </Button>
@@ -81,17 +82,37 @@ export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) 
         </Table>
       </CardContent>
       <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
+        open={sessionToRevoke !== null}
+        onOpenChange={(open) => {
+          if (!open) setSessionToRevoke(null);
+        }}
+        title="Oturum kapatılsın mı?"
+        description={
+          sessionToRevoke
+            ? `${sessionToRevoke.userName} (@${sessionToRevoke.username}) oturumu kapatılacak; yeniden giriş yapması gerekir.`
+            : ""
+        }
+        confirmText="Oturumu kapat"
+        variant="destructive"
+        loading={single.pending}
+        onConfirm={() => {
+          const target = sessionToRevoke;
+          if (!target) return;
+          single.save(
+            () => revokeSessionAction({ sessionId: target.id }),
+            () => setSessionToRevoke(null),
+          );
+        }}
+      />
+      <ConfirmDialog
+        open={bulkConfirmOpen}
+        onOpenChange={setBulkConfirmOpen}
         title="Diğer oturumlar kapatılsın mı?"
         description="Bu oturum dışındaki tüm kullanıcıların oturumları kapanır; yeniden giriş yapmaları gerekir."
         confirmText="Hepsini kapat"
         variant="destructive"
         loading={bulk.pending}
-        onConfirm={() => {
-          setConfirmOpen(false);
-          bulk.save(() => revokeOtherSessionsAction({}));
-        }}
+        onConfirm={() => bulk.save(() => revokeOtherSessionsAction({}), () => setBulkConfirmOpen(false))}
       />
     </Card>
   );

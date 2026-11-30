@@ -16,7 +16,7 @@ type AppShellProps = {
 /** Eski arayüz kabuğu: yapışkan üst çubuk (modül menüsü, zil, profil) + kırıntı satırı + içerik. */
 export function AppShell({ children, ...navbar }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-slate-900 text-white">
+    <div className="min-h-dvh bg-slate-900 text-white">
       <Navbar {...navbar} />
       <main className="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">{children}</main>
     </div>

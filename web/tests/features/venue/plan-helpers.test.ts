@@ -10,9 +10,10 @@ import {
 import { centerOn, fitView, isZoomAtLimit, searchTables, zoomBy } from "@/features/venue/plan-view-math";
 
 describe("durum -> renk", () => {
-  it("eski sistemin renklerini kullanır", () => {
-    expect(PLAN_STATUS_COLORS).toEqual({ free: "#22c55e", pending: "#f59e0b", confirmed: "#ef4444", checked_in: "#3b82f6" });
-    expect(statusColor("confirmed")).toBe("#ef4444");
+  it("durumları sistem geneliyle aynı renklerle gösterir", () => {
+    expect(PLAN_STATUS_COLORS).toEqual({ free: "#64748b", pending: "#f59e0b", confirmed: "#10b981", checked_in: "#3b82f6" });
+    expect(statusColor("confirmed")).toBe("#10b981");
+    expect(statusColor("free")).toBe("#64748b");
     expect(statusColor(undefined)).toBeUndefined();
   });
 

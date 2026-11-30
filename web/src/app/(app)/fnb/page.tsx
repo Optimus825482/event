@@ -44,7 +44,7 @@ function LinkCard({
     <>
       <div className="mb-4 flex items-center justify-between">
         {icon}
-        {href && <ArrowRight aria-hidden="true" className="h-5 w-5 text-slate-500" />}
+        {href && <ArrowRight aria-hidden="true" className="h-5 w-5 text-slate-400" />}
       </div>
       <h2 className="mb-1 break-words text-lg font-semibold text-white">{title}</h2>
       <div className="break-words text-sm text-slate-400">{children}</div>
@@ -179,7 +179,7 @@ export default async function FnbEventsPage() {
                   <StageBadge stage={event.planningStage} status={event.status} />
                 </div>
                 <p className="text-sm text-slate-400">{dateFormat.format(event.startsAt)}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-400">
                   {event.hasLayout ? `${event.tableCount} masa` : "Masa yok"} · {event.teamCount} ekip
                 </p>
               </div>

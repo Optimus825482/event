@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Trash2, Info } from "lucide-react";
+import { AlertTriangle, Loader2, Trash2, Info } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,7 +45,7 @@ export function ConfirmDialog({
   const confirmButtonStyles = {
     default: "bg-blue-600 hover:bg-blue-700 text-white",
     destructive: "bg-red-600 hover:bg-red-700 text-white",
-    warning: "bg-amber-600 hover:bg-amber-700 text-white",
+    warning: "bg-amber-500 hover:bg-amber-400 text-slate-950",
   };
 
   return (
@@ -75,10 +75,17 @@ export function ConfirmDialog({
         <AlertDialogFooter className="mt-4">
           <AlertDialogCancel disabled={loading}>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={(event) => {
+              // Radix aksiyon tıklamasında diyaloğu kapatır; `loading` görünsün diye kapanışı
+              // üst bileşen işlem bitince yapar.
+              event.preventDefault();
+              onConfirm();
+            }}
             disabled={loading}
+            aria-busy={loading}
             className={confirmButtonStyles[variant]}
           >
+            {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {loading ? "İşleniyor..." : confirmText}
           </AlertDialogAction>
         </AlertDialogFooter>

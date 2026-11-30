@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
+import { STAGE_LABELS } from "@/domain/planning-stage";
 import { transitionStageAction } from "../actions";
 import { actionButtons, historyLine, type ActionButton } from "../view-model";
 import type { PlanningState } from "../stage-service";
@@ -18,29 +20,37 @@ export function PlanningStagePanel({ state, compact = false }: { state: Planning
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
+  const [runningKey, setRunningKey] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<ActionButton | null>(null);
   const [reverting, setReverting] = useState<ActionButton | null>(null);
 
   const buttons = actionButtons(state);
   const hasAdvance = buttons.some((b) => b.kind === "advance");
+  const keyOf = (button: ActionButton) => `${button.kind}-${button.to}`;
 
   function run(button: ActionButton, note?: string) {
+    setRunningKey(keyOf(button));
     startTransition(async () => {
-      const result = await transitionStageAction({
-        eventId: state.eventId,
-        expected: state.stage,
-        kind: button.kind,
-        ...(note ? { note } : {}),
-      });
-      setConfirming(null);
-      setReverting(null);
-      if (result.ok) {
-        router.refresh();
-        return;
+      try {
+        const result = await transitionStageAction({
+          eventId: state.eventId,
+          expected: state.stage,
+          kind: button.kind,
+          ...(note ? { note } : {}),
+        });
+        setConfirming(null);
+        setReverting(null);
+        if (result.ok) {
+          toast.success(`Aşama güncellendi: ${STAGE_LABELS[button.to]}`);
+          router.refresh();
+          return;
+        }
+        toast.error(result.message);
+        // Aşama başka biri tarafından değişmiş olabilir; güncel durumu göster.
+        if (result.code === "conflict") router.refresh();
+      } finally {
+        setRunningKey(null);
       }
-      toast.error(result.message);
-      // Aşama başka biri tarafından değişmiş olabilir; güncel durumu göster.
-      if (result.code === "conflict") router.refresh();
     });
   }
 
@@ -73,8 +83,10 @@ export function PlanningStagePanel({ state, compact = false }: { state: Planning
               type="button"
               variant={b.kind === "revert" ? "outline" : "default"}
               disabled={pending}
+              aria-busy={runningKey === keyOf(b)}
               onClick={() => onClick(b)}
             >
+              {runningKey === keyOf(b) ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {b.label}
             </Button>
           ))}

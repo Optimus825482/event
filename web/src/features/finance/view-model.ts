@@ -1,6 +1,9 @@
 // Finans ekranının saf görünüm modeli: biçimleme ve form → eylem girdisi dönüşümü.
 // Para yalnızca `formatMoney` / `parseMoneyInput` ile işlenir; kayan nokta kullanılmaz.
 import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory } from "@/domain/seating";
+// Net negatif olabildiği için işaretli arşiv para/biçim yardımcıları kullanılır.
+import { formatMoney as formatSignedMoney, isNegativeAmount } from "@/features/archive/format";
+import { subMoney } from "@/features/archive/money";
 import type { FinanceCategory, FinanceDirection } from "./constants";
 import { formatMoney, parseMoneyInput, toMilli } from "./money";
 import type { FinanceOverview } from "./overview";
@@ -8,25 +11,65 @@ import type { RecommendationView } from "./recommendation-service";
 
 export const AMOUNT_INPUT_ERROR = "Tutarı binlik ayırıcı olmadan yazın (örn. 12500,50)";
 
+type SummaryInputKey = "estimatedExpense" | "actualExpense" | "estimatedOtherIncome" | "actualOtherIncome";
+
 export type SummaryCard = {
-  key: "estimatedExpense" | "actualExpense" | "estimatedOtherIncome" | "actualOtherIncome";
+  key: SummaryInputKey | "estimatedNet" | "actualNet";
   label: string;
   value: string;
+  /** Net tutar negatifse (kırmızı vurgu). */
+  negative?: boolean;
+  /** Net kartlarında hedef kârla fark; hedefin altındaysa uyarı rengi. */
+  difference?: { text: string; warning: boolean };
 };
 
-const CARD_LABELS: readonly { key: SummaryCard["key"]; label: string }[] = [
+const CARD_LABELS: readonly { key: SummaryInputKey; label: string }[] = [
   { key: "estimatedExpense", label: "Tahmini gider" },
   { key: "actualExpense", label: "Gerçekleşen gider" },
   { key: "estimatedOtherIncome", label: "Tahmini diğer gelir" },
   { key: "actualOtherIncome", label: "Gerçekleşen diğer gelir" },
 ];
 
-export function summaryCards(o: Pick<FinanceOverview, "summary" | "currency">): SummaryCard[] {
-  return CARD_LABELS.map(({ key, label }) => ({
+/** Net = gelir − gider; hedef kâr farkı işaretli ve renk yönüyle birlikte döner. */
+function netCard(
+  key: "estimatedNet" | "actualNet",
+  label: string,
+  income: string,
+  expense: string,
+  targetProfit: string,
+  currency: string,
+): SummaryCard {
+  const net = subMoney(income, expense);
+  const difference = subMoney(net, targetProfit);
+  const belowTarget = isNegativeAmount(difference);
+  const amount = belowTarget ? difference.slice(1) : difference;
+  return {
     key,
     label,
-    value: `${formatMoney(o.summary[key])} ${o.currency}`,
-  }));
+    value: formatSignedMoney(net, currency),
+    negative: isNegativeAmount(net),
+    difference: {
+      text: belowTarget
+        ? `Hedefin ${formatSignedMoney(amount, currency)} altında`
+        : difference === "0.00"
+          ? "Hedefle aynı"
+          : `Hedefin ${formatSignedMoney(amount, currency)} üstünde`,
+      warning: belowTarget,
+    },
+  };
+}
+
+export function summaryCards(o: Pick<FinanceOverview, "summary" | "currency">): SummaryCard[] {
+  const { summary, currency } = o;
+  return [
+    ...CARD_LABELS.map(({ key, label }) => ({
+      key,
+      label,
+      value: `${formatMoney(summary[key])} ${currency}`,
+    })),
+    netCard("estimatedNet", "Tahmini net", summary.estimatedOtherIncome, summary.estimatedExpense, summary.targetProfit, currency),
+    netCard("actualNet", "Gerçekleşen net", summary.actualOtherIncome, summary.actualExpense, summary.targetProfit, currency),
+  ];
 }
 
 export type PriceRow = {
@@ -102,16 +145,20 @@ export function itemFormToInput(
   };
 }
 
-export function finalPricesFromForm(
-  values: Record<SaleCategory, string>,
-):
-  | { ok: true; prices: Partial<Record<SaleCategory, string>> }
-  | { ok: false; errors: Partial<Record<SaleCategory, string>> } {
-  const prices: Partial<Record<SaleCategory, string>> = {};
+export type FinalPricesForm =
+  | { ok: true; prices: Partial<Record<SaleCategory, string | null>> }
+  | { ok: false; errors: Partial<Record<SaleCategory, string>> };
+
+/** Boş alan `null` üretir: kaydedince o kategorinin kesin fiyatı kaldırılır. */
+export function finalPricesFromForm(values: Record<SaleCategory, string>): FinalPricesForm {
+  const prices: Partial<Record<SaleCategory, string | null>> = {};
   const errors: Partial<Record<SaleCategory, string>> = {};
   for (const category of SALE_CATEGORIES) {
     const text = values[category].trim();
-    if (text === "") continue;
+    if (text === "") {
+      prices[category] = null;
+      continue;
+    }
     const parsed = parseMoneyInput(text);
     if (parsed === null) errors[category] = AMOUNT_INPUT_ERROR;
     else prices[category] = parsed;

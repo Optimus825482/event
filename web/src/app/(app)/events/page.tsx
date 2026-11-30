@@ -42,7 +42,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
                 defaultValue={search ?? ""}
                 placeholder="Etkinlik ara"
                 aria-label="Etkinlik ara"
-                className="w-56 rounded-md border border-slate-700 bg-slate-900 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="w-56 rounded-md border border-slate-700 bg-slate-900 py-2 pl-9 pr-3 text-base text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:text-sm"
               />
             </div>
             <button type="submit" className={cn(buttonVariants({ variant: "outline" }), "border-slate-600 bg-transparent")}>

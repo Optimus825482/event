@@ -176,7 +176,7 @@ function EditorShell({
     <div
       className={
         fullscreen
-          ? "fixed inset-0 z-50 flex h-screen flex-col overflow-hidden bg-background"
+          ? "fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-background"
           : "flex h-[calc(100dvh-9rem)] min-h-[480px] flex-col overflow-hidden rounded-md border border-border"
       }
     >

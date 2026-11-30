@@ -1,0 +1,2 @@
+ALTER TABLE "system_settings" ADD COLUMN "currency" text DEFAULT 'TRY' NOT NULL;--> statement-breakpoint
+ALTER TABLE "system_settings" ADD CONSTRAINT "system_settings_currency_valid" CHECK ("system_settings"."currency" IN ('TRY', 'EUR', 'USD', 'GBP'));

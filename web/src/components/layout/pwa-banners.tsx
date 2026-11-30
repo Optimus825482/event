@@ -34,6 +34,7 @@ function writeDismissed() {
 /** Yükleme istemi (eski `InstallBanner`): tarayıcı `beforeinstallprompt` verirse alttan çıkar. */
 export function InstallBanner() {
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onPrompt(event: Event) {
@@ -52,6 +53,24 @@ export function InstallBanner() {
     };
   }, []);
 
+  // Şeridin yüksekliğini CSS değişkeniyle yayınla: güncelleme istemi bunun üstüne yığılır.
+  useEffect(() => {
+    const banner = bannerRef.current;
+    const root = document.documentElement;
+    if (!promptEvent || !banner) {
+      root.style.removeProperty("--install-banner-h");
+      return;
+    }
+    const publish = () => root.style.setProperty("--install-banner-h", `${banner.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(banner);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--install-banner-h");
+    };
+  }, [promptEvent]);
+
   if (!promptEvent) return null;
 
   function dismiss() {
@@ -67,7 +86,7 @@ export function InstallBanner() {
   }
 
   return (
-    <div role="region" aria-label="Uygulamayı yükle" className="fixed inset-x-0 bottom-0 z-[100] border-t border-slate-700 bg-slate-800 p-4 shadow-lg">
+    <div ref={bannerRef} role="region" aria-label="Uygulamayı yükle" className="fixed inset-x-0 bottom-0 z-[100] border-t border-slate-700 bg-slate-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] shadow-lg">
       <div className="mx-auto max-w-lg">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600">
@@ -131,7 +150,7 @@ export function OfflineBanner() {
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none fixed bottom-4 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium shadow-lg ${
+      className={`pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium shadow-lg ${
         offline ? "bg-amber-500 text-amber-950" : "bg-green-600 text-white"
       }`}
     >

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Search, UserCheck } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,20 +29,27 @@ function GuestCountEditor({ eventId, guest }: { eventId: string; guest: GuestRow
 
   async function save() {
     setSaving(true);
-    const result = await updateGuestCountAction({
-      eventId,
-      reservationId: guest.reservationId,
-      guestCount: value,
-    });
-    setSaving(false);
-    if (result.ok) {
-      setMessage({ ok: true, text: "Kaydedildi" });
-      toast.success("Kişi sayısı güncellendi");
-      refresh();
-    } else {
-      const text = result.fieldErrors?.guestCount?.[0] ?? result.message;
+    try {
+      const result = await updateGuestCountAction({
+        eventId,
+        reservationId: guest.reservationId,
+        guestCount: value,
+      });
+      if (result.ok) {
+        setMessage({ ok: true, text: "Kaydedildi" });
+        toast.success("Kişi sayısı güncellendi");
+        refresh();
+      } else {
+        const text = result.fieldErrors?.guestCount?.[0] ?? result.message;
+        setMessage({ ok: false, text });
+        toast.error(text);
+      }
+    } catch {
+      const text = "Bağlantı hatası; tekrar deneyin";
       setMessage({ ok: false, text });
       toast.error(text);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -104,10 +111,17 @@ export function GuestSearch({
   failedTicketIds: readonly string[];
 }) {
   const [q, setQ] = useState("");
-  const query = useDeferredValue(q.trim());
+  const [query, setQuery] = useState("");
+  // Her tuşta sunucu eylemi çağırmak yerine 300 ms sonra güncel arama yapılır.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(q.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [q]);
+  const searchable = query.length >= 2;
   const guests = useQuery({
     queryKey: [...realtimeKeys.reservations(eventId), "check-in-search", query],
     queryFn: async () => unwrap(await searchGuestsAction({ eventId, q: query })),
+    enabled: searchable,
     placeholderData: (previous) => previous,
   });
 
@@ -142,23 +156,26 @@ export function GuestSearch({
         onCheckIn={onCheckInTicket}
         onCheckInMany={onCheckInTickets}
         failedTicketIds={failedTicketIds}
-        guestsLoading={guests.isPending}
+        guestsLoading={guests.isLoading}
         hasGuests={(guests.data?.length ?? 0) > 0}
       />
 
+      {!searchable ? (
+        <p className="text-sm text-slate-400">Aramak için en az 2 karakter yazın.</p>
+      ) : null}
       {guests.isError ? (
         <p role="alert" className="text-sm text-red-400">
           {guests.error.message}
         </p>
       ) : null}
-      {guests.data && guests.data.length === 0 ? (
+      {searchable && guests.data && guests.data.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-400">
           {query ? "Eşleşen misafir yok." : "Bu etkinlikte rezervasyon yok."}
         </p>
       ) : null}
 
-      {guests.isPending ? <p className="text-sm text-slate-400">Yükleniyor…</p> : null}
-      {guests.data && guests.data.length > 0 ? (
+      {guests.isLoading ? <p className="text-sm text-slate-400">Yükleniyor…</p> : null}
+      {searchable && guests.data && guests.data.length > 0 ? (
         <ul className="space-y-2" aria-busy={guests.isFetching}>
           {guests.data.map((guest) => (
             <li

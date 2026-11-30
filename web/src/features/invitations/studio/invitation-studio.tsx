@@ -32,6 +32,7 @@ import {
   MIN_FONT_SIZE,
   STUDIO_FONTS,
   imageSrcUrl,
+  isImageSrc,
   layerLabel,
   type InvitationDesign,
   type InvitationLayer,
@@ -43,7 +44,7 @@ import {
 const StudioCanvas = dynamic(() => import("./studio-canvas"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[420px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900/60 text-sm text-slate-400" aria-busy="true">
+    <div className="flex h-[420px] items-center justify-center rounded-xl border border-border bg-card/60 text-sm text-muted-foreground" aria-busy="true">
       Tuval yükleniyor…
     </div>
   ),
@@ -62,7 +63,7 @@ type Status = { ok: boolean; message: string } | null;
 
 const MAX_HISTORY = 50;
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const IMAGE_URL = /^https?:\/\/[^\s"'<>]+$/;
+const IMAGE_REJECTED = "Yalnızca yüklenen görseller kullanılabilir; dış URL kabul edilmez.";
 
 const LAYER_ICONS = {
   text: Type,
@@ -93,20 +94,64 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
 
   const selected = design.layers.find((layer) => layer.id === selectedId) ?? null;
   const dirty = JSON.stringify(design) !== savedJson;
+  /** Her güncellemede senkron tutulur: hızlı ardışık olaylarda bayat kapanışları önler. */
+  const designRef = useRef(design);
+  /** Sürükleme/yazma süren canlı düzenlemenin başlangıcı; geçmişe tek adım olarak yazılır. */
+  const editBase = useRef<InvitationDesign | null>(null);
 
-  function commit(next: InvitationDesign) {
-    setHistory((current) => [...current.slice(-(MAX_HISTORY - 1)), design]);
-    setFuture([]);
-    setDesign(next);
+  function pushHistory(...snapshots: InvitationDesign[]) {
+    setHistory((current) => [...current, ...snapshots].slice(-MAX_HISTORY));
   }
 
-  function replaceSelected(layer: InvitationLayer) {
-    commit({ ...design, layers: design.layers.map((item) => (item.id === layer.id ? layer : item)) });
+  /** Anlık değişiklik: geçmişe yazmadan günceller (tuş vuruşu, slider, renk). */
+  function preview(update: (current: InvitationDesign) => InvitationDesign) {
+    editBase.current ??= designRef.current;
+    setDesign((current) => {
+      const next = update(current);
+      designRef.current = next;
+      return next;
+    });
+  }
+
+  /** Canlı düzenlemeyi (metin, slider, renk) tek geri al adımı olarak kapatır. */
+  function commitEdit() {
+    const base = editBase.current;
+    editBase.current = null;
+    if (!base || base === designRef.current) return;
+    pushHistory(base);
+    setFuture([]);
+  }
+
+  /** Tek seferlik değişiklik: geçmişe kaydeder. */
+  function commit(update: (current: InvitationDesign) => InvitationDesign) {
+    const base = designRef.current;
+    const liveBase = editBase.current;
+    editBase.current = null;
+    const next = update(base);
+    const snapshots = [...(liveBase && liveBase !== base ? [liveBase] : []), ...(next !== base ? [base] : [])];
+    if (snapshots.length === 0) return;
+    pushHistory(...snapshots);
+    setFuture([]);
+    if (next === base) return;
+    setDesign(next);
+    designRef.current = next;
+  }
+
+  /** Seçili katmanı verilen alanlarla güncel durumdan üretir. */
+  function withSelectedPatch(current: InvitationDesign, patch: Record<string, unknown>): InvitationDesign {
+    if (!selectedId) return current;
+    return {
+      ...current,
+      layers: current.layers.map((item) => (item.id === selectedId ? ({ ...item, ...patch } as InvitationLayer) : item)),
+    };
   }
 
   function patchSelected(patch: Record<string, unknown>) {
-    if (!selected) return;
-    replaceSelected({ ...selected, ...patch } as InvitationLayer);
+    commit((current) => withSelectedPatch(current, patch));
+  }
+
+  function replaceSelected(layer: InvitationLayer) {
+    commit((current) => ({ ...current, layers: current.layers.map((item) => (item.id === layer.id ? layer : item)) }));
   }
 
   function addLayer(layer: InvitationLayer) {
@@ -114,8 +159,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
       setStatus({ ok: false, message: `En fazla ${MAX_LAYERS} katman eklenebilir.` });
       return;
     }
-    const next = { ...design, layers: [...design.layers, layer] };
-    commit(next);
+    commit((current) => ({ ...current, layers: [...current.layers, layer] }));
     setSelectedId(layer.id);
     setStatus(null);
   }
@@ -171,8 +215,8 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
   function addImage(src: string) {
     const clean = src.trim();
     if (!clean) return;
-    if (!IMAGE_URL.test(clean) && !/^(event|artist|invitation|logo)\//.test(clean)) {
-      setStatus({ ok: false, message: "Geçerli bir görsel yolu veya http(s) adresi girin." });
+    if (!isImageSrc(clean)) {
+      setStatus({ ok: false, message: IMAGE_REJECTED });
       return;
     }
     const width = Math.round(design.canvas.width * 0.6);
@@ -193,28 +237,31 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
 
   function removeSelected() {
     if (!selectedId) return;
-    commit({ ...design, layers: design.layers.filter((layer) => layer.id !== selectedId) });
+    commit((current) => ({ ...current, layers: current.layers.filter((layer) => layer.id !== selectedId) }));
     setSelectedId(null);
   }
 
   function moveLayer(direction: "front" | "back") {
     if (!selectedId) return;
-    const layers = [...design.layers];
-    const index = layers.findIndex((layer) => layer.id === selectedId);
-    if (index < 0) return;
-    const [layer] = layers.splice(index, 1);
-    if (!layer) return;
-    if (direction === "front") layers.push(layer);
-    else layers.unshift(layer);
-    commit({ ...design, layers });
+    commit((current) => {
+      const layers = [...current.layers];
+      const index = layers.findIndex((layer) => layer.id === selectedId);
+      if (index < 0) return current;
+      const [layer] = layers.splice(index, 1);
+      if (!layer) return current;
+      if (direction === "front") layers.push(layer);
+      else layers.unshift(layer);
+      return { ...current, layers };
+    });
   }
 
   function undo() {
     const previous = history[history.length - 1];
     if (!previous) return;
     setHistory((current) => current.slice(0, -1));
-    setFuture((current) => [design, ...current]);
+    setFuture((current) => [designRef.current, ...current]);
     setDesign(previous);
+    designRef.current = previous;
     setSelectedId(null);
   }
 
@@ -222,8 +269,9 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
     const next = future[0];
     if (!next) return;
     setFuture((current) => current.slice(1));
-    setHistory((current) => [...current, design]);
+    setHistory((current) => [...current, designRef.current]);
     setDesign(next);
+    designRef.current = next;
     setSelectedId(null);
   }
 
@@ -306,7 +354,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
       </p>
 
       <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)_300px]">
-        <aside className="min-w-0 space-y-3 rounded-xl border border-slate-700 bg-slate-800/50 p-3">
+        <aside className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3">
           <div className="flex flex-wrap gap-1">
             <Button type="button" variant="outline" size="sm" onClick={addText}>
               <Type className="size-4" /> Metin
@@ -334,9 +382,9 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                         type="button"
                         onClick={() => setSelectedId(layer.id)}
                         aria-pressed={selectedId === layer.id}
-                        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-700/60 aria-pressed:bg-slate-700"
+                        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/60 aria-pressed:bg-muted"
                       >
-                        <Icon className="size-4 shrink-0 text-slate-400" />
+                        <Icon className="size-4 shrink-0 text-muted-foreground" />
                         <span className="min-w-0 flex-1 truncate">{layerLabel(layer)}</span>
                       </button>
                     </li>
@@ -348,8 +396,8 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
             <TabsContent value="images" className="space-y-3 pt-2">
               <div className="flex gap-1">
                 <Input
-                  aria-label="Görsel URL"
-                  placeholder="https://…"
+                  aria-label="Görsel yolu"
+                  placeholder="Yükleme yolu veya data:…"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   onKeyDown={(e) => {
@@ -369,12 +417,12 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                     <button
                       type="button"
                       onClick={() => addImage(image.src)}
-                      className="w-full space-y-1 rounded-md border border-slate-700 p-1 text-left hover:border-slate-500"
+                      className="w-full space-y-1 rounded-md border border-border p-1 text-left hover:border-muted-foreground/40"
                       title={`${image.label} katman olarak ekle`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={imageSrcUrl(image.src)} alt={image.label} className="h-16 w-full rounded object-cover" />
-                      <span className="block truncate px-1 text-xs text-slate-400">{image.label}</span>
+                      <span className="block truncate px-1 text-xs text-muted-foreground">{image.label}</span>
                     </button>
                   </li>
                 ))}
@@ -382,8 +430,8 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
               {imageOptions.length === 0 && uploaded.length === 0 ? (
                 <p className="text-xs text-muted-foreground">Etkinliğe ait görsel bulunamadı. Aşağıdan yükleyebilirsiniz.</p>
               ) : null}
-              <div className="border-t border-slate-700 pt-2">
-                <p className="mb-2 text-xs font-medium text-slate-300">Görsel yükle</p>
+              <div className="border-t border-border pt-2">
+                <p className="mb-2 text-xs font-medium text-foreground">Görsel yükle</p>
                 <ImagePanel
                   eventId={eventId}
                   images={uploaded}
@@ -397,11 +445,11 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                   }}
                   onRemoved={(path) => {
                     setImageOptions((current) => current.filter((option) => option.src !== path));
-                    const layers = design.layers.filter((layer) => layer.type !== "image" || layer.src !== path);
-                    if (layers.length !== design.layers.length) {
-                      commit({ ...design, layers });
-                      setSelectedId(null);
-                    }
+                    commit((current) => ({
+                      ...current,
+                      layers: current.layers.filter((layer) => layer.type !== "image" || layer.src !== path),
+                    }));
+                    setSelectedId(null);
                   }}
                 />
               </div>
@@ -419,7 +467,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
           />
         </div>
 
-        <aside className="min-w-0 space-y-3 rounded-xl border border-slate-700 bg-slate-800/50 p-3">
+        <aside className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3">
           <h3 className="text-sm font-semibold">Özellikler</h3>
           {selected ? (
             <div className="space-y-3">
@@ -433,7 +481,10 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                   value={selected.opacity}
                   aria-label="Opaklık"
                   className="w-full"
-                  onChange={(e) => patchSelected({ opacity: e.target.valueAsNumber })}
+                  onChange={(e) => preview((current) => withSelectedPatch(current, { opacity: e.target.valueAsNumber }))}
+                  onPointerUp={commitEdit}
+                  onKeyUp={commitEdit}
+                  onBlur={commitEdit}
                 />
               </label>
 
@@ -445,7 +496,8 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                       value={selected.content}
                       maxLength={MAX_TEXT_LENGTH}
                       rows={3}
-                      onChange={(e) => patchSelected({ content: e.target.value })}
+                      onChange={(e) => preview((current) => withSelectedPatch(current, { content: e.target.value }))}
+                      onBlur={commitEdit}
                     />
                   </label>
                   <label className="block space-y-1 text-xs">
@@ -472,8 +524,13 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                         value={selected.fontSize}
                         onChange={(e) =>
                           Number.isFinite(e.target.valueAsNumber) &&
-                          patchSelected({ fontSize: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, e.target.valueAsNumber)) })
+                          preview((current) =>
+                            withSelectedPatch(current, {
+                              fontSize: Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, e.target.valueAsNumber)),
+                            }),
+                          )
                         }
+                        onBlur={commitEdit}
                       />
                     </label>
                     <label className="space-y-1 text-xs">
@@ -496,7 +553,9 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                       aria-label="Metin rengi"
                       className="h-9 w-12 rounded-md border border-input bg-transparent p-1"
                       value={HEX.test(selected.fill) ? selected.fill : "#000000"}
-                      onChange={(e) => patchSelected({ fill: e.target.value })}
+                      onChange={(e) => preview((current) => withSelectedPatch(current, { fill: e.target.value }))}
+                      onPointerUp={commitEdit}
+                      onBlur={commitEdit}
                     />
                   </label>
                 </>
@@ -504,13 +563,14 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
 
               {selected.type === "image" ? (
                 <label className="block space-y-1 text-xs">
-                  <span className="text-muted-foreground">Görsel URL / yolu</span>
+                  <span className="text-muted-foreground">Görsel yolu</span>
                   <Input
                     value={selected.src}
-                    onChange={(e) => patchSelected({ src: e.target.value })}
+                    onChange={(e) => preview((current) => withSelectedPatch(current, { src: e.target.value }))}
                     onBlur={(e) => {
-                      if (!IMAGE_URL.test(e.target.value) && !/^(event|artist|invitation|logo)\//.test(e.target.value)) {
-                        setStatus({ ok: false, message: "Görsel yolu geçersiz; kayıt sunucuda reddedilir." });
+                      commitEdit();
+                      if (!isImageSrc(e.target.value)) {
+                        setStatus({ ok: false, message: IMAGE_REJECTED });
                       }
                     }}
                   />
@@ -526,7 +586,9 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                       aria-label="Dolgu rengi"
                       className="h-9 w-12 rounded-md border border-input bg-transparent p-1"
                       value={HEX.test(selected.fill) ? selected.fill : "#000000"}
-                      onChange={(e) => patchSelected({ fill: e.target.value })}
+                      onChange={(e) => preview((current) => withSelectedPatch(current, { fill: e.target.value }))}
+                      onPointerUp={commitEdit}
+                      onBlur={commitEdit}
                     />
                   </label>
                   <label className="block space-y-1 text-xs">
@@ -538,8 +600,9 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                       value={selected.cornerRadius ?? 0}
                       onChange={(e) =>
                         Number.isFinite(e.target.valueAsNumber) &&
-                        patchSelected({ cornerRadius: Math.max(0, e.target.valueAsNumber) })
+                        preview((current) => withSelectedPatch(current, { cornerRadius: Math.max(0, e.target.valueAsNumber) }))
                       }
+                      onBlur={commitEdit}
                     />
                   </label>
                 </>
@@ -554,7 +617,9 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                       aria-label="Çizgi rengi"
                       className="h-9 w-12 rounded-md border border-input bg-transparent p-1"
                       value={HEX.test(selected.stroke) ? selected.stroke : "#000000"}
-                      onChange={(e) => patchSelected({ stroke: e.target.value })}
+                      onChange={(e) => preview((current) => withSelectedPatch(current, { stroke: e.target.value }))}
+                      onPointerUp={commitEdit}
+                      onBlur={commitEdit}
                     />
                   </label>
                   <label className="space-y-1 text-xs">
@@ -566,8 +631,11 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                       value={selected.strokeWidth}
                       onChange={(e) =>
                         Number.isFinite(e.target.valueAsNumber) &&
-                        patchSelected({ strokeWidth: Math.min(100, Math.max(1, e.target.valueAsNumber)) })
+                        preview((current) =>
+                          withSelectedPatch(current, { strokeWidth: Math.min(100, Math.max(1, e.target.valueAsNumber)) }),
+                        )
                       }
+                      onBlur={commitEdit}
                     />
                   </label>
                 </div>

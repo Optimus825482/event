@@ -112,7 +112,7 @@ export function EditorToolbar(props: Props) {
         <select
           aria-label="Çalışılan kat"
           className={cn(
-            "h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "h-11 rounded-md border border-input bg-background px-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm",
             activeFloor !== null && "border-sky-500",
           )}
           value={activeFloor ?? "all"}

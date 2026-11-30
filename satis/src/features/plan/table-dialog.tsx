@@ -75,7 +75,7 @@ function Row({ label, children, strong }: { label: string; children: ReactNode; 
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-2.5 last:border-b-0">
       <dt className="shrink-0 text-sm text-muted">{label}</dt>
-      <dd className={strong ? "text-right text-2xl font-bold text-gold" : "text-right text-sm font-semibold text-ivory"}>
+      <dd className={strong ? "text-right text-2xl font-bold text-gold tabular-nums" : "text-right text-sm font-semibold text-ivory tabular-nums"}>
         {children}
       </dd>
     </div>
@@ -114,14 +114,28 @@ function TableDialogBody({
   const [previewFailed, setPreviewFailed] = useState(false);
   const name = kindName(table);
   const sightlineImgSrc = resolveTableSightlineSrc(sightlineSet, { label: table.label, isLoca: table.isLoca });
+  // Kayıtlı sahne görseli varsa önizleme statik fotoğraftır; ikinci WebGL bağlamı yalnız görsel yokken açılır.
+  const showLivePreview = sightlineImgSrc === null && canLookIn3d && !previewFailed;
   const canProceed = sale !== null && sale.readiness.ready && !sale.pending && sale.total !== null;
   const hasPicks = sale !== null && (sale.pick !== null || sale.otherPicks.length > 0);
 
   return (
     <div className="flex flex-col">
+      {/* Mobilde içerik 100dvh'yi aşsa da kapatma hep görünür kalsın. */}
+      <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-3">
+        <h2 id={titleId} title={name} className="min-w-0 truncate text-lg leading-tight text-ivory">{name}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Pencereyi kapat"
+          className="-mr-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-xl leading-none text-muted transition-colors hover:border-gold hover:text-ivory"
+        >
+          ×
+        </button>
+      </div>
       <figure className="relative overflow-hidden bg-bg">
         <div className="relative aspect-video w-full">
-          {canLookIn3d && !previewFailed ? (
+          {showLivePreview ? (
             <div className="pointer-events-none absolute inset-0">
               <SceneBoundary onFail={() => setPreviewFailed(true)}>
                 <TablePerspective model={model} tableId={table.id} seatNo={seatNo} title={eventName} artworkUrl={artworkUrl}
@@ -134,7 +148,7 @@ function TableDialogBody({
           )}
           <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-bg to-transparent px-5 pt-8 pb-2 text-sm font-semibold text-ivory">
             {`${name} — Sahne Görünümü`}
-            {seatNo !== undefined && canLookIn3d && !previewFailed && <span> · Sandalye {seatNo}</span>}
+            {seatNo !== undefined && showLivePreview && <span> · Sandalye {seatNo}</span>}
           </figcaption>
         </div>
       </figure>
@@ -144,7 +158,6 @@ function TableDialogBody({
         </Button>
       </div>
       <div className="px-5 pt-4">
-        <h2 id={titleId} className="text-[28px] leading-tight text-ivory">{name}</h2>
         <p className="text-sm text-muted">{availabilityText(table)}</p>
       </div>
       <dl className="mx-5 mt-3">

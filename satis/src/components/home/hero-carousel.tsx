@@ -11,6 +11,8 @@ import { AUTO_ADVANCE_MS, nextIndex, shouldAutoAdvance, type HeroSlide } from ".
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Element | null {
   const [active, setActive] = useState(0);
   const [hoverOrFocus, setHoverOrFocus] = useState(false);
+  const [manualPaused, setManualPaused] = useState(false);
+  const [pageHidden, setPageHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -21,10 +23,17 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  useEffect(() => {
+    const sync = () => setPageHidden(document.visibilityState === "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
   const canAutoAdvance = shouldAutoAdvance({
     slideCount: slides.length,
     reducedMotion,
-    paused: hoverOrFocus,
+    paused: hoverOrFocus || manualPaused || pageHidden,
   });
 
   useEffect(() => {
@@ -38,6 +47,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
   if (slides.length === 0) return null;
 
   const safeIndex = active < slides.length ? active : 0;
+  const nextSlideIndex = nextIndex(safeIndex, slides.length, 1);
 
   return (
     <section
@@ -69,7 +79,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
               {/* 1. Üst başlık: Sanatçı adı, etkinlik adı ve rozet (mobilde en üstte, masaüstünde sol üstte) */}
               <div className="space-y-2.5 min-[960px]:col-start-1 min-[960px]:row-start-1 min-[960px]:space-y-4 min-[960px]:self-end">
                 <p className="eyebrow">{`${slide.dateLabel} · Saat ${slide.timeLabel}`}</p>
-                <h2 className="text-[clamp(1.85rem,1rem+3.8vw,4.5rem)] leading-[1.05] font-semibold text-ivory">
+                <h2 className="break-words text-[clamp(1.85rem,1rem+3.8vw,4.5rem)] leading-[1.05] font-semibold text-ivory">
                   {slide.artistName ?? slide.name}
                   {slide.artistName ? (
                     <>
@@ -86,7 +96,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                   src={isCurrent ? slide.motion ?? slide.image : slide.image}
                   stillSrc={isCurrent && slide.motion ? slide.image : null}
                   alt={slide.artistName ?? slide.name}
-                  priority={i === 0}
+                  priority={i < 2 || i === safeIndex || i === nextSlideIndex}
                   className="h-full w-full object-cover object-[center_15%]"
                   fallback={
                     <PosterFallback
@@ -102,7 +112,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                       {SITE_NAME}
                     </p>
                     {slide.priceLabel ? (
-                      <p className="text-[13.5px] text-muted">
+                      <p className="text-sm text-muted">
                         Başlangıç: <strong className="font-semibold text-ivory">{slide.priceLabel}</strong> / kişi
                       </p>
                     ) : null}
@@ -112,7 +122,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
 
               {/* 3. Detaylar, CTA butonları ve slayt göstergesi (mobilde görselin altında, masaüstünde sol altta) */}
               <div className="space-y-4 min-[960px]:col-start-1 min-[960px]:row-start-2 min-[960px]:space-y-5 min-[960px]:self-start">
-                <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[14px] border border-line bg-surface px-4 py-3 text-[13px] min-[960px]:gap-x-6 min-[960px]:gap-y-2.5 min-[960px]:px-5 min-[960px]:py-3.5 min-[960px]:text-sm">
+                <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[14px] border border-line bg-surface px-4 py-3 text-sm min-[960px]:gap-x-6 min-[960px]:gap-y-2.5 min-[960px]:px-5 min-[960px]:py-3.5">
                   <div className="flex items-baseline gap-1.5">
                     <dt className="text-muted">Tarih:</dt>
                     <dd className="font-semibold text-ivory">{slide.dateLabel}</dd>
@@ -150,7 +160,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                 </div>
 
                 {isCurrent && slides.length > 1 ? (
-                  <div className="flex items-center justify-center gap-2 pt-1 min-[960px]:justify-start" role="tablist" aria-label="Öne çıkan konserler">
+                  <div className="flex items-center justify-center gap-2 pt-1 min-[960px]:justify-start" role="group" aria-label="Öne çıkan konserler">
                     {slides.map((s, dotIndex) => {
                       const isDotCurrent = dotIndex === safeIndex;
                       return (
@@ -159,13 +169,16 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                           type="button"
                           aria-label={`${dotIndex + 1}. etkinlik: ${s.name}`}
                           aria-current={isDotCurrent ? "true" : undefined}
-                          onClick={() => setActive(dotIndex)}
+                          onClick={() => {
+                            setManualPaused(true);
+                            setActive(dotIndex);
+                          }}
                           className="inline-flex min-h-11 min-w-11 items-center justify-center bg-transparent p-0"
                         >
                           <span
                             className={cn(
-                              "block h-1 rounded-full transition-all duration-200",
-                              isDotCurrent ? "w-12 bg-gold" : "w-7 bg-line",
+                              "block h-1 w-12 rounded-full transition-[scale,background-color] duration-200 ease-out motion-reduce:transition-none",
+                              isDotCurrent ? "scale-x-100 bg-gold" : "scale-x-[0.5833] bg-line",
                             )}
                           />
                         </button>

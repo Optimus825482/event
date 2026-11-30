@@ -10,7 +10,7 @@ function Section({ id, title, className, children }: { id: string; title: string
   return (
     <section
       aria-labelledby={id}
-      className={cn("space-y-3 rounded-xl border border-slate-500 bg-card p-5 text-card-foreground", className)}
+      className={cn("space-y-3 rounded-xl border border-border bg-card p-5 text-card-foreground", className)}
     >
       <h2 id={id} className="text-lg font-medium text-foreground">
         {title}

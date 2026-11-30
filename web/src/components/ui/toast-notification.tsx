@@ -1,14 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { createContext, useContext, useState, useCallback } from "react";
-import {
-  CheckCircle2,
-  AlertCircle,
-  Info,
-  AlertTriangle,
-  X,
-} from "lucide-react";
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
+import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ToastType = "success" | "error" | "warning" | "info";
@@ -47,12 +41,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       const newToast: Toast = { id, type, message, duration };
 
       setToasts((prev) => [...prev, newToast]);
-
-      if (duration > 0) {
-        setTimeout(() => removeToast(id), duration);
-      }
     },
-    [removeToast]
+    []
   );
 
   const success = useCallback(
@@ -107,7 +97,7 @@ function ToastContainer({
 }) {
   // Ekran okuyucular için canlı bölge hep DOM'da durur (içerik sonradan eklenince okunur).
   return (
-    <div aria-live="polite" className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+    <div aria-live="polite" className="pointer-events-none fixed top-4 left-4 right-4 z-[100] flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onRemove={onRemove} />
       ))}
@@ -137,17 +127,53 @@ function ToastItem({
     info: "bg-blue-950/90 border-blue-500/30",
   };
 
+  const [isExiting, setIsExiting] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const remainingRef = useRef(toast.duration ?? 0);
+
+  useEffect(() => {
+    if (isPaused || isExiting || !toast.duration) return;
+
+    const startedAt = Date.now();
+    const timer = window.setTimeout(
+      () => setIsExiting(true),
+      Math.max(remainingRef.current, 0)
+    );
+
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(
+        remainingRef.current - (Date.now() - startedAt),
+        0
+      );
+    };
+  }, [isPaused, isExiting, toast.duration]);
+
+  useEffect(() => {
+    if (!isExiting) return;
+
+    const timer = window.setTimeout(() => onRemove(toast.id), 150);
+    return () => window.clearTimeout(timer);
+  }, [isExiting, onRemove, toast.id]);
+
   return (
     <div
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
       className={cn(
-        "pointer-events-auto flex items-start gap-3 p-4 rounded-lg border shadow-lg backdrop-blur-sm animate-in slide-in-from-right-full duration-300",
+        "pointer-events-auto flex items-start gap-3 p-4 rounded-lg border shadow-lg backdrop-blur-sm motion-reduce:animate-none",
+        isExiting
+          ? "animate-out fade-out-0 slide-out-to-right-full fill-mode-forwards duration-150"
+          : "animate-in fade-in-0 slide-in-from-right-full duration-300",
         bgColors[toast.type]
       )}
     >
       {icons[toast.type]}
       <p className="flex-1 text-sm text-white">{toast.message}</p>
       <button
-        onClick={() => onRemove(toast.id)}
+        onClick={() => setIsExiting(true)}
         className="p-1 rounded hover:bg-white/10 transition-colors"
         aria-label="Kapat"
       >
@@ -157,59 +183,4 @@ function ToastItem({
   );
 }
 
-// Standalone hook - Provider olmadan da kullanılabilir (local state ile)
-export function useLocalNotification() {
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
 
-  React.useEffect(() => {
-    if (notification) {
-      const timer = setTimeout(() => setNotification(null), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [notification]);
-
-  return { notification, setNotification };
-}
-
-// Inline Notification bileşeni (sayfa içinde göstermek için)
-export function InlineNotification({
-  notification,
-  onClose,
-}: {
-  notification: { type: "success" | "error"; message: string } | null;
-  onClose: () => void;
-}) {
-  if (!notification) return null;
-
-  const icons = {
-    success: <CheckCircle2 className="w-5 h-5" />,
-    error: <AlertCircle className="w-5 h-5" />,
-  };
-
-  const styles = {
-    success: "bg-emerald-950/50 border-emerald-500/30 text-emerald-200",
-    error: "bg-red-950/50 border-red-500/30 text-red-200",
-  };
-
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-3 p-4 rounded-lg border mb-4",
-        styles[notification.type]
-      )}
-    >
-      {icons[notification.type]}
-      <p className="flex-1 text-sm">{notification.message}</p>
-      <button
-        onClick={onClose}
-        className="p-1 rounded hover:bg-white/10 transition-colors"
-        aria-label="Kapat"
-      >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
-  );
-}

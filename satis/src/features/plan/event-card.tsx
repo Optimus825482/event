@@ -22,7 +22,7 @@ export function EventCard({
   const timeLabel = formatEventTime(event.startsAt);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[16px] border border-line bg-surface transition-all hover:-translate-y-0.5 hover:border-gold">
+    <article className="group flex flex-col overflow-hidden rounded-[16px] border border-line bg-surface transition-[transform,border-color,background-color] duration-150 hover:-translate-y-0.5 hover:border-gold motion-reduce:transform-none motion-reduce:translate-y-0">
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-raised">
         <EventImage
           src={src}
@@ -32,7 +32,7 @@ export function EventCard({
         />
         <span
           className={cn(
-            "pointer-events-none absolute top-3 right-3 rounded-full border border-line bg-bg/80 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md",
+            "pointer-events-none absolute top-3 right-3 rounded-full border border-line bg-bg/80 px-2.5 py-1 text-xs font-semibold backdrop-blur-md",
             open ? "text-success" : "text-danger",
           )}
         >
@@ -40,18 +40,18 @@ export function EventCard({
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-[18px]">
-        <p className="text-[13px] font-semibold text-gold-bright">{`${dateLabel} · ${timeLabel}`}</p>
-        <Heading className="text-[26px] leading-[1.1] text-ivory">{event.name}</Heading>
-        {event.artistName ? <p className="text-[13px] text-muted">{event.artistName}</p> : null}
+        <p className="text-sm font-semibold text-gold-bright">{`${dateLabel} · ${timeLabel}`}</p>
+        <Heading className="line-clamp-2 break-words text-[26px] leading-[1.1] text-ivory">{event.name}</Heading>
+        {event.artistName ? <p className="line-clamp-2 break-words text-sm text-muted">{event.artistName}</p> : null}
         {event.minPrice !== null ? (
-          <p className="text-[13px] text-ivory">{`Başlangıç: ${formatMoney(event.minPrice, event.currency)}`}</p>
+          <p className="text-sm text-ivory">{`Başlangıç: ${formatMoney(event.minPrice, event.currency)}`}</p>
         ) : null}
         <div className="mt-auto flex gap-2 pt-3.5">
-          <ButtonLink href={`/etkinlik/${event.id}`} variant="glass" className="min-h-10 flex-1 px-4 py-2 text-[12.5px]">
+          <ButtonLink href={`/etkinlik/${event.id}`} variant="glass" className="min-h-10 flex-1 px-4 py-2 text-sm">
             Detaylar
           </ButtonLink>
           {open ? (
-            <ButtonLink href={`/etkinlik/${event.id}#bilet-al`} variant="gold" className="min-h-10 flex-1 px-4 py-2 text-[12.5px]">
+            <ButtonLink href={`/etkinlik/${event.id}#bilet-al`} variant="gold" className="min-h-10 flex-1 px-4 py-2 text-sm">
               Bilet Al
             </ButtonLink>
           ) : null}

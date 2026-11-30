@@ -23,7 +23,7 @@ export function StageStepper({ stage }: { stage: PlanningStage }) {
             <span className="flex items-center gap-1.5 font-medium">
               <span
                 className={cn(
-                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px]",
+                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs",
                   step.status === "done" && "bg-emerald-500 text-slate-900",
                   step.status === "current" && "bg-blue-500 text-white",
                   step.status === "upcoming" && "bg-slate-700 text-slate-300",
@@ -37,7 +37,7 @@ export function StageStepper({ stage }: { stage: PlanningStage }) {
               </span>
               <span className="leading-tight">{step.label}</span>
             </span>
-            {step.department ? <span className="text-[11px] opacity-80">{step.department}</span> : null}
+            {step.department ? <span className="text-xs opacity-80">{step.department}</span> : null}
           </li>
         ))}
       </ol>

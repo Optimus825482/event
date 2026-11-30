@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Roboto, Playfair_Display } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { NonceProvider } from "@/components/nonce-provider";
 import { PendingSignOut } from "@/components/layout/pending-sign-out";
@@ -7,8 +7,6 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext"] });
-const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin", "latin-ext"], weight: ["400", "500", "700"] });
-const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin", "latin-ext"], weight: ["400", "500", "700"] });
 
 const APP_NAME = "EventFlow PRO";
 const APP_DEFAULT_TITLE = "EventFlow PRO - Etkinlik Yönetim Sistemi";
@@ -50,6 +48,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
+  // Çentik/Dynamic Island alanlarına taşmayı sağlar; env(safe-area-inset-*) ancak bununla çalışır.
+  viewportFit: "cover",
+  // Android Chrome'da yazılım klavyesi açılınca layout viewport'u küçültür (dvh ile uyumlu).
+  interactiveWidget: "resizes-content",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -58,7 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="tr" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${roboto.variable} ${playfair.variable} antialiased bg-slate-900 text-white`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-slate-900 text-white`}
       >
         <NonceProvider nonce={nonce}>
           <div id="app-root">{children}</div>

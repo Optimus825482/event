@@ -79,7 +79,7 @@ function Stepper({ current, onSelect }: { current: WizardStepId; onSelect: (id: 
               >
                 <span
                   className={cn(
-                    "flex size-10 items-center justify-center rounded-full border-2 transition-all sm:size-12",
+                    "flex size-10 items-center justify-center rounded-full border-2 transition-colors duration-150 sm:size-12",
                     done ? "border-green-600 bg-green-600" : active ? "border-blue-600 bg-blue-600" : "border-slate-600 bg-slate-800",
                   )}
                 >

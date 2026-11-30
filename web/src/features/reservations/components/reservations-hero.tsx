@@ -20,7 +20,7 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
 });
 
 const GRADIENT_LINK =
-  "inline-flex h-14 items-center justify-center gap-3 rounded-md px-6 text-sm font-semibold text-white shadow-lg transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]";
+  "inline-flex h-14 items-center justify-center gap-3 rounded-md px-6 text-sm font-semibold text-white shadow-lg transition-[transform,background-color] duration-200 hover:scale-[1.02] active:scale-[0.98] motion-reduce:transform-none";
 
 /** Yaklaşan etkinlik hero kartı (eski rezervasyon ana ekranı): geri sayım, özet çipleri ve kısayollar. */
 export function ReservationsHero({ event, canCheckIn }: { event: HeroEvent; canCheckIn: boolean }) {

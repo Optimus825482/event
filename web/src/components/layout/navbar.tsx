@@ -38,7 +38,7 @@ export function Navbar({ username, avatarUrl = null, roleLabel, isAdmin, nav, un
                 className="-ml-[3px] h-9 max-w-none"
               />
             </span>
-            <span className="bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-xl font-bold text-transparent">
+            <span className="hidden bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-xl font-bold text-transparent sm:inline">
               EventFlow PRO
             </span>
           </Link>

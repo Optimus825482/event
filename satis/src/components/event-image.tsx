@@ -10,8 +10,9 @@ const VIDEO_EXTENSION = ".webm";
  * tercihinde tarayıcı JS'siz olarak `<picture>` kaynağından sabit görseli seçer. Hareketli görsel
  * yüklenemezse önce sabit görsele, o da yüklenemezse yedeğe düşülür.
  *
- * `src` WebM ise (yalnızca hero) sessiz, döngülü `<video>` çizilir; `stillSrc` poster olur. Video,
- * azaltılmış hareket tercihinden bağımsız olarak otomatik oynar.
+ * `src` WebM ise (yalnızca hero) sessiz, döngülü `<video>` çizilir; `stillSrc` poster olur. Video normalde
+ * otomatik oynar; azaltılmış hareket tercihinde ise `stillSrc` varsa video yerine sabit görsel çizilir
+ * (`stillSrc` yoksa video yine oynar). Sekme gizlenince video duraklar, görünür olunca devam eder.
  */
 export function EventImage({
   src,
@@ -29,6 +30,7 @@ export function EventImage({
   priority?: boolean;
 }): React.JSX.Element {
   const [failed, setFailed] = useState<readonly string[]>([]);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -36,8 +38,18 @@ export function EventImage({
   const motionOk = src !== null && !failed.includes(src);
   const still = stillSrc && !failed.includes(stillSrc) ? stillSrc : null;
   const current = motionOk ? src : still;
+  const showVideo = current === src && isVideo && !(reducedMotion && stillSrc);
 
   const markFailed = (path: string) => setFailed((prev) => (prev.includes(path) ? prev : [...prev, path]));
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(REDUCED_MOTION);
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const el = imgRef.current;
@@ -48,18 +60,43 @@ export function EventImage({
 
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || typeof v.play !== "function") return;
+    if (!showVideo || current === null || !v || typeof v.play !== "function") return;
     v.defaultMuted = true;
     v.muted = true;
-    const p = v.play();
-    if (p && typeof p.catch === "function") void p.catch(() => undefined);
-  }, [current]);
+    const sync = () => {
+      if (document.visibilityState === "hidden") {
+        v.pause();
+        return;
+      }
+      const p = v.play();
+      if (p && typeof p.catch === "function") void p.catch(() => undefined);
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [current, showVideo]);
 
   if (current === null) {
     return <>{fallback}</>;
   }
 
   if (current === src && isVideo) {
+    if (reducedMotion && stillSrc) {
+      return still ? (
+        // eslint-disable-next-line @next/next/no-img-element -- azaltılmış harekette sabit kapak; video oynatılmaz
+        <img
+          src={still}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={priority ? "high" : undefined}
+          className={className}
+          onError={() => markFailed(still)}
+        />
+      ) : (
+        <>{fallback}</>
+      );
+    }
     return (
       <video
         ref={videoRef}

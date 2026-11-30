@@ -29,8 +29,12 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
   const q = first(params.q)?.trim() || undefined;
   const parsedPage = Number(first(params.page));
   const page = Number.isInteger(parsedPage) && parsedPage >= 1 && parsedPage <= MAX_PAGE ? parsedPage : 1;
-  const list = await listArchives(db, actor, { search: q, page });
+  let list = await listArchives(db, actor, { search: q, page });
   const totalPages = Math.max(1, Math.ceil(list.total / list.pageSize));
+  // Aralık dışı sayfa yanıltıcı "kayıt yok" göstermesin: son sayfaya çekilip yeniden okunur.
+  if (page > totalPages && list.total > 0) {
+    list = await listArchives(db, actor, { search: q, page: totalPages });
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -54,11 +58,17 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
       </form>
       {list.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {q ? "Aramayla eşleşen arşiv kaydı yok." : "Henüz arşivlenmiş etkinlik yok. Etkinlik tamamlandığında burada görünür."}
+          {q
+            ? "Aramayla eşleşen arşiv kaydı yok."
+            : list.total > 0
+              ? "Bu sayfada kayıt yok."
+              : "Henüz arşivlenmiş etkinlik yok. Etkinlik tamamlandığında burada görünür."}
         </p>
       ) : (
         <>
-          <ArchiveTable items={list.items} caption="Arşivlenmiş etkinlikler" />
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <ArchiveTable items={list.items} caption="Arşivlenmiş etkinlikler" />
+          </div>
           <nav aria-label="Sayfalama" className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">
               {list.total} kayıt, sayfa {list.page}/{totalPages}

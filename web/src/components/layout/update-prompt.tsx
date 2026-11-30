@@ -76,7 +76,7 @@ export function UpdatePrompt() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-[100] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 shadow-xl"
+      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom,0px),calc(var(--install-banner-h,0px)+0.75rem))] z-[100] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 shadow-xl"
     >
       <RefreshCw className="h-4 w-4 shrink-0 text-green-500" aria-hidden="true" />
       <span className="text-sm font-medium text-white">

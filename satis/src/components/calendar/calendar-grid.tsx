@@ -28,8 +28,11 @@ const MONTH_OPTIONS = [
   { value: "Aralık", label: "Aralık" },
 ] as const;
 
+/** Filtre karşılaştırması her render'da yeni formatter kurmasın. */
+const MONTH_FORMATTER = new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: APP_TIME_ZONE });
+
 function monthNameTr(iso: string): string {
-  return new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: APP_TIME_ZONE }).format(new Date(iso));
+  return MONTH_FORMATTER.format(new Date(iso));
 }
 
 export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX.Element {
@@ -59,13 +62,13 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Sanatçı ara..."
           aria-label="Sanatçı ara"
-          className="min-w-[min(100%,210px)] flex-1 rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px] text-ivory placeholder:text-muted focus:border-gold focus:outline-none"
+          className="min-w-[min(100%,210px)] flex-1 rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ivory placeholder:text-muted focus:border-gold focus:outline-none"
         />
         <select
           value={monthFilter}
           onChange={(e) => setMonthFilter(e.target.value)}
           aria-label="Ay filtresi"
-          className="min-w-[140px] flex-1 rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px] text-ivory focus:border-gold focus:outline-none sm:flex-none"
+          className="min-w-[140px] flex-1 rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ivory focus:border-gold focus:outline-none sm:flex-none"
         >
           {MONTH_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -77,7 +80,7 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as "all" | "open")}
           aria-label="Satış durumu filtresi"
-          className="min-w-[140px] flex-1 rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px] text-ivory focus:border-gold focus:outline-none sm:flex-none"
+          className="min-w-[140px] flex-1 rounded-[12px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ivory focus:border-gold focus:outline-none sm:flex-none"
         >
           <option value="all">Tüm Etkinlikler</option>
           <option value="open">Satışta</option>
@@ -97,7 +100,7 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
             return (
               <article
                 key={event.id}
-                className="group flex flex-col overflow-hidden rounded-[16px] border border-line bg-surface transition-all hover:-translate-y-0.5 hover:border-gold"
+                className="group flex flex-col overflow-hidden rounded-[16px] border border-line bg-surface transition-[transform,border-color,background-color] duration-150 hover:-translate-y-0.5 hover:border-gold motion-reduce:transform-none motion-reduce:translate-y-0"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-raised">
                   <EventImage
@@ -112,12 +115,12 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
                       />
                     }
                   />
-                  <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-lg border border-line-gold bg-bg/90 px-2.5 py-1 text-[11.5px] font-bold text-gold-bright">
+                  <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-lg border border-line-gold bg-bg/90 px-2.5 py-1 text-xs font-bold text-gold-bright">
                     {dateLabel}
                   </span>
                   <span
                     className={cn(
-                      "pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-bg/85 px-2.5 py-1 text-[10.5px] font-bold uppercase",
+                      "pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-bg/85 px-2.5 py-1 text-xs font-bold uppercase",
                       open ? "text-success" : "text-danger",
                     )}
                   >
@@ -126,8 +129,8 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
                 </div>
 
                 <div className="flex flex-1 flex-col gap-1.5 p-[18px]">
-                  <h2 className="font-serif text-[26px] leading-[1.1] text-ivory">{event.artistName ?? event.name}</h2>
-                  <p className="text-[13px] text-muted">{`${event.name} · Saat ${timeLabel}`}</p>
+                  <h2 className="line-clamp-2 break-words font-serif text-[26px] leading-[1.1] text-ivory">{event.artistName ?? event.name}</h2>
+                  <p className="line-clamp-2 break-words text-sm text-muted">{`${event.name} · Saat ${timeLabel}`}</p>
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3.5">
                     <span className="text-xs font-semibold text-gold-bright">
                       {event.minPrice !== null ? `${formatMoney(event.minPrice, event.currency)}'den` : "—"}

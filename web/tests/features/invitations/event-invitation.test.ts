@@ -5,11 +5,12 @@ import path from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { eventInvitations } from "@/db/schema";
+import { eventInvitations, invitationDesigns } from "@/db/schema";
 import type { Actor } from "@/features/auth/session";
 import { invitationActionDefs } from "@/features/invitations/action-defs";
 import { DEFAULT_TEMPLATE_ELEMENTS } from "@/features/invitations/elements";
 import { getEventInvitationDetail, saveEventInvitation } from "@/features/invitations/event-invitation";
+import { saveDesign } from "@/features/invitations/studio/service";
 import { createTemplate, ensureDefaultTemplate } from "@/features/invitations/templates";
 import { UPLOAD_ROOT } from "@/features/uploads/root";
 import { createAction } from "@/lib/action";
@@ -110,10 +111,18 @@ describe("davetiye görselleri (action)", () => {
     bad.set("file", new File(["<svg/>"], "x.svg", { type: "image/svg+xml" }));
     expect(await upload(bad)).toMatchObject({ ok: false, code: "conflict" });
 
+    await saveDesign(db, organizer, event.id, {
+      version: 1,
+      canvas: { width: 800, height: 1120 },
+      layers: [{ id: "i1", type: "image", src: res.data.path, x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1 }],
+    });
+
     expect((await remove({ eventId: event.id, path: res.data.path })).ok).toBe(true);
     expect(existsSync(abs)).toBe(false);
     const [after] = await db.select().from(eventInvitations);
     expect(after?.eventImages).toEqual([]);
+    const [designRow] = await db.select().from(invitationDesigns);
+    expect(designRow?.design).toMatchObject({ layers: [] });
     expect(await remove({ eventId: event.id, path: res.data.path })).toMatchObject({ ok: false, code: "not_found" });
   });
 });

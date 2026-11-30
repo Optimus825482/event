@@ -19,14 +19,21 @@ export function useRunAction() {
 
   function run<O>(action: ActionFn<O>, input: unknown, onSuccess?: (data: O) => void, successMessage?: string): void {
     startTransition(async () => {
-      const result = await action(input);
-      if (result.ok) {
-        setFailure(null);
-        if (successMessage) toast.success(successMessage);
-        onSuccess?.(result.data);
-      } else {
-        setFailure({ message: result.message, fieldErrors: result.fieldErrors ?? {} });
-        if (successMessage) toast.error(result.message);
+      try {
+        const result = await action(input);
+        if (result.ok) {
+          setFailure(null);
+          if (successMessage) toast.success(successMessage);
+          onSuccess?.(result.data);
+        } else {
+          setFailure({ message: result.message, fieldErrors: result.fieldErrors ?? {} });
+          if (successMessage) toast.error(result.message);
+        }
+      } catch {
+        // Ağ/sunucu hatasında eylem reddeder; kullanıcıya görünür geri bildirim ver.
+        const message = "Bağlantı hatası; tekrar deneyin";
+        setFailure({ message, fieldErrors: {} });
+        if (successMessage) toast.error(message);
       }
     });
   }

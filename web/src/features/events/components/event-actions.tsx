@@ -79,19 +79,27 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
         {canEdit
           ? targets.map((to) => {
               const blocked = blockedReason(to, saleOpened);
+              const reasonId = `event-status-${to}-reason`;
               return (
-                <Button
-                  key={to}
-                  variant={to === "cancelled" ? "destructive" : "outline"}
-                  size="sm"
-                  disabled={pending || Boolean(blocked)}
-                  title={blocked}
-                  onClick={() =>
-                    transitionConfirmation(to) ? setConfirmStatus(to) : void run(() => changeEventStatusAction({ id, status: to }), STATUS_TOAST[to])
-                  }
-                >
-                  {EVENT_TRANSITION_ACTIONS[to].label}
-                </Button>
+                <div key={to} className="space-y-1">
+                  <Button
+                    variant={to === "cancelled" ? "destructive" : "outline"}
+                    size="sm"
+                    disabled={pending || Boolean(blocked)}
+                    title={blocked}
+                    aria-describedby={blocked ? reasonId : undefined}
+                    onClick={() =>
+                      transitionConfirmation(to) ? setConfirmStatus(to) : void run(() => changeEventStatusAction({ id, status: to }), STATUS_TOAST[to])
+                    }
+                  >
+                    {EVENT_TRANSITION_ACTIONS[to].label}
+                  </Button>
+                  {blocked ? (
+                    <p id={reasonId} className="text-xs text-amber-400">
+                      {blocked}
+                    </p>
+                  ) : null}
+                </div>
               );
             })
           : null}

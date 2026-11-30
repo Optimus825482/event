@@ -61,7 +61,7 @@ const Alert = React.forwardRef<
       {onClose && (
         <button
           onClick={onClose}
-          className="absolute right-2 top-2 p-1.5 rounded-md opacity-70 transition-all"
+          className="absolute right-2 top-2 p-1.5 rounded-md opacity-70 transition-opacity duration-150 motion-reduce:transition-none"
           aria-label="Kapat"
         >
           <X className="h-4 w-4" />

@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { holdAction } from "@/features/checkout/actions";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import type { Availability, EventDetail, OrderResponse } from "@/lib/core/contract";
 import { ERROR_MESSAGES } from "@/lib/core/errors";
+import { formatMoney } from "@/lib/format";
 import { imageUrl } from "@/lib/image-url";
 import { formatEventTime } from "@/lib/time-zone";
 import { dimmedTableIds, findTables, type KindFilter } from "./finder";
@@ -82,6 +83,27 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   const [checkout, setCheckout] = useState<{ order: OrderResponse; serverNow: string } | null>(null);
   /** Pencere açılırken yapılan önseçim; pencere dokunulmadan kapanırsa geri alınır. */
   const autoRef = useRef<TablePick | null>(null);
+  const searchRef = useRef<HTMLDivElement | null>(null);
+  const searchListId = useId();
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Arama paneli dışarı tıklama veya Escape ile kapanır; plana tıklamak da paneli kapatır.
+  useEffect(() => {
+    if (!searchOpen) return;
+    const closeIfOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && searchRef.current?.contains(event.target)) return;
+      setSearchOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    document.addEventListener("pointerdown", closeIfOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeIfOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [searchOpen]);
 
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
 
@@ -145,6 +167,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   };
 
   const trimmedQuery = query.trim();
+  const searchActive = searchOpen && trimmedQuery !== "";
   const finderTables = trimmedQuery
     ? findTables(model, { query: trimmedQuery, kind, partySize: state.partySize }).slice(0, 8)
     : [];
@@ -247,17 +270,37 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
             );
           })}
 
-          <div className="relative w-full min-[480px]:w-auto">
+          <div ref={searchRef} className="relative w-full min-[480px]:w-auto">
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSearchOpen(true);
+              }}
+              onClick={() => {
+                if (trimmedQuery !== "") setSearchOpen(true);
+              }}
+              onKeyDown={(e) => {
+                const first = finderTables[0];
+                if (e.key === "Enter" && first) {
+                  e.preventDefault();
+                  setQuery("");
+                  setSearchOpen(false);
+                  openTable(first.id);
+                }
+              }}
               placeholder="Masa no ara (örn. 45)"
               aria-label="Masa numarası ara"
+              role="combobox"
+              aria-expanded={searchActive}
+              aria-controls={searchListId}
+              aria-autocomplete="list"
               className="min-h-10 w-full rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs text-ivory placeholder:text-muted focus:border-gold min-[480px]:w-[195px]"
             />
-            {trimmedQuery ? (
+            {searchActive ? (
               <div
+                id={searchListId}
                 role="region"
                 aria-label="Masa arama sonuçları"
                 className="absolute top-full left-0 z-30 mt-1.5 max-h-60 w-[min(16rem,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-line-gold bg-surface p-1.5 shadow-2xl"
@@ -271,6 +314,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
                       type="button"
                       onClick={() => {
                         setQuery("");
+                        setSearchOpen(false);
                         openTable(t.id);
                       }}
                       className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-ivory transition-colors hover:bg-surface-raised"
@@ -307,7 +351,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
               aria-label="Kişi sayısını azalt"
               disabled={state.partySize <= 1}
               onClick={() => runAction({ type: "setPartySize", partySize: state.partySize - 1 })}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-raised text-sm font-bold text-ivory hover:border-gold disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-raised text-sm font-bold text-ivory hover:border-gold disabled:cursor-not-allowed disabled:opacity-45"
             >
               −
             </button>
@@ -320,17 +364,11 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
               aria-label="Kişi sayısını artır"
               disabled={state.partySize >= limit}
               onClick={() => runAction({ type: "setPartySize", partySize: state.partySize + 1 })}
-              className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-raised text-sm font-bold text-ivory hover:border-gold disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-raised text-sm font-bold text-ivory hover:border-gold disabled:cursor-not-allowed disabled:opacity-45"
             >
               +
             </button>
           </div>
-
-          {state.picks.length > 0 ? (
-            <Button variant="gold" disabled={!readyInfo.ready || pending || total === null} onClick={proceed} className="min-h-10 px-4 py-1.5 text-xs">
-              {pending ? "Yeriniz ayrılıyor…" : "Devam et"}
-            </Button>
-          ) : null}
         </div>
       </div>
 
@@ -357,6 +395,28 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
 
       {stale ? (
         <Notice>Canlı doluluk güncellenemedi; bilgiler birkaç saniye gecikmeli olabilir.</Notice>
+      ) : null}
+
+      {/* Seçim toplamı ve devam eylemi: kaydırırken görünür kalan tek CTA. */}
+      {state.picks.length > 0 ? (
+        <div className="sticky bottom-0 z-30 pb-[env(safe-area-inset-bottom)]">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-line-gold bg-surface/95 px-4 py-2.5 shadow-2xl">
+            <div className="min-w-0">
+              <p className="text-xs text-muted">{`Seçim · ${selectedCount}/${state.partySize} kişi`}</p>
+              <p className="text-lg font-bold text-gold tabular-nums">
+                {total === null ? "Fiyat belirlenmedi" : formatMoney(total, event.currency)}
+              </p>
+            </div>
+            <Button
+              variant="gold"
+              disabled={!readyInfo.ready || pending || total === null}
+              onClick={proceed}
+              className="min-h-11 shrink-0 px-5 py-2 text-sm"
+            >
+              {pending ? "Yeriniz ayrılıyor…" : "Devam et"}
+            </Button>
+          </div>
+        </div>
       ) : null}
 
       <TableDialog

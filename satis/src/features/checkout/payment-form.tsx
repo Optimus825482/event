@@ -186,8 +186,25 @@ export function PaymentForm({ orderToken, eventId, holdExpiresAt, serverNow, dem
         </div>
         {error ? <Notice tone="error">{error}</Notice> : null}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="submit" variant="gold" size="lg" aria-disabled={pending} className={cn("sm:flex-1", BUSY_CLASS)}>
-            Öde
+          <Button
+            type="submit"
+            variant="gold"
+            size="lg"
+            aria-disabled={pending}
+            aria-busy={pending}
+            className={cn("sm:flex-1", BUSY_CLASS)}
+          >
+            {pending ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="mr-2 inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+                />
+                Ödeniyor…
+              </>
+            ) : (
+              "Öde"
+            )}
           </Button>
           {demo ? (
             <Button variant="glass" size="lg" aria-disabled={pending} onClick={() => void submit("decline")} className={cn("sm:flex-1", BUSY_CLASS)}>

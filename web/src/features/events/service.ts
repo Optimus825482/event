@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import {
   eventInvitations,
+  eventSaleSettings,
   eventSiteContent,
   eventStaffAssignments,
   eventTables,
@@ -16,6 +17,7 @@ import { mapArchiveWriteError } from "@/features/archive/errors";
 import { archiveEvent } from "@/features/archive/snapshot";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
+import { getDefaultCurrency } from "@/features/settings/service";
 import { DomainError } from "@/lib/action";
 import { escapeLike } from "@/lib/identifiers";
 import { EVENT_STATUS_LABELS } from "./labels";
@@ -74,6 +76,11 @@ export async function createEvent(db: Executor, actor: Actor, input: CreateEvent
     })
     .returning();
   if (!row) throw new Error("etkinlik eklenemedi");
+  // Yeni etkinlik sistemdeki varsayılan para birimiyle başlar; mevcut etkinlikler etkilenmez.
+  await db
+    .insert(eventSaleSettings)
+    .values({ eventId: row.id, currency: await getDefaultCurrency(db) })
+    .onConflictDoNothing();
   return row;
 }
 

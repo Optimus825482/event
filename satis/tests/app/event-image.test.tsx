@@ -112,14 +112,19 @@ describe("EventImage", () => {
       expect(screen.queryByRole("img")).toBeNull();
     });
 
-    it("azaltılmış hareket tercihi video oynatmayı engellemez", () => {
+    it("azaltılmış hareket tercihinde sabit kapak varsa video yerine kapak çizilir", () => {
       mockReducedMotion(true);
       const { container } = render(<EventImage src={VIDEO} stillSrc={STILL} alt="Sanatçı" fallback={fb} />);
+      expect(container.querySelector("video")).toBeNull();
+      expect(screen.getByRole("img")).toHaveAttribute("src", STILL);
+    });
+
+    it("azaltılmış harekette sabit kapak yoksa video oynar", () => {
+      mockReducedMotion(true);
+      const { container } = render(<EventImage src={VIDEO} alt="x" fallback={fb} />);
       const video = container.querySelector("video");
       expect(video).not.toBeNull();
       expect(video!.autoplay).toBe(true);
-      expect(video!.muted).toBe(true);
-      expect(video!.loop).toBe(true);
     });
 
     it("sabit kapak yoksa poster olmadan video çizilir", () => {

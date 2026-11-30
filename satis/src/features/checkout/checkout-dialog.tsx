@@ -39,7 +39,7 @@ export function CheckoutDialog({
         <div className="flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
             <div>
-              <p className="text-[11px] font-bold tracking-[0.2em] text-gold uppercase">Adım 2 · Ödeme</p>
+              <p className="text-xs font-bold tracking-[0.2em] text-gold uppercase">Adım 2 · Ödeme</p>
               <h2 id={titleId} className="mt-1 text-[28px] leading-tight text-ivory">
                 Ödeme
               </h2>

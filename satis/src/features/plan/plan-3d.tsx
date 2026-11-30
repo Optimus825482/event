@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import { Component, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PlanModel } from "./model";
 import type { TablePick } from "./picks";
 import type { CameraCommand, HoverInfo, SeatView } from "./three/scene";
@@ -88,7 +88,28 @@ export function Plan3D({
   const [cameraTag, setCameraTag] = useState("overview");
   const [command, setCommand] = useState<CameraCommand | null>(null);
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const pointerTypeRef = useRef("mouse");
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [tooltipWidth, setTooltipWidth] = useState(0);
   const helpId = useId();
+  const hoveredId = hovered?.table.key ?? null;
+
+  /** Tooltip yalnız fareyle gösterilir; dokunmatikte takılı kalmasın. */
+  const handleHoverTable = useCallback((info: HoverInfo | null) => {
+    setHovered(info !== null && pointerTypeRef.current === "mouse" ? info : null);
+  }, []);
+
+  // Sağ kenarda kırpılmayı önlemek için konteyner ve tooltip genişliği ölçülür.
+  useLayoutEffect(() => {
+    if (hoveredId === null) return;
+    const container = containerRef.current;
+    const tooltip = tooltipRef.current;
+    if (!container || !tooltip) return;
+    setContainerWidth(container.clientWidth);
+    setTooltipWidth(tooltip.offsetWidth);
+  }, [hoveredId]);
 
   const handleReady = useCallback(() => {
     setReady(true);
@@ -124,16 +145,28 @@ export function Plan3D({
         })}
       </div>
       <div
+        ref={containerRef}
         data-testid="plan-3d-scene"
         data-ready={ready ? "true" : "false"}
         data-camera={cameraTag}
+        onPointerDownCapture={(event) => {
+          pointerTypeRef.current = event.pointerType;
+          if (event.pointerType !== "mouse") setHovered(null);
+        }}
+        onPointerMoveCapture={(event) => {
+          pointerTypeRef.current = event.pointerType;
+        }}
         className="relative h-[clamp(340px,64vw,560px)] w-full overflow-hidden rounded-[16px] border border-line-gold bg-bg min-[791px]:h-[calc(100dvh-10.5rem)] min-[791px]:min-h-[min(540px,100dvh)]"
       >
         {hovered ? (
           <div
+            ref={tooltipRef}
             role="status"
-            className="pointer-events-none absolute z-20 rounded-xl border border-line-gold bg-surface/90 px-3 py-2 text-xs text-ivory shadow-lg backdrop-blur-md"
-            style={{ left: Math.max(12, hovered.x + 14), top: Math.max(12, hovered.y - 12) }}
+            className="pointer-events-none absolute z-20 max-w-[calc(100%-1.5rem)] rounded-xl border border-line-gold bg-surface/90 px-3 py-2 text-xs text-ivory shadow-lg backdrop-blur-md"
+            style={{
+              left: Math.max(12, Math.min(hovered.x + 14, containerWidth - tooltipWidth - 12)),
+              top: Math.max(12, hovered.y - 12),
+            }}
           >
             <div className="font-semibold text-gold-bright">{hovered.table.label}</div>
             {hovered.table.categoryLabel ? <div className="text-muted">{hovered.table.categoryLabel}</div> : null}
@@ -168,7 +201,7 @@ export function Plan3D({
             seatView={seatView}
             onTable={onTable}
             onSeat={onSeat}
-            onHoverTable={setHovered}
+            onHoverTable={handleHoverTable}
             onContextLost={onFail}
             onReady={handleReady}
             onCameraChange={setCameraTag}

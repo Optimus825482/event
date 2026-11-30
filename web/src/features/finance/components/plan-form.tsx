@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,8 +16,23 @@ type Errors = Partial<Record<"targetProfit" | "casinoTransferPrice", string>>;
 
 const toText = (amount: string) => amount.replace(".", ",");
 
+/** Yazılan tutar kayıtlı değerle sayısal olarak aynı mı? Ayrıştırılamayan girdi kirli sayılır. */
+function sameAmount(text: string, saved: string): boolean {
+  return parseMoneyInput(text) === saved;
+}
+
 /** Hedef kâr ve Casino maliyet payı formu. */
-export function PlanForm({ overview }: { overview: FinanceOverview }) {
+export function PlanForm({
+  overview,
+  serverChanged,
+  onDirtyChange,
+}: {
+  overview: FinanceOverview;
+  /** Sunucudaki plan değerleri kullanıcı düzenlerken değişti mi? */
+  serverChanged: boolean;
+  /** Kaydedilmemiş (kirli) girdi durumunu üst bileşene bildirir. */
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const { plan, currency, event, permissions } = overview;
   const canEdit = permissions.edit;
   const { busy, error, setError, run } = useFinanceAction();
@@ -25,6 +40,15 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
   const [mode, setMode] = useState<CasinoCostMode>(plan.casinoCostMode);
   const [transfer, setTransfer] = useState(toText(plan.casinoTransferPrice));
   const [errors, setErrors] = useState<Errors>({});
+
+  // Sunucu değeriyle sayısal eşitlik temiz kabul edilir; böylece kendi kaydımız formu gereksiz kirli göstermez.
+  const dirty =
+    !sameAmount(targetProfit, plan.targetProfit) ||
+    mode !== plan.casinoCostMode ||
+    (mode === "transfer" && !sameAmount(transfer, plan.casinoTransferPrice));
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -66,7 +90,7 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
       <h2 id="finance-plan-heading" className="text-lg font-semibold">
         Hedef kâr ve Casino payı
       </h2>
-      <form onSubmit={submit} noValidate className="space-y-4">
+      <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="plan-target-profit">Hedef kâr</Label>
@@ -76,7 +100,7 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
                 className="h-11"
                 inputMode="decimal"
                 value={targetProfit}
-                readOnly={!canEdit}
+                readOnly={!canEdit || busy}
                 onChange={(e) => {
                   setTargetProfit(e.target.value);
                   setErrors((prev) => ({ ...prev, targetProfit: undefined }));
@@ -95,7 +119,7 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="plan-casino-mode">Casino maliyet payı</Label>
-            <Select value={mode} onValueChange={(v) => setMode(v as CasinoCostMode)} disabled={!canEdit}>
+            <Select value={mode} onValueChange={(v) => setMode(v as CasinoCostMode)} disabled={!canEdit || busy}>
               <SelectTrigger id="plan-casino-mode" className="h-11 w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -118,7 +142,7 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
                   className="h-11"
                   inputMode="decimal"
                   value={transfer}
-                  readOnly={!canEdit}
+                  readOnly={!canEdit || busy}
                   onChange={(e) => {
                     setTransfer(e.target.value);
                     setErrors((prev) => ({ ...prev, casinoTransferPrice: undefined }));
@@ -143,6 +167,12 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
           </p>
         ) : null}
 
+        {serverChanged && dirty ? (
+          <p role="status" className="text-sm text-amber-400">
+            Sunucudaki plan değerleri değişti; girdiğiniz değerler korundu.
+          </p>
+        ) : null}
+
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -150,7 +180,7 @@ export function PlanForm({ overview }: { overview: FinanceOverview }) {
         ) : null}
         {canEdit ? (
           <Button type="submit" className="h-11" disabled={busy}>
-            Planı kaydet
+            {busy ? "Kaydediliyor…" : "Planı kaydet"}
           </Button>
         ) : null}
       </form>

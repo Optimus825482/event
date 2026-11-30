@@ -97,11 +97,8 @@ export function ImageStudio({
 
   function onOpenChange(next: boolean) {
     setOpen(next);
-    // Her açılışta kayıtlı görselden başlanır; yarım kalan taslak taşınmaz.
-    if (next) {
-      setState(DEFAULTS);
-      setError(null);
-    }
+    // Esc/backdrop ile kapatmak yarım kalan ayarları silmez; taslak bir sonraki açılışta korunur.
+    if (next) setError(null);
   }
 
   function update<K extends keyof StudioState>(key: K, value: StudioState[K]) {
@@ -134,6 +131,8 @@ export function ImageStudio({
         return;
       }
       toast.success(`${label} düzenlendi`);
+      // Kayıt görsele işlendi; önizleme aynı ayarları ikinci kez uygulamasın.
+      setState(DEFAULTS);
       onOpenChange(false);
       router.refresh();
     });
@@ -149,10 +148,13 @@ export function ImageStudio({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{label} düzenle</DialogTitle>
-          <DialogDescription>Döndürme ve renk ayarları kaydettiğinizde kalıcı olur.</DialogDescription>
+          <DialogDescription>
+            Döndürme ve renk ayarları yalnızca Kaydet&apos;e bastığınızda kalıcı olur; kapatınca taslak korunur.
+          </DialogDescription>
         </DialogHeader>
         <div className="min-w-0 space-y-4">
-          <div className="flex h-52 items-center justify-center overflow-hidden rounded-md border bg-muted/30">
+          {/* Kare kutu: 90/270 döndürmede görselin sığan kutusu da kare kalır, kırpılma olmaz. */}
+          <div className="mx-auto flex aspect-square w-full max-w-80 items-center justify-center overflow-hidden rounded-md border bg-muted/30">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/api/uploads/${path}`}

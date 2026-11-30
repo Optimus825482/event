@@ -172,7 +172,7 @@ export default async function EventReservationsPage({ params, searchParams }: { 
               defaultValue={q ?? ""}
               placeholder="Ad, telefon veya masa"
               aria-label="Rezervasyon ara"
-              className="h-10 min-w-64 flex-1 rounded-lg border border-slate-700 bg-slate-800/50 px-3 text-sm text-white placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+              className="h-10 min-w-64 flex-1 rounded-lg border border-slate-700 bg-slate-800/50 px-3 text-base text-white placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 md:text-sm"
             />
             {activeStatus ? <input type="hidden" name="status" value={activeStatus} /> : null}
             <button type="submit" className={buttonVariants({ variant: "outline" })}>

@@ -30,19 +30,24 @@ export function ReservationEditForm({ reservation, tables }: Props) {
   const { pending, failure, run } = useRunAction();
   const [saved, setSaved] = useState(false);
   const errors = failure?.fieldErrors ?? {};
-  const options = tables.filter((t) => t.available);
+  const currentTable = tables.find((t) => t.id === reservation.tableId);
+  // Mevcut masa müsait olmasa da listede kalır; aksi halde boş görünen select yüzünden
+  // kullanıcı farkında olmadan başka masaya geçebilir.
+  const options = tables.filter((t) => t.available && t.id !== reservation.tableId);
 
   function submit(form: FormData) {
     const value = (key: string) => {
       const v = form.get(key);
       return typeof v === "string" ? v : undefined;
     };
+    const tableId = value("tableId");
     setSaved(false);
     run(
       updateReservationAction,
       {
         id: reservation.id,
-        tableId: value("tableId"),
+        // Masa gerçekten değişmediyse gönderme; mevcut tahsis olduğu gibi korunur.
+        tableId: tableId && tableId !== reservation.tableId ? tableId : undefined,
         guestCount: value("guestCount"),
         guestName: value("guestName") ?? "",
         guestPhone: value("guestPhone") ?? "",
@@ -68,6 +73,11 @@ export function ReservationEditForm({ reservation, tables }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="tableId" label="Masa" errors={errors.tableId}>
           <select id="tableId" name="tableId" defaultValue={reservation.tableId} className={SELECT_CLASS}>
+            <option value={reservation.tableId} disabled={currentTable ? !currentTable.available : false}>
+              {currentTable
+                ? `${currentTable.label} (${currentTable.capacity} kişilik${currentTable.isLoca ? ", loca" : ""}) · Mevcut masa`
+                : "Mevcut masa"}
+            </option>
             {options.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label} ({t.capacity} kişilik{t.isLoca ? ", loca" : ""})

@@ -1,11 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-function subscribe(onTick: () => void): () => void {
-  const timer = window.setInterval(onTick, 1000);
-  return () => window.clearInterval(timer);
-}
+import { useCallback, useSyncExternalStore } from "react";
 
 // Anlık görüntü saniye cinsindendir; sunucuda ve hidrasyonda null (yer tutucu) döner.
 const getNowSeconds = () => Math.floor(Date.now() / 1000);
@@ -27,6 +22,44 @@ const pad = (value: number | null) => (value === null ? "--" : String(value).pad
 
 /** Etkinliğe kalan süre (gün : saat : dk : sn); saniyede bir güncellenir. */
 export function Countdown({ target }: { target: string }) {
+  const targetMs = new Date(target).getTime();
+  const subscribe = useCallback(
+    (onTick: () => void) => {
+      let timer: number | null = null;
+      const stop = () => {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+      };
+      const start = () => {
+        if (timer !== null || document.hidden || Date.now() >= targetMs) return;
+        timer = window.setInterval(() => {
+          if (Date.now() >= targetMs) {
+            onTick();
+            stop();
+            return;
+          }
+          onTick();
+        }, 1000);
+      };
+      const onVisibility = () => {
+        if (document.hidden) {
+          stop();
+        } else {
+          onTick();
+          start();
+        }
+      };
+      start();
+      document.addEventListener("visibilitychange", onVisibility);
+      return () => {
+        stop();
+        document.removeEventListener("visibilitychange", onVisibility);
+      };
+    },
+    [targetMs],
+  );
   const nowSeconds = useSyncExternalStore(subscribe, getNowSeconds, getServerNow);
   const parts = nowSeconds === null ? null : countdownParts(new Date(target).getTime(), nowSeconds * 1000);
   const cells: { label: string; value: number | null }[] = [

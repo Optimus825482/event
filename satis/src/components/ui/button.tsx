@@ -6,7 +6,7 @@ export type ButtonVariant = "gold" | "glass" | "ghost";
 type ButtonSize = "md" | "lg";
 
 const BASE =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-5 text-center font-bold no-underline transition-all duration-150";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-5 text-center font-bold no-underline transition-[color,background-color,border-color,transform,opacity] duration-150 active:scale-[0.98] motion-reduce:transform-none motion-reduce:translate-y-0 motion-reduce:active:scale-100";
 const VARIANTS: Record<ButtonVariant, string> = {
   gold: "bg-gold text-on-gold hover:-translate-y-px hover:bg-gold-bright",
   glass: "border border-line-gold bg-transparent text-ivory hover:border-gold hover:bg-glass",

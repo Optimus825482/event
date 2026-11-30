@@ -4,7 +4,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Field, FormStatus, type FormState } from "@/features/users/components/field";
+import { Field, FormStatus, SELECT_CLASS, type FormState } from "@/features/users/components/field";
 import { updateSettingsAction } from "../actions";
 import type { PublicSettings } from "../service";
 import { useSettingsSave } from "./use-settings-save";
@@ -56,6 +56,18 @@ const NOTIFICATION_ITEMS: [BoolKey, string][] = [
   ["invitationSystemEnabled", "Davetiye sistemi"],
 ];
 
+const CURRENCY_CHOICES: [string, string][] = [
+  ["TRY", "Türk lirası (TRY)"],
+  ["EUR", "Euro (EUR)"],
+  ["USD", "Amerikan doları (USD)"],
+  ["GBP", "İngiliz sterlini (GBP)"],
+];
+
+const LANGUAGE_CHOICES: [string, string][] = [
+  ["tr", "Türkçe"],
+  ["en", "İngilizce"],
+];
+
 function text(data: FormData, name: string): string {
   return String(data.get(name) ?? "");
 }
@@ -66,7 +78,7 @@ function toggles(data: FormData, keys: BoolKey[]): Partial<Record<BoolKey, boole
 
 function Checkbox({ name, label, checked }: { name: string; label: string; checked: boolean }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-200">
+    <label className="flex items-center gap-2 text-sm text-foreground">
       <input type="checkbox" name={name} defaultChecked={checked} className="h-4 w-4 accent-amber-500" />
       {label}
     </label>
@@ -90,7 +102,7 @@ export function SectionCard({
 }) {
   return (
     <form onSubmit={onSubmit} noValidate>
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           {description ? <CardDescription>{description}</CardDescription> : null}
@@ -98,7 +110,7 @@ export function SectionCard({
         <CardContent className="space-y-6">
           {children}
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={pending} className="bg-amber-600 text-white hover:bg-amber-700">
+            <Button type="submit" disabled={pending} className="bg-amber-500 text-slate-950 hover:bg-amber-400">
               {pending ? "Kaydediliyor…" : "Kaydet"}
             </Button>
             {state && !state.ok ? <FormStatus state={state} /> : null}
@@ -120,6 +132,7 @@ export function GeneralSection({ settings }: { settings: PublicSettings }) {
       updateSettingsAction({
         companyName: text(data, "companyName"),
         language: text(data, "language"),
+        currency: text(data, "currency"),
         defaultGridSize: Number(text(data, "defaultGridSize")),
         defaultGuestCount: Number(text(data, "defaultGuestCount")),
       }),
@@ -133,7 +146,27 @@ export function GeneralSection({ settings }: { settings: PublicSettings }) {
           <Input id="companyName" name="companyName" defaultValue={settings.companyName} required />
         </Field>
         <Field id="language" label="Dil" errors={errors?.language}>
-          <Input id="language" name="language" defaultValue={settings.language} required />
+          <select id="language" name="language" defaultValue={settings.language} className={SELECT_CLASS} required>
+            {LANGUAGE_CHOICES.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          id="currency"
+          label="Varsayılan para birimi"
+          errors={errors?.currency}
+          hint="Yeni etkinliklerin bilet fiyatlarında ve ödeme adımlarında kullanılır. Mevcut etkinlikler değişmez."
+        >
+          <select id="currency" name="currency" defaultValue={settings.currency} className={SELECT_CLASS}>
+            {CURRENCY_CHOICES.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field id="defaultGridSize" label="Varsayılan ızgara boyutu" errors={errors?.defaultGridSize}>
           <Input id="defaultGridSize" name="defaultGridSize" type="number" min={1} max={100} defaultValue={settings.defaultGridSize} />
@@ -161,7 +194,7 @@ export function BehaviorSection({ settings }: { settings: PublicSettings }) {
       <div className="grid gap-6 sm:grid-cols-3">
         {BEHAVIOR_GROUPS.map((group) => (
           <fieldset key={group.title} className="space-y-2">
-            <legend className="mb-1 text-sm font-medium text-white">{group.title}</legend>
+            <legend className="mb-1 text-sm font-medium text-foreground">{group.title}</legend>
             {group.items.map(([key, label]) => (
               <Checkbox key={key} name={key} label={label} checked={settings[key]} />
             ))}

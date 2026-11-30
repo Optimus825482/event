@@ -88,7 +88,7 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
         }
         actions={
           canCreate ? (
-            <Button onClick={() => setDialog({ kind: "create" })} className="bg-amber-600 text-white hover:bg-amber-700">
+            <Button onClick={() => setDialog({ kind: "create" })} className="bg-amber-500 text-slate-950 hover:bg-amber-400">
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               Yeni kullanıcı
             </Button>
@@ -108,7 +108,7 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             value={search}
@@ -150,9 +150,9 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
           icon={<Users aria-hidden="true" />}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-800">
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
           <Table>
-            <TableHeader className="bg-slate-900/50">
+            <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead>Kullanıcı adı</TableHead>
                 <TableHead>Ad soyad</TableHead>
@@ -167,11 +167,11 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
             <TableBody>
               {visible.map((user) => (
                 <TableRow key={user.id}>
-                  <TableCell className="font-medium text-white">{user.username}</TableCell>
+                  <TableCell className="font-medium text-foreground">{user.username}</TableCell>
                   <TableCell>
                     {user.name}
                     {user.staffId && staffNames.get(user.staffId) ? (
-                      <span className="block text-xs text-slate-400">Personel: {staffNames.get(user.staffId)}</span>
+                      <span className="block text-xs text-muted-foreground">Personel: {staffNames.get(user.staffId)}</span>
                     ) : null}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{user.email}</TableCell>

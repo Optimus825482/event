@@ -9,11 +9,13 @@ import { NetAmount } from "./net-amount";
 /** Arşiv satırları (liste, dönem raporu ve sanatçı geçmişi ortak tablosu). Sunucu bileşeni. */
 export function ArchiveTable({ items, caption, showArtist = true }: { items: ArchiveListRow[]; caption: string; showArtist?: boolean }) {
   return (
-    <Table>
+    <Table className="min-w-[60rem]">
       <caption className="sr-only">{caption}</caption>
       <TableHeader>
         <TableRow>
-          <TableHead scope="col">Etkinlik</TableHead>
+          <TableHead scope="col" className="sticky left-0 z-10 bg-card">
+            Etkinlik
+          </TableHead>
           <TableHead scope="col">Tarih</TableHead>
           {showArtist ? <TableHead scope="col">Sanatçı</TableHead> : null}
           <TableHead scope="col" className="text-right">Satılan bilet</TableHead>
@@ -27,7 +29,7 @@ export function ArchiveTable({ items, caption, showArtist = true }: { items: Arc
       <TableBody>
         {items.map((row) => (
           <TableRow key={row.eventId}>
-            <TableCell className="text-foreground">
+            <TableCell className="sticky left-0 z-10 min-w-48 whitespace-normal bg-card text-foreground">
               <div className="flex flex-col items-start gap-1">
                 <Link
                   href={`/archive/${row.eventId}`}

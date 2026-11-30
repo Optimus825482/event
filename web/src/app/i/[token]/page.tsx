@@ -35,7 +35,7 @@ export default async function PublicInvitationPage({ params }: { params: Promise
   const design = invitation.design;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center gap-4 bg-muted/30 p-4">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-center gap-4 bg-muted/30 p-4">
       <h1 className="sr-only">{invitation.eventName} davetiyesi</h1>
       {design ? (
         <FitToWidth width={design.canvas.width} height={design.canvas.height}>

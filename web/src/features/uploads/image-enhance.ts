@@ -71,13 +71,18 @@ export async function enhanceImage(input: Buffer, params: EnhanceParams = {}): P
   const height = meta.height;
   if (!width || !height) throw new ImageRejectedError(INVALID);
 
-  // Kırpma koordinatları döndürme sonrası yöne göredir (90/270'te eksenler yer değiştirir).
+  // Kırpma koordinatları EXIF yönü ve döndürme uygulandıktan sonraki yöne göredir.
+  // 5-8 arası EXIF yönleri eksenleri değiştirir; 90/270 döndürme de aynı şeyi yapar.
+  const exifTurned = (meta.orientation ?? 1) >= 5;
+  const uprightWidth = exifTurned ? height : width;
+  const uprightHeight = exifTurned ? width : height;
   const turned = rotate === 90 || rotate === 270;
-  const crop = cropOf(params.crop, turned ? height : width, turned ? width : height);
+  const crop = cropOf(params.crop, turned ? uprightHeight : uprightWidth, turned ? uprightWidth : uprightHeight);
 
   const pipeline = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, animated: (meta.pages ?? 1) > 1 });
+  // Önce EXIF yönü (telefon fotoğrafları) uygulanır; `rotate(açı)` tek başına EXIF Orientation'ı yok sayar.
+  pipeline.rotate();
   if (rotate !== 0) pipeline.rotate(rotate);
-  else pipeline.rotate();
   if (crop) pipeline.extract({ left: crop.x, top: crop.y, width: crop.width, height: crop.height });
   if (brightness !== ENHANCE_DEFAULT || saturation !== ENHANCE_DEFAULT) {
     pipeline.modulate({ brightness: brightness / 100, saturation: saturation / 100 });

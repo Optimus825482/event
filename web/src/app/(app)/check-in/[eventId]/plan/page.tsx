@@ -80,7 +80,8 @@ export default async function CheckInPlanPage({ params, searchParams }: { params
             </div>
           )}
           <p className="text-xs text-slate-500">
-            Renkler: yeşil boş, turuncu beklemede, kırmızı onaylı, mavi giriş yapıldı.
+            Renkler: gri boş, amber beklemede, yeşil onaylı, mavi giriş yapıldı. Kırmızı yalnızca iptal/engel
+            durumunu gösterir.
           </p>
         </aside>
       </div>

@@ -66,11 +66,11 @@ export function ModuleCard({ module }: { module: LauncherModule }) {
   return (
     <Link
       href={module.href}
-      className={`group relative block overflow-hidden rounded-xl border bg-linear-to-br p-5 text-left backdrop-blur-sm transition-all duration-300 ease-out hover:scale-[1.02] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98] sm:rounded-2xl sm:p-6 lg:p-7 ${colors.gradient} ${colors.border} ${colors.glow}`}
+      className={`group relative block overflow-hidden rounded-xl border bg-linear-to-br p-5 text-left backdrop-blur-sm transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:scale-[1.02] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98] motion-reduce:transform-none sm:rounded-2xl sm:p-6 lg:p-7 ${colors.gradient} ${colors.border} ${colors.glow}`}
     >
       <div className="relative z-10">
         <div
-          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 sm:mb-5 sm:h-14 sm:w-14 sm:rounded-xl lg:mb-6 lg:h-16 lg:w-16 ${colors.iconBg}`}
+          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none sm:mb-5 sm:h-14 sm:w-14 sm:rounded-xl lg:mb-6 lg:h-16 lg:w-16 ${colors.iconBg}`}
         >
           <Icon aria-hidden="true" className={`h-6 w-6 sm:h-7 sm:w-7 lg:h-8 lg:w-8 ${colors.icon}`} />
         </div>

@@ -40,12 +40,23 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
   async function run(task: () => Promise<Outcome>, success: string) {
     setBusy(true);
     setMessage(null);
-    const res = await task();
-    setBusy(false);
-    setConfirmDelete(null);
-    if (!res.ok) return setMessage({ ok: false, text: res.message });
-    setMessage({ ok: true, text: success });
-    router.refresh();
+    try {
+      const res = await task();
+      if (!res.ok) {
+        setMessage({ ok: false, text: res.message });
+        return;
+      }
+      setMessage({ ok: true, text: success });
+      router.refresh();
+    } catch (error) {
+      setMessage({
+        ok: false,
+        text: error instanceof Error && error.message ? error.message : "İşlem tamamlanamadı; lütfen tekrar deneyin.",
+      });
+    } finally {
+      setBusy(false);
+      setConfirmDelete(null);
+    }
   }
 
   async function create(): Promise<Outcome> {
@@ -72,18 +83,18 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
     <div className="space-y-6">
       {canCreate ? (
         <form
-          className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-700 bg-slate-800/50 p-4"
+          className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void run(create, "Şablon oluşturuldu");
           }}
         >
           <label className="min-w-48 flex-1 space-y-1 text-sm">
-            <span className="font-medium text-slate-300">Yeni şablon adı</span>
+            <span className="font-medium text-foreground">Yeni şablon adı</span>
             <Input value={name} maxLength={120} required onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="space-y-1 text-sm">
-            <span className="font-medium text-slate-300">Boyut</span>
+            <span className="font-medium text-foreground">Boyut</span>
             <select className={SELECT_CLASS} value={size} onChange={(e) => isSizeKey(e.target.value) && setSize(e.target.value)}>
               {SIZE_KEYS.map((key) => (
                 <option key={key} value={key}>
@@ -110,14 +121,14 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
       ) : null}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {templates.map((t) => (
-          <li key={t.id} className="space-y-3 rounded-xl border border-slate-700 bg-slate-800/50 p-4 transition-colors hover:border-slate-600">
+          <li key={t.id} className="space-y-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-muted-foreground/40">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="truncate font-medium text-white">{t.name}</h2>
-                <p className="text-xs text-slate-400">{t.description ?? "Açıklama yok"}</p>
+                <h2 className="truncate font-medium text-foreground">{t.name}</h2>
+                <p className="text-xs text-muted-foreground">{t.description ?? "Açıklama yok"}</p>
               </div>
               <div className="flex shrink-0 gap-1 text-xs">
-                <span className="rounded-full border border-slate-600 px-2 py-0.5 text-slate-300">{t.size}</span>
+                <span className="rounded-full border border-border px-2 py-0.5 text-foreground">{t.size}</span>
                 {t.isDefault ? <span className="rounded-full border border-green-500/30 bg-green-500/20 px-2 py-0.5 text-green-400">Varsayılan</span> : null}
                 {t.isSystemTemplate ? <span className="rounded-full border border-blue-500/30 bg-blue-500/20 px-2 py-0.5 text-blue-400">Sistem</span> : null}
               </div>

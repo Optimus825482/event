@@ -81,8 +81,26 @@ describe("tasarım şeması", () => {
     expect(invitationDesignSchema.safeParse(big).success).toBe(false);
   });
 
-  it("veri URL'si ve bilinmeyen görsel kaynağını reddeder", () => {
-    for (const src of ["data:image/png;base64,AAAA", "javascript:alert(1)", "other/file.webp"]) {
+  it("veri URL'sini kabul eder, dış URL ve bilinmeyen kaynağı reddeder", () => {
+    const data = {
+      ...designWith(),
+      layers: [
+        {
+          id: "i1",
+          type: "image" as const,
+          src: "data:image/png;base64,AAAA",
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 100,
+          rotation: 0,
+          opacity: 1,
+        },
+      ],
+    };
+    expect(invitationDesignSchema.safeParse(data).success).toBe(true);
+
+    for (const src of ["https://ornek.test/a.png", "javascript:alert(1)", "other/file.webp"]) {
       const design: InvitationDesign = {
         version: 1,
         canvas: { width: 800, height: 1120 },
@@ -90,11 +108,6 @@ describe("tasarım şeması", () => {
       };
       expect(invitationDesignSchema.safeParse(design).success).toBe(false);
     }
-    const https = {
-      ...designWith(),
-      layers: [{ id: "i1", type: "image" as const, src: "https://ornek.test/a.png", x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1 }],
-    };
-    expect(invitationDesignSchema.safeParse(https).success).toBe(true);
   });
 });
 

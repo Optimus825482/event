@@ -13,7 +13,13 @@ export const metadata: Metadata = {
 };
 
 // interactive-widget: iOS Safari'de klavye açılınca düzen görünümünü küçültür; form alanları klavye altında kalmaz.
-export const viewport: Viewport = { width: "device-width", initialScale: 1, interactiveWidget: "resizes-content" };
+// viewport-fit: çentik/Dynamic Island alanlarına taşmayı sağlar; env(safe-area-inset-*) bununla çalışır.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Nonce'u proxy üretir; okumak sayfaları istek başına dinamik yapar (CSP için gerekli).

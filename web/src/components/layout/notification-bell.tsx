@@ -10,7 +10,7 @@ export function NotificationBell({ unread, className }: { unread: number; classN
       href="/notifications"
       aria-label={label}
       className={cn(
-        "relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
+        "relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
         className,
       )}
     >

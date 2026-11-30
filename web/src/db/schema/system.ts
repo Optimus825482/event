@@ -1,42 +1,49 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, index, integer, jsonb, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { createdOnly, pk, timestamps, tstz } from "./columns";
 import { events } from "./events";
 
-export const systemSettings = pgTable("system_settings", {
-  id: pk(),
-  companyName: text("company_name").notNull().default("EventFlow"),
-  logo: text("logo"),
-  // Kullanılmıyor: uygulama yalnızca APP_TIME_ZONE kullanır; sütun sonraki bir temizliğe kadar duruyor.
-  timezone: text("timezone").notNull().default("Asia/Famagusta"),
-  language: text("language").notNull().default("tr"),
-  defaultGridSize: integer("default_grid_size").notNull().default(20),
-  snapToGrid: boolean("snap_to_grid").notNull().default(true),
-  showGridByDefault: boolean("show_grid_by_default").notNull().default(true),
-  defaultGuestCount: integer("default_guest_count").notNull().default(2),
-  allowOverbooking: boolean("allow_overbooking").notNull().default(false),
-  requirePhoneNumber: boolean("require_phone_number").notNull().default(true),
-  requireEmail: boolean("require_email").notNull().default(false),
-  autoCheckInEnabled: boolean("auto_check_in_enabled").notNull().default(false),
-  checkInSoundEnabled: boolean("check_in_sound_enabled").notNull().default(true),
-  showTableDirections: boolean("show_table_directions").notNull().default(true),
-  emailNotifications: boolean("email_notifications").notNull().default(true),
-  smsNotifications: boolean("sms_notifications").notNull().default(false),
-  qrCodeSystemEnabled: boolean("qr_code_system_enabled").notNull().default(true),
-  invitationSystemEnabled: boolean("invitation_system_enabled").notNull().default(true),
-  smtpHost: text("smtp_host"),
-  smtpPort: integer("smtp_port").notNull().default(587),
-  smtpUser: text("smtp_user"),
-  // Uygulama anahtarıyla şifrelenmiş değer; düz parola asla saklanmaz.
-  smtpPasswordEncrypted: text("smtp_password_encrypted"),
-  smtpFromEmail: text("smtp_from_email"),
-  smtpFromName: text("smtp_from_name"),
-  smtpSecure: boolean("smtp_secure").notNull().default(false),
-  salesDemoEnabled: boolean("sales_demo_enabled").notNull().default(false),
-  eventStartLeadMinutes: integer("event_start_lead_minutes").notNull().default(180),
-  eventCompleteDelayMinutes: integer("event_complete_delay_minutes").notNull().default(60),
-  ...timestamps(),
-});
+export const systemSettings = pgTable(
+  "system_settings",
+  {
+    id: pk(),
+    companyName: text("company_name").notNull().default("EventFlow"),
+    logo: text("logo"),
+    // Kullanılmıyor: uygulama yalnızca APP_TIME_ZONE kullanır; sütun sonraki bir temizliğe kadar duruyor.
+    timezone: text("timezone").notNull().default("Asia/Famagusta"),
+    language: text("language").notNull().default("tr"),
+    /** Yalnızca yeni etkinliklerin satış ayarlarına kopyalanır; mevcut etkinlikleri etkilemez. */
+    currency: text("currency").notNull().default("TRY"),
+    defaultGridSize: integer("default_grid_size").notNull().default(20),
+    snapToGrid: boolean("snap_to_grid").notNull().default(true),
+    showGridByDefault: boolean("show_grid_by_default").notNull().default(true),
+    defaultGuestCount: integer("default_guest_count").notNull().default(2),
+    allowOverbooking: boolean("allow_overbooking").notNull().default(false),
+    requirePhoneNumber: boolean("require_phone_number").notNull().default(true),
+    requireEmail: boolean("require_email").notNull().default(false),
+    autoCheckInEnabled: boolean("auto_check_in_enabled").notNull().default(false),
+    checkInSoundEnabled: boolean("check_in_sound_enabled").notNull().default(true),
+    showTableDirections: boolean("show_table_directions").notNull().default(true),
+    emailNotifications: boolean("email_notifications").notNull().default(true),
+    smsNotifications: boolean("sms_notifications").notNull().default(false),
+    qrCodeSystemEnabled: boolean("qr_code_system_enabled").notNull().default(true),
+    invitationSystemEnabled: boolean("invitation_system_enabled").notNull().default(true),
+    smtpHost: text("smtp_host"),
+    smtpPort: integer("smtp_port").notNull().default(587),
+    smtpUser: text("smtp_user"),
+    // Uygulama anahtarıyla şifrelenmiş değer; düz parola asla saklanmaz.
+    smtpPasswordEncrypted: text("smtp_password_encrypted"),
+    smtpFromEmail: text("smtp_from_email"),
+    smtpFromName: text("smtp_from_name"),
+    smtpSecure: boolean("smtp_secure").notNull().default(false),
+    salesDemoEnabled: boolean("sales_demo_enabled").notNull().default(false),
+    eventStartLeadMinutes: integer("event_start_lead_minutes").notNull().default(180),
+    eventCompleteDelayMinutes: integer("event_complete_delay_minutes").notNull().default(60),
+    ...timestamps(),
+  },
+  (t) => [check("system_settings_currency_valid", sql`${t.currency} IN ('TRY', 'EUR', 'USD', 'GBP')`)],
+);
 
 export const notificationType = pgEnum("notification_type", [
   "event_created",

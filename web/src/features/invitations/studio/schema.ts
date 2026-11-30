@@ -18,15 +18,24 @@ export const MAX_DIMENSION = 4000;
 export const STUDIO_FONTS = ["Inter", "Georgia", "Times New Roman", "Courier New", "Arial"] as const;
 export type StudioFont = (typeof STUDIO_FONTS)[number];
 
-/** Yüklenen görsel yolu (event/artist/invitation/logo) ya da mutlak http(s) adresi. */
+/**
+ * Yüklenen görsel yolu (event/artist/invitation/logo) ya da tarayıcı içi `data:`/`blob:` adresi.
+ * Dış http(s) adresleri CSP `img-src` tarafından yüklenemediği için kabul edilmez.
+ */
 const UPLOAD_IMAGE = /^(event|artist|invitation|logo)\/[0-9a-f-]{36}\.webp$/;
-const HTTP_IMAGE = /^https?:\/\/[^\s"'<>]{1,480}$/;
-const IMAGE_SRC = new RegExp(`^(?:${UPLOAD_IMAGE.source}|${HTTP_IMAGE.source})$`);
+const INLINE_IMAGE = /^(?:data:image\/(?:png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/=]+|blob:[^\s"'<>]+)$/;
+const IMAGE_SRC = new RegExp(`^(?:${UPLOAD_IMAGE.source}|${INLINE_IMAGE.source})$`);
 const FONT_FAMILY = /^[\p{L}\d\s,'"-]{1,80}$/u;
 
 export const isUploadImageSrc = (src: string): boolean => UPLOAD_IMAGE.test(src);
 
-/** Yükleme yolunu tarayıcı adresine çevirir; mutlak adres olduğu gibi kalır. */
+/** İstemci doğrulaması: şemayla birebir aynı kural (kırpma ve uzunluk sınırı dahil). */
+export function isImageSrc(src: string): boolean {
+  const value = src.trim();
+  return value.length > 0 && value.length <= MAX_IMAGE_SRC_LENGTH && IMAGE_SRC.test(value);
+}
+
+/** Yükleme yolunu tarayıcı adresine çevirir; `data:`/`blob:` adresleri olduğu gibi kalır. */
 export function imageSrcUrl(src: string): string {
   return isUploadImageSrc(src) ? `/api/uploads/${src}` : src;
 }
@@ -43,7 +52,11 @@ const base = { id: layerId, x: coord, y: coord, rotation, opacity };
 export const imageLayerSchema = z.object({
   ...base,
   type: z.literal("image"),
-  src: z.string().trim().max(MAX_IMAGE_SRC_LENGTH).regex(IMAGE_SRC, "Geçerli bir görsel yolu veya http(s) adresi girin"),
+  src: z
+    .string()
+    .trim()
+    .max(MAX_IMAGE_SRC_LENGTH)
+    .regex(IMAGE_SRC, "Yalnızca yüklenen görseller kullanılabilir; dış URL kabul edilmez"),
   width: dimension,
   height: dimension,
 });
@@ -123,7 +136,7 @@ export function layerLabel(layer: InvitationLayer): string {
     case "text":
       return layer.content.trim().slice(0, 32) || "Metin";
     case "image":
-      return layer.src.startsWith("http") ? "Görsel (URL)" : "Görsel";
+      return isUploadImageSrc(layer.src) ? "Görsel" : "Görsel (gömülü)";
     case "rect":
       return "Dikdörtgen";
     case "line":

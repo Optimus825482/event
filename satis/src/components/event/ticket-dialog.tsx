@@ -83,7 +83,7 @@ export function TicketDialog({ eventId, eyebrow, maxSeatsPerOrder, selected, hid
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 pb-4 pt-6">
           <div className="min-w-0 space-y-1.5">
-            <p className="text-[11.5px] font-bold tracking-[0.2em] text-gold">{eyebrow}</p>
+            <p className="text-xs font-bold tracking-[0.2em] text-gold">{eyebrow}</p>
             <h2 id={titleId} className="text-[28px] leading-tight text-ivory">
               Kişi sayısı
             </h2>

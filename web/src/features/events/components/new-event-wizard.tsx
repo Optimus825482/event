@@ -43,7 +43,7 @@ function Stepper({ current }: { current: number }) {
             <div className="flex flex-col items-center">
               <div
                 className={cn(
-                  "flex h-12 w-12 items-center justify-center rounded-full border-2 transition-all",
+                  "flex h-12 w-12 items-center justify-center rounded-full border-2 transition-colors duration-150",
                   done ? "border-green-600 bg-green-600" : active ? "border-blue-600 bg-blue-600" : "border-slate-600 bg-slate-800",
                 )}
               >
@@ -138,7 +138,12 @@ export function NewEventWizard({ venueTemplates, canApplyVenue, canInvite, canEd
         ) : null}
 
         {step === 3 && eventId ? (
-          <WizardSalesSiteStep eventId={eventId} canEdit={canEditSalesSite} onNext={() => setStep(4)} />
+          <WizardSalesSiteStep
+            eventId={eventId}
+            canEdit={canEditSalesSite}
+            saleMode={saleMode}
+            onNext={() => setStep(4)}
+          />
         ) : null}
 
         {step === 4 && eventId ? (

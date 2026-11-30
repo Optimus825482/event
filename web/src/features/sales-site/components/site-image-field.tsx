@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ChangeEvent } from "react";
+import { useEffect, useState, useTransition, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +19,19 @@ const HERO_HELP =
 /** Sunucudaki `MAX_VIDEO_INPUT_BYTES` ile aynı; büyük dosya hiç gönderilmeden reddedilir. */
 const MAX_VIDEO_INPUT_BYTES = 50 * 1024 * 1024;
 const VIDEO_TOO_LARGE = "Video boyutu en fazla 50 MB olabilir";
+
+/** Hareket azaltma tercihini izler; video önizlemesi bu durumda ilk karede durur. */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
 
 export function SiteImageField({
   eventId,
@@ -42,6 +55,7 @@ export function SiteImageField({
   const helpId = `${inputId}-help`;
   const acceptsVideo = slot === "hero";
   const previewIsVideo = acceptsVideo && isHeroVideoPath(path);
+  const reducedMotion = usePrefersReducedMotion();
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -93,14 +107,16 @@ export function SiteImageField({
       <p className="text-sm font-medium">{label}</p>
       {path && previewIsVideo ? (
         <video
+          key={reducedMotion ? "still" : "playing"}
           src={`/api/uploads/${path}`}
           aria-label={label}
           className="h-32 w-full rounded border object-cover"
-          autoPlay
+          // Hareket azaltma açıksa video oynatılmaz; ilk kare (still) gösterilir.
+          autoPlay={!reducedMotion}
           muted
-          loop
+          loop={!reducedMotion}
           playsInline
-          preload="metadata"
+          preload={reducedMotion ? "auto" : "metadata"}
         />
       ) : path ? (
         // eslint-disable-next-line @next/next/no-img-element

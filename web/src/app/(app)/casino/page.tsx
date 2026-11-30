@@ -11,6 +11,7 @@ import { can } from "@/features/auth/policy";
 import { getCasinoDashboard } from "@/features/casino/dashboard";
 import { getEventsDashboard } from "@/features/dashboard/service";
 import { AutoRefresh } from "@/features/realtime/components/auto-refresh";
+import { SeatGuestButton } from "@/features/reservations/components/seat-guest-button";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
@@ -159,14 +160,12 @@ export default async function CasinoDashboardPage() {
                         {row.checkedInAt ? ` · Giriş ${dateFormat.format(new Date(row.checkedInAt))}` : ""}
                       </p>
                     </div>
-                    <Link
-                      href={`/reservations/${item.eventId}/${row.reservationId}`}
-                      aria-label={`${row.guestName ?? "Misafir"} masaya ulaştır`}
-                      className={linkClass}
-                    >
-                      <UserCheck aria-hidden className="size-4" />
-                      Masaya ulaştır
-                    </Link>
+                    <SeatGuestButton
+                      eventId={item.eventId}
+                      reservationId={row.reservationId}
+                      size="sm"
+                      ariaLabel={`${row.guestName ?? "Misafir"} masaya ulaştır`}
+                    />
                   </li>
                 ))}
               </ul>

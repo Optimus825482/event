@@ -33,7 +33,11 @@ const price = z
 export const finalPricesSchema = z.object({
   eventId: z.uuid("Geçersiz etkinlik"),
   prices: z
-    .strictObject({ standard: price.optional(), premium: price.optional(), vip: price.optional() })
+    .strictObject({ standard: price.nullable().optional(), premium: price.nullable().optional(), vip: price.nullable().optional() })
     .refine((prices) => Object.values(prices).some((v) => v !== undefined), { message: "En az bir fiyat girin" }),
 });
-export type FinalPricesInput = { eventId: string; prices: Partial<Record<"standard" | "premium" | "vip", string>> };
+/** `null` o kategorinin kesin fiyatını kaldırır; verilmeyen anahtar dokunulmadan kalır. */
+export type FinalPricesInput = {
+  eventId: string;
+  prices: Partial<Record<"standard" | "premium" | "vip", string | null>>;
+};

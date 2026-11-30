@@ -7,7 +7,7 @@ import { ForbiddenError } from "@/features/auth/errors";
 import type { Actor } from "@/features/auth/session";
 import { decryptSecret } from "@/features/settings/crypto";
 import { updateSettingsSchema } from "@/features/settings/schemas";
-import { getSettings, updateSettings } from "@/features/settings/service";
+import { getDefaultCurrency, getSettings, updateSettings } from "@/features/settings/service";
 import { adminActor, managerActor, persistActor } from "../../helpers/actors";
 import { truncateAll } from "../../helpers/db";
 
@@ -32,6 +32,15 @@ describe("sistem ayarları", () => {
     expect(results[0]?.smtpPasswordSet).toBe(false);
     expect(results[0]?.eventStartLeadMinutes).toBe(180);
     expect(results[0]?.eventCompleteDelayMinutes).toBe(60);
+    expect(results[0]?.currency).toBe("TRY");
+  });
+
+  it("varsayılan para birimini günceller ve geri okur; satır yokken internal okuma TRY döner", async () => {
+    expect(await getDefaultCurrency(db)).toBe("TRY");
+    const admin = await actorOf(adminActor());
+    await updateSettings(db, admin, { currency: "EUR" });
+    expect((await getSettings(db, admin)).currency).toBe("EUR");
+    expect(await getDefaultCurrency(db)).toBe("EUR");
   });
 
   it("etkinlik yaşam döngüsü sürelerini günceller", async () => {
@@ -112,6 +121,8 @@ describe("sistem ayarları", () => {
     expect(updateSettingsSchema.safeParse({ eventStartLeadMinutes: 0 }).success).toBe(true);
     expect(updateSettingsSchema.safeParse({ eventCompleteDelayMinutes: 720 }).success).toBe(true);
     expect(updateSettingsSchema.safeParse({ eventCompleteDelayMinutes: 721 }).success).toBe(false);
+    expect(updateSettingsSchema.safeParse({ currency: "EUR" }).success).toBe(true);
+    expect(updateSettingsSchema.safeParse({ currency: "JPY" }).success).toBe(false);
   });
 
   it("şema: logo ve şifreli alan istemciden kabul edilmez", () => {

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { ArchiveDetail } from "@/features/archive/components/archive-detail";
+import { DownloadLink } from "@/features/archive/components/download-link";
 import { RebuildButton } from "@/features/archive/components/rebuild-button";
 import { getArchiveView } from "@/features/archive/read";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -34,15 +35,16 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
             <Link className={buttonVariants({ variant: "outline" })} href="/archive">
               Arşive dön
             </Link>
-            <a
-              className={buttonVariants({ variant: "secondary" })}
+            <DownloadLink
               href={`/api/reports/organization/${archive.eventId}/pdf?departman=entertainment`}
-            >
-              PDF raporu indir
-            </a>
-            <a className={buttonVariants({ variant: "secondary" })} href={`/archive/${archive.eventId}/export`}>
-              Excel&apos;e aktar
-            </a>
+              label="PDF raporu indir"
+              fallbackFileName="rapor.pdf"
+            />
+            <DownloadLink
+              href={`/archive/${archive.eventId}/export`}
+              label="Excel'e aktar"
+              fallbackFileName="arsiv.xlsx"
+            />
             {can(actor, "archive", "edit") ? <RebuildButton eventId={archive.eventId} /> : null}
           </>
         }

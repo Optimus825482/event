@@ -50,7 +50,7 @@ export function EventCountdown({ startsAt }: { startsAt: string }): React.JSX.El
 
   return (
     <div className="countdown-surface rounded-[16px] border border-line-gold p-4">
-      <p className="mb-2.5 text-[11px] font-bold tracking-[0.2em] text-gold-bright uppercase">
+      <p className="mb-2.5 text-xs font-bold tracking-[0.2em] text-gold-bright uppercase">
         Sahneye Kalan Süre
       </p>
       {ended ? (
@@ -62,7 +62,7 @@ export function EventCountdown({ startsAt }: { startsAt: string }): React.JSX.El
               <b className="block font-serif text-[clamp(26px,3.6vw,36px)] leading-none font-medium text-gold-bright tabular-nums">
                 {box.value}
               </b>
-              <span className="mt-1.5 block text-[11px] font-semibold tracking-wider text-muted uppercase">
+              <span className="mt-1.5 block text-xs font-semibold tracking-wider text-muted uppercase">
                 {box.label}
               </span>
             </div>

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default function FindTablePage() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 bg-background p-4 text-foreground">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 bg-background p-4 text-foreground">
       <FindTableForm />
     </main>
   );

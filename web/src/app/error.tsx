@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-900 px-4 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-900 px-4 text-center">
       <div className="flex h-20 w-20 items-center justify-center rounded-full bg-red-500/20">
         <AlertTriangle className="h-10 w-10 text-red-400" aria-hidden="true" />
       </div>

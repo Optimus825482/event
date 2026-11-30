@@ -34,6 +34,15 @@ export async function getSettings(db: Db | Tx, actor: Actor): Promise<PublicSett
 }
 
 /**
+ * Yeni etkinliklerin satış ayarlarına kopyalanacak varsayılan para birimi. Yetki denetimi yoktur (internal);
+ * satır henüz yoksa "TRY" döner.
+ */
+export async function getDefaultCurrency(ex: Db | Tx): Promise<string> {
+  const [row] = await ex.select({ currency: systemSettings.currency }).from(systemSettings).limit(1);
+  return row?.currency ?? "TRY";
+}
+
+/**
  * Ayarları günceller. `key` yalnızca SMTP parolası değişirken okunur (test için enjekte edilebilir).
  */
 export async function updateSettings(

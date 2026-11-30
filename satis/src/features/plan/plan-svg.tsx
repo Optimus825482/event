@@ -136,12 +136,14 @@ function TableShape({ table, mark }: { table: PlanTableModel; mark: "none" | "pi
 
 function TableNode({
   table,
+  scale,
   picked,
   active,
   dimmed,
   onSelect,
 }: {
   table: PlanTableModel;
+  scale: number;
   picked: boolean;
   active: boolean;
   dimmed: boolean;
@@ -160,6 +162,8 @@ function TableNode({
     choose();
   };
   const secondary = table.status === "sold_out" ? "Dolu" : table.countLabel;
+  // Etiketler ekran-sabit boyutta görünür: dünya birimi = ekran px / ölçek.
+  const unit = 1 / scale;
   return (
     <g
       transform={`translate(${table.x} ${table.y})`}
@@ -183,21 +187,27 @@ function TableNode({
       <TableShape table={table} mark={mark} />
       <text
         textAnchor="middle"
-        y={secondary ? -6 : 0}
+        y={secondary ? -6 * unit : 0}
         dominantBaseline="central"
-        fontSize={12}
+        fontSize={12 * unit}
         fontWeight={700}
-        className={cn("pointer-events-none", FILL[style.text])}
+        paintOrder="stroke"
+        strokeWidth={2.5 * unit}
+        strokeLinejoin="round"
+        className={cn("pointer-events-none stroke-bg", FILL[style.text])}
       >
         {table.label}
       </text>
       {secondary ? (
         <text
           textAnchor="middle"
-          y={8}
+          y={8 * unit}
           dominantBaseline="central"
-          fontSize={10}
-          className={cn("pointer-events-none", FILL[style.text])}
+          fontSize={10 * unit}
+          paintOrder="stroke"
+          strokeWidth={2.5 * unit}
+          strokeLinejoin="round"
+          className={cn("pointer-events-none stroke-bg", FILL[style.text])}
         >
           {secondary}
         </text>
@@ -240,6 +250,7 @@ export function PlanSvg({ model, pickedIds, activeId, dimmedIds, selectedId, onS
               <TableNode
                 key={table.id}
                 table={table}
+                scale={view.scale}
                 picked={pickedIds?.has(table.id) ?? false}
                 active={resolvedActive === table.id}
                 dimmed={dimmedIds?.has(table.id) ?? false}

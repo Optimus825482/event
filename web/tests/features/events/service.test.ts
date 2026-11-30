@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { events } from "@/db/schema";
+import { eventSaleSettings, events, systemSettings } from "@/db/schema";
 import { EVENT_STATUSES, canTransitionEvent, type EventStatus } from "@/domain/event-status";
 import type { Actor } from "@/features/auth/session";
+import { getSaleSettings } from "@/features/seating/settings-service";
 import { DomainError } from "@/lib/action";
 import {
   changeEventStatus,
@@ -51,6 +52,21 @@ describe("events service", () => {
       expect(ev.status).toBe("draft");
       expect(ev.organizerId).toBe(actor.id);
       expect(ev.name).toBe("Gala");
+    });
+
+    it("yeni etkinliğin satış ayarlarını sistemdeki varsayılan para birimiyle oluşturur", async () => {
+      const actor = await makeActor();
+      await db.insert(systemSettings).values({ currency: "EUR" });
+      const ev = await createEvent(db, actor, { name: "Gala", startsAt: inDays(5) });
+      const [sale] = await db.select().from(eventSaleSettings).where(eq(eventSaleSettings.eventId, ev.id));
+      expect(sale?.currency).toBe("EUR");
+      expect((await getSaleSettings(db, ev.id)).currency).toBe("EUR");
+    });
+
+    it("sistem ayarı satırı yokken satış para birimi TRY olur", async () => {
+      const actor = await makeActor();
+      const ev = await createEvent(db, actor, { name: "Gala", startsAt: inDays(5) });
+      expect((await getSaleSettings(db, ev.id)).currency).toBe("TRY");
     });
   });
 

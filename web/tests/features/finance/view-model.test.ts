@@ -45,7 +45,7 @@ function view(partial: Partial<RecommendationView> & { distributable?: string })
 }
 
 describe("summaryCards", () => {
-  it("dört kartı para birimiyle biçimler", () => {
+  it("altı kartı para birimiyle biçimler", () => {
     const cards = summaryCards({
       currency: "TRY",
       summary: {
@@ -53,6 +53,7 @@ describe("summaryCards", () => {
         actualExpense: "5.00",
         estimatedOtherIncome: "0.00",
         actualOtherIncome: "1234.50",
+        targetProfit: "0.00",
       },
     } as Parameters<typeof summaryCards>[0]);
     expect(cards).toEqual([
@@ -60,6 +61,20 @@ describe("summaryCards", () => {
       { key: "actualExpense", label: "Gerçekleşen gider", value: "5,00 TRY" },
       { key: "estimatedOtherIncome", label: "Tahmini diğer gelir", value: "0,00 TRY" },
       { key: "actualOtherIncome", label: "Gerçekleşen diğer gelir", value: "1.234,50 TRY" },
+      {
+        key: "estimatedNet",
+        label: "Tahmini net",
+        value: "-100.000,30 TRY",
+        negative: true,
+        difference: { text: "Hedefin 100.000,30 TRY altında", warning: true },
+      },
+      {
+        key: "actualNet",
+        label: "Gerçekleşen net",
+        value: "1.229,50 TRY",
+        negative: false,
+        difference: { text: "Hedefin 1.229,50 TRY üstünde", warning: false },
+      },
     ]);
   });
 });
@@ -119,19 +134,22 @@ describe("itemFormToInput", () => {
 });
 
 describe("finalPricesFromForm", () => {
-  it("boş alanlar atlanır, hatalı alan adlandırılır", () => {
+  it("hatalı alan adlandırılır; boş alanlar fiyatı kaldırmak için null olur", () => {
     expect(finalPricesFromForm({ standard: "9000", premium: "", vip: "x" })).toEqual({
       ok: false,
       errors: { vip: AMOUNT_ERROR },
     });
     expect(finalPricesFromForm({ standard: "9000", premium: "", vip: "" })).toEqual({
       ok: true,
-      prices: { standard: "9000.00" },
+      prices: { standard: "9000.00", premium: null, vip: null },
     });
   });
 
-  it("hepsi boşsa boş küme döner", () => {
-    expect(finalPricesFromForm({ standard: " ", premium: "", vip: "" })).toEqual({ ok: true, prices: {} });
+  it("hepsi boşsa tüm fiyatlar null döner", () => {
+    expect(finalPricesFromForm({ standard: " ", premium: "", vip: "" })).toEqual({
+      ok: true,
+      prices: { standard: null, premium: null, vip: null },
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { customers, eventInvitations, eventTables, events, invitationTemplates, reservations } from "@/db/schema";
+import { customers, eventInvitations, eventTables, events, invitationDesigns, invitationTemplates, reservations } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { getEventOrThrow } from "@/features/events/service";
@@ -10,6 +10,7 @@ import { assertInvitationSystemEnabled } from "./access";
 import { smartFixElements, type InvitationElement } from "./elements";
 import { resolveEventLayout, type ResolvedLayout } from "./layout";
 import type { EventIdInput, RemoveImageInput, SaveEventInvitationInput } from "./schemas";
+import { parseStoredDesign, type InvitationDesign } from "./studio/schema";
 import { canSeeTemplate } from "./templates";
 
 type Executor = Db | Tx;
@@ -77,6 +78,12 @@ function withoutImage(elements: unknown, path: string): InvitationElement[] | nu
   return elements.map((element: InvitationElement) => (element.imageUrl === path ? { ...element, imageUrl: undefined } : element));
 }
 
+/** Stüdyo tasarımındaki görsel katmanları siler; referans yoksa `null` (güncelleme gerekmez). */
+function withoutDesignImage(design: InvitationDesign, path: string): InvitationDesign | null {
+  const layers = design.layers.filter((layer) => layer.type !== "image" || layer.src !== path);
+  return layers.length === design.layers.length ? null : { ...design, layers };
+}
+
 /** Görüntüyü yükler (`invitation/…webp`) ve etkinlik davetiyesinin görüntü listesine ekler. */
 export async function addEventImage(db: Db, actor: Actor, input: EventIdInput, file: File): Promise<{ path: string }> {
   authorize(actor, "invitations", "edit");
@@ -109,7 +116,7 @@ export async function addEventImage(db: Db, actor: Actor, input: EventIdInput, f
   return saved;
 }
 
-/** Görüntüyü listeden, arka plandan, logodan ve öğelerden çıkarır; dosyayı siler. */
+/** Görüntüyü listeden, arka plandan, logodan, öğelerden ve stüdyo tasarımından çıkarır; dosyayı siler. */
 export async function removeEventImage(db: Db, actor: Actor, input: RemoveImageInput): Promise<{ path: string }> {
   authorize(actor, "invitations", "edit");
   await assertInvitationSystemEnabled(db);
@@ -128,6 +135,16 @@ export async function removeEventImage(db: Db, actor: Actor, input: RemoveImageI
         updatedAt: new Date(),
       })
       .where(eq(eventInvitations.id, existing.id));
+    const [designRow] = await tx
+      .select({ id: invitationDesigns.id, design: invitationDesigns.design })
+      .from(invitationDesigns)
+      .where(eq(invitationDesigns.eventId, existing.eventId))
+      .limit(1);
+    const design = designRow ? parseStoredDesign(designRow.design) : null;
+    const nextDesign = design ? withoutDesignImage(design, input.path) : null;
+    if (designRow && nextDesign) {
+      await tx.update(invitationDesigns).set({ design: nextDesign, updatedAt: new Date() }).where(eq(invitationDesigns.id, designRow.id));
+    }
   });
   await deleteImage(input.path).catch(() => undefined);
   return { path: input.path };

@@ -57,12 +57,12 @@ export function ItemsSection({ overview }: { overview: FinanceOverview }) {
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Henüz kalem yok.</p>
       ) : (
-        <Table>
+        <Table className="min-w-[52rem]">
           <TableHeader>
             <TableRow>
+              <TableHead className="sticky left-0 z-10 bg-card">Kalem</TableHead>
               <TableHead>Yön</TableHead>
               <TableHead>Kategori</TableHead>
-              <TableHead>Kalem</TableHead>
               <TableHead className="text-right">Tahmini</TableHead>
               <TableHead className="text-right">Gerçekleşen</TableHead>
               <TableHead>Not</TableHead>
@@ -76,9 +76,9 @@ export function ItemsSection({ overview }: { overview: FinanceOverview }) {
           <TableBody>
             {items.map((item) => (
               <TableRow key={item.id}>
+                <TableCell className="sticky left-0 z-10 min-w-40 whitespace-normal bg-card font-medium">{item.label}</TableCell>
                 <TableCell>{FINANCE_DIRECTION_LABELS[item.direction]}</TableCell>
                 <TableCell>{FINANCE_CATEGORY_LABELS[item.category]}</TableCell>
-                <TableCell className="whitespace-normal font-medium">{item.label}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatMoney(item.estimatedAmount)} {currency}
                 </TableCell>

@@ -3,11 +3,14 @@ import { ACTIVE_RESERVATION_STATUSES, type ReservationStatus } from "@/domain/re
 /** Haritadaki masa durumu: boş ya da aktif bir rezervasyonun durumu. */
 export type PlanStatus = "free" | "pending" | "confirmed" | "checked_in";
 
-/** Eski sistemin renkleri: Boş yeşil, Beklemede amber, Onaylı kırmızı, Giriş yapıldı mavi. */
+/**
+ * Durum renkleri sistem genelindeki anlamla aynıdır: yeşil onaylı, amber beklemede,
+ * mavi giriş yapıldı, gri boş. Kırmızı yalnızca iptal/engel için ayrılmıştır.
+ */
 export const PLAN_STATUS_COLORS: Record<PlanStatus, string> = {
-  free: "#22c55e",
+  free: "#64748b",
   pending: "#f59e0b",
-  confirmed: "#ef4444",
+  confirmed: "#10b981",
   checked_in: "#3b82f6",
 };
 

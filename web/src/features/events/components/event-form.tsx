@@ -35,7 +35,7 @@ type Props = {
 };
 
 export const eventInputClass =
-  "w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-blue-500";
+  "w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-base text-white outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-blue-500 md:text-sm";
 
 /** ISO anını uygulama saat dilimindeki (Kıbrıs) `datetime-local` değerine çevirir; tarayıcı dilimi etkilemez. */
 function toLocalInput(iso: string | null): string {

@@ -25,19 +25,28 @@ type MobileMenuProps = {
 export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, general }: MobileMenuProps) {
   const pathname = usePathname();
   const { pending, signOut } = useSignOut();
-  const [openedAt, setOpenedAt] = useState<string | null>(null);
-  // Sayfa değişince panel kapanır: açıldığı yol ile şimdiki yol aynıysa açıktır.
-  const open = openedAt === pathname;
+  const [open, setOpen] = useState(false);
   const active = findActiveGroup(modules, pathname);
+  const [lastPath, setLastPath] = useState(pathname);
+
+  // Sayfa değişince panel kapanır: React'in "prop değişince state ayarla" deseni.
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenedAt(null);
+      if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  function close() {
+    setOpen(false);
+  }
 
   return (
     <div className="md:hidden">
@@ -46,8 +55,8 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
         aria-expanded={open}
         aria-controls="mobil-menu-paneli"
         aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
-        onClick={() => setOpenedAt(open ? null : pathname)}
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+        onClick={() => setOpen((value) => !value)}
+        className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
       >
         {open ? <X aria-hidden="true" className="h-6 w-6" /> : <Menu aria-hidden="true" className="h-6 w-6" />}
       </button>
@@ -75,6 +84,7 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={close}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium",
@@ -94,6 +104,7 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={close}
                   className="flex items-center gap-3 rounded-lg px-3 py-3 text-base text-slate-300 hover:bg-slate-800 hover:text-white"
                 >
                   <NavIcon name={item.icon} className="h-5 w-5" />
@@ -114,6 +125,7 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
                     <Link
                       key={group.key}
                       href={first.href}
+                      onClick={close}
                       className={cn(
                         "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
                         isActive ? ACCENT_CLASSES[group.accent].badge : "border-slate-700 text-slate-300",

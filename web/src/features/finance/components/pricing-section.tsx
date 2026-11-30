@@ -8,7 +8,7 @@ import { SALE_CATEGORIES, type SaleCategory } from "@/domain/seating";
 import { formatDate } from "@/lib/utils";
 import { computeRecommendationAction, saveCoefficientsAction, saveFinalPricesAction } from "../actions";
 import { CASINO_COST_MODE_LABELS } from "../constants";
-import { formatMoney } from "../money";
+import { formatMoney, parseMoneyInput, toMilli } from "../money";
 import type { FinanceOverview } from "../overview";
 import type { RecommendationView } from "../recommendation-service";
 import {
@@ -28,6 +28,42 @@ type CategoryErrors = Partial<Record<SaleCategory, string>>;
 
 function pickTexts(read: (category: SaleCategory) => string): Texts {
   return { standard: read("standard"), premium: read("premium"), vip: read("vip") };
+}
+
+/** Katsayı metinleri sayısal olarak aynı mı? Ayrıştırılamayan girdi farklı sayılır. */
+function sameCoefficient(a: string, b: string): boolean {
+  try {
+    return toMilli(coefficientValue(a)) === toMilli(coefficientValue(b));
+  } catch {
+    return false;
+  }
+}
+
+/** Tutar metinleri sayısal olarak aynı mı? İki taraf da boşsa aynıdır. */
+function sameAmount(a: string, b: string): boolean {
+  const left = parseMoneyInput(a);
+  const right = parseMoneyInput(b);
+  if (left === null || right === null) return a.trim() === "" && b.trim() === "";
+  return left === right;
+}
+
+/**
+ * Sunucu değerleri değişince yalnız temiz alanları günceller. Kullanıcı girdisi önceki sunucu
+ * değerinden farklıysa (kirli) korunur; yeni sunucu değeriyle aynıysa kanonik biçime çevrilir.
+ */
+function mergeClean(
+  current: Texts,
+  previous: Texts,
+  next: Texts,
+  same: (a: string, b: string) => boolean,
+): Texts {
+  const merged = { ...current };
+  for (const category of SALE_CATEGORIES) {
+    if (same(current[category], previous[category]) || same(current[category], next[category])) {
+      merged[category] = next[category];
+    }
+  }
+  return merged;
 }
 
 /** Katsayılar, tavsiye hesabı ve kesin fiyatlar. */
@@ -52,21 +88,29 @@ export function PricingSection({
   const [coefficientErrors, setCoefficientErrors] = useState<CategoryErrors>({});
   const [finalErrors, setFinalErrors] = useState<CategoryErrors>({});
 
-  // Her alan grubu yalnızca kendi sunucu değeri değişince sıfırlanır; öbürünün kaydedilmemiş girdisi korunur.
+  // Her alan grubu yalnızca kendi sunucu değeri değişince sıfırlanır; kullanıcının yazdığı (kirli)
+  // alanlar korunur, öbür grubun kaydedilmemiş girdisi de olduğu gibi kalır.
   const savedCoefficients = pickTexts((c) => rows.find((r) => r.category === c)!.coefficient);
   const savedFinals = pickTexts((c) => rows.find((r) => r.category === c)!.finalPrice);
   const coefficientsSeen = JSON.stringify(savedCoefficients);
   const finalsSeen = JSON.stringify(savedFinals);
   const [seenCoefficients, setSeenCoefficients] = useState(coefficientsSeen);
   const [seenFinals, setSeenFinals] = useState(finalsSeen);
+  const [serverChanged, setServerChanged] = useState(false);
   if (seenCoefficients !== coefficientsSeen) {
+    const previous = JSON.parse(seenCoefficients) as Texts;
+    const merged = mergeClean(coefficients, previous, savedCoefficients, sameCoefficient);
+    if (SALE_CATEGORIES.some((c) => !sameCoefficient(merged[c], savedCoefficients[c]))) setServerChanged(true);
     setSeenCoefficients(coefficientsSeen);
-    setCoefficients(savedCoefficients);
+    setCoefficients(merged);
     setCoefficientErrors({});
   }
   if (seenFinals !== finalsSeen) {
+    const previous = JSON.parse(seenFinals) as Texts;
+    const merged = mergeClean(finals, previous, savedFinals, sameAmount);
+    if (SALE_CATEGORIES.some((c) => !sameAmount(merged[c], savedFinals[c]))) setServerChanged(true);
     setSeenFinals(finalsSeen);
-    setFinals(savedFinals);
+    setFinals(merged);
     setFinalErrors({});
   }
 
@@ -81,8 +125,12 @@ export function PricingSection({
   const note = assumptions ? recommendationNote(assumptions) : null;
 
   const finalsForm = finalPricesFromForm(finals);
-  const hasFinals = finalsForm.ok ? Object.keys(finalsForm.prices).length > 0 : true;
+  const hasFinals = finalsForm.ok ? Object.values(finalsForm.prices).some((price) => price !== null) : true;
+  // Kayıtlı fiyat varsa alanlar boşaltılarak da kaydedilebilir (boş = fiyatı kaldır).
+  const hasSavedFinals = SALE_CATEGORIES.some((c) => savedFinals[c] !== "");
+  const hasAnyFinals = hasFinals || hasSavedFinals;
   const dirty = coefficientsDirty(coefficients, savedCoefficients);
+  const finalsDirty = SALE_CATEGORIES.some((c) => !sameAmount(finals[c], savedFinals[c]));
 
   async function saveCoefficients() {
     const result = await coefficientsAction.run(
@@ -105,6 +153,7 @@ export function PricingSection({
     } else {
       setCoefficientErrors({});
     }
+    if (result?.ok) setServerChanged(false);
   }
 
   async function compute() {
@@ -119,7 +168,8 @@ export function PricingSection({
       finalsAction.setError(null);
       return;
     }
-    if (Object.keys(parsed.prices).length === 0) return;
+    const hasValues = Object.values(parsed.prices).some((price) => price !== null);
+    if (!hasValues && !SALE_CATEGORIES.some((c) => savedFinals[c] !== "")) return;
     setFinalErrors({});
     const result = await finalsAction.run(
       () => saveFinalPricesAction({ eventId: event.id, prices: parsed.prices }),
@@ -131,12 +181,14 @@ export function PricingSection({
       for (const c of SALE_CATEGORIES) next[c] = server[`prices.${c}`];
       setFinalErrors(next);
     }
+    if (result?.ok) setServerChanged(false);
   }
 
   return (
     <section
       role="region"
       aria-labelledby="finance-pricing-heading"
+      aria-busy={busy}
       className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground"
     >
       <h2 id="finance-pricing-heading" className="text-lg font-semibold">
@@ -163,6 +215,10 @@ export function PricingSection({
           {rows.map((row) => {
             const coefficientError = coefficientErrors[row.category];
             const finalError = finalErrors[row.category];
+            const finalHintId = `final-${row.category}-hint`;
+            const finalDescribedBy = [finalError ? `final-${row.category}-error` : null, canEdit ? finalHintId : null]
+              .filter(Boolean)
+              .join(" ");
             return (
               <TableRow key={row.category}>
                 <TableCell className="font-medium">{row.label}</TableCell>
@@ -173,7 +229,7 @@ export function PricingSection({
                     className="h-11 w-28"
                     inputMode="decimal"
                     value={coefficients[row.category]}
-                    readOnly={readOnly}
+                    readOnly={readOnly || busy}
                     disabled={pricesLocked}
                     onChange={(e) => {
                       setCoefficients((prev) => ({ ...prev, [row.category]: e.target.value }));
@@ -205,14 +261,14 @@ export function PricingSection({
                       className="h-11 w-36"
                       inputMode="decimal"
                       value={finals[row.category]}
-                      readOnly={readOnly}
+                      readOnly={readOnly || busy}
                       disabled={pricesLocked}
                       onChange={(e) => {
                         setFinals((prev) => ({ ...prev, [row.category]: e.target.value }));
                         setFinalErrors((prev) => ({ ...prev, [row.category]: undefined }));
                       }}
                       aria-invalid={finalError ? true : undefined}
-                      aria-describedby={finalError ? `final-${row.category}-error` : undefined}
+                      aria-describedby={finalDescribedBy || undefined}
                     />
                     {row.required ? (
                       <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-400">
@@ -223,6 +279,11 @@ export function PricingSection({
                   {finalError ? (
                     <p id={`final-${row.category}-error`} className="mt-1 whitespace-normal text-sm text-destructive">
                       {finalError}
+                    </p>
+                  ) : null}
+                  {canEdit ? (
+                    <p id={finalHintId} className="mt-1 whitespace-normal text-xs text-muted-foreground">
+                      Boş bırakıp kaydederseniz bu kategorinin fiyatı kaldırılır.
                     </p>
                   ) : null}
                 </TableCell>
@@ -236,22 +297,28 @@ export function PricingSection({
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={saveCoefficients}>
-              Katsayıları kaydet
+              {coefficientsAction.busy ? "Kaydediliyor…" : "Katsayıları kaydet"}
             </Button>
             <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={compute}>
-              Tavsiye fiyatı hesapla
+              {computeAction.busy ? "Hesaplanıyor…" : "Tavsiye fiyatı hesapla"}
             </Button>
-            <Button type="button" className="h-11" disabled={busy || !hasFinals} onClick={saveFinals}>
-              Fiyatları kaydet
+            <Button type="button" className="h-11" disabled={busy || !hasAnyFinals} onClick={saveFinals}>
+              {finalsAction.busy ? "Kaydediliyor…" : "Fiyatları kaydet"}
             </Button>
           </div>
           {dirty ? (
             <p className="text-sm text-muted-foreground">Kaydedilmemiş katsayılar tavsiye hesabına girmez.</p>
           ) : null}
-          {!hasFinals ? (
+          {!hasAnyFinals ? (
             <p className="text-sm text-muted-foreground">Fiyatları kaydetmek için en az bir kesin fiyat girin.</p>
           ) : null}
         </div>
+      ) : null}
+
+      {serverChanged && (dirty || finalsDirty) ? (
+        <p role="status" className="text-sm text-amber-400">
+          Sunucudaki değerler siz düzenlerken değişti; girdiğiniz değerler korundu.
+        </p>
       ) : null}
 
       {[coefficientsAction, computeAction, finalsAction].map((action, index) =>

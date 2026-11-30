@@ -19,7 +19,7 @@ export default async function MyTablePage({ params }: { params: Promise<{ token:
     : view.tables.map((t) => `${t.label} (${t.seats} kişi)`).join(", ");
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-4 bg-background p-4 text-foreground">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 bg-background p-4 text-foreground">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{view.eventName}</h1>
         <p className="text-sm text-muted-foreground">{view.eventDate}</p>
