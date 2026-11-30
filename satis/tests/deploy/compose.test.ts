@@ -25,7 +25,7 @@ describe("dağıtım dosyaları", () => {
 
   it("coolify: web ve satis için yalnızca Traefik hedef ağı seçilir", () => {
     for (const name of ["web", "satis"]) {
-      const block = coolify.split(`\n  ${name}:\n`)[1].split(/\n {0,2}\w/)[0];
+      const block = coolify.split(`\n  ${name}:\n`)[1]?.split(/\n {0,2}\w/)[0];
       expect(block).toContain("      - traefik.docker.network=coolify");
     }
     expect(coolify.match(/^\s*- traefik\..+$/gm)).toHaveLength(2);

@@ -91,3 +91,8 @@ ULTRA_CODEBASE_AUDIT_REPORT.md
 
 # Drizzle migration dosyaları izlenir
 !web/drizzle/*.sql
+
+# codebase-index cache (machine-local; do not commit)
+.claude/cache/codebase-index/
+# CocoIndex Code (ccc)
+/.cocoindex_code/
