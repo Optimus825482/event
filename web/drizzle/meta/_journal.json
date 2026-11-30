@@ -267,6 +267,20 @@
       "when": 1796070000000,
       "tag": "0037_studio_gallery_pool",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796070000001,
+      "tag": "0038_curly_gravity",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796070000002,
+      "tag": "0039_unaccent_extension",
+      "breakpoints": true
     }
   ]
 }
