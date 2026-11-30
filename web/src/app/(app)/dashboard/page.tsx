@@ -49,7 +49,7 @@ export default async function EventsDashboardPage() {
   const completedRatio = data.totalEvents > 0 ? Math.round((data.completedEvents / data.totalEvents) * 100) : 0;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <AutoRefresh />
 
 

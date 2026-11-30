@@ -26,7 +26,7 @@ export default async function FinanceHubPage() {
   const rows = await listFinanceHub(db, actor);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       {rows.length === 0 ? (
         <EmptyState
           icon={<Wallet aria-hidden />}

@@ -59,7 +59,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Searc
     : [[], []];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <nav aria-label="Stüdyo bölümleri" className="flex flex-wrap gap-2">
         {TABS.filter((item) => item.key !== "gorsel" || canEvents).map((item) => {
           const Icon = item.icon;

@@ -60,7 +60,7 @@ export default async function AdminDashboardPage() {
   const data = await loadAdminDashboard();
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryTile
           label="Toplam Kullanıcı"

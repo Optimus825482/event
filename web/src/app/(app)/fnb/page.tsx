@@ -70,7 +70,7 @@ export default async function FnbEventsPage() {
   const canVenues = can(actor, "venues", "view");
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <AutoRefresh />
       {(canStaff || canVenues) && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

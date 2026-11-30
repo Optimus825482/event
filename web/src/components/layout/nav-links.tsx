@@ -25,25 +25,45 @@ export function NavLinks({ modules }: { modules: readonly ShellGroup[] }) {
   const group = findActiveGroup(modules, pathname);
   if (!group) return null;
   const accent = ACCENT_CLASSES[group.accent];
-  /* Kalabalık modüllerde (F&B) simgeler çubuğa sığmadığı için yalnızca geniş ekranlarda açılır. */
+  /* Kalabalık modüllerde (F&B) simgeler ve marka çubuğa sığmadığı için yalnızca geniş ekranlarda açılır. */
   const crowded = group.items.length > 8;
 
   return (
     <nav aria-label="Ana menü" className="hidden min-w-0 md:flex">
-      <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-slate-700/60 bg-slate-900/70 p-2 shadow-sm shadow-slate-950/30">
+      <div
+        className={cn(
+          "flex min-w-0 items-center rounded-xl border border-slate-700/60 bg-slate-900/70 p-2 shadow-sm shadow-slate-950/30",
+          crowded ? "gap-1" : "gap-1.5",
+        )}
+      >
         <Link
           href={group.items[0]?.href ?? "/"}
           aria-label={`${group.label} panosu`}
-          className="hidden shrink-0 items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-slate-800/60 min-[1600px]:flex"
+          className={cn(
+            "shrink-0 items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-slate-800/60",
+            crowded ? "hidden min-[1600px]:flex" : "hidden min-[1280px]:flex",
+          )}
         >
           <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg border", accent.badge)}>
             <NavIcon name={group.icon} className="size-5" />
           </span>
-          <span className="text-lg font-black tracking-[0.08em] whitespace-nowrap text-white">
-            MERIT <span className={cn("font-light tracking-[0.14em]", BRAND_WORD[group.accent])}>{group.label.toUpperCase()}</span>
+          <span
+            className={cn(
+              "font-[family-name:var(--font-cinzel)] font-semibold tracking-[0.1em] whitespace-nowrap",
+              crowded ? "text-lg min-[1600px]:text-xl" : "text-xl min-[1600px]:text-2xl",
+              BRAND_WORD[group.accent],
+            )}
+          >
+            {group.label.toUpperCase()}
           </span>
         </Link>
-        <span aria-hidden className="mx-1.5 hidden h-8 w-px shrink-0 bg-slate-700/70 min-[1600px]:block" />
+        <span
+          aria-hidden
+          className={cn(
+            "mx-1.5 h-8 w-px shrink-0 bg-slate-700/70",
+            crowded ? "hidden min-[1600px]:block" : "hidden min-[1280px]:block",
+          )}
+        />
 
         <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
           {group.items.map((item) => {
@@ -54,7 +74,7 @@ export function NavLinks({ modules }: { modules: readonly ShellGroup[] }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-3 text-sm font-medium whitespace-nowrap transition-colors min-[1600px]:px-3.5 min-[1600px]:text-[15px]",
+                  "flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-3 text-sm font-medium whitespace-nowrap transition-colors min-[1600px]:px-3",
                   active ? accent.active : "text-slate-400 hover:bg-slate-800 hover:text-white",
                 )}
               >

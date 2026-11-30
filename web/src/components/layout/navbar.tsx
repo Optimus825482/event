@@ -27,18 +27,18 @@ export function Navbar({ username, avatarUrl = null, roleLabel, isAdmin, nav, un
       <div className="relative border-b border-slate-800">
         <div className="flex h-[4.5rem] items-center justify-between gap-3 px-3 sm:h-[6rem] sm:gap-4 sm:px-5 lg:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2">
-            {/* Logo görseli beyaz zeminli ve geniştir: yalnızca sol baştaki işaret kırpılarak gösterilir. */}
-            <span className="h-10 w-11 overflow-hidden rounded-lg bg-white">
+            {/* Amblem, logo görselinden kırpılmış kare dosyadan gelir; beyaz zeminli kutuda tam görünür. */}
+            <span className="flex size-10 items-center justify-center overflow-hidden rounded-lg bg-white">
               <Image
-                src="/eventflowprologo.png"
+                src="/eventflowpro-mark.png"
                 alt=""
-                width={96}
-                height={36}
+                width={160}
+                height={160}
                 unoptimized
-                className="-ml-[2px] h-10 max-w-none"
+                className="size-full object-contain"
               />
             </span>
-            <span className="hidden bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-xl font-bold text-transparent xl:inline">
+            <span className="hidden bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-xl font-bold text-transparent min-[1600px]:inline">
               EventFlow PRO
             </span>
           </Link>

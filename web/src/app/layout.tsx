@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Cinzel, Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { NonceProvider } from "@/components/nonce-provider";
 import { PendingSignOut } from "@/components/layout/pending-sign-out";
@@ -7,6 +7,8 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext"] });
+/** Modül adı (ENTERTAINMENT vb.) için klasik büyük harf görünümlü serif display fontu. */
+const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin", "latin-ext"], weight: ["600", "700"] });
 
 const APP_NAME = "EventFlow PRO";
 const APP_DEFAULT_TITLE = "EventFlow PRO - Etkinlik Yönetim Sistemi";
@@ -60,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="tr" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-slate-900 text-white`}
+        className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} antialiased bg-slate-900 text-white`}
       >
         <NonceProvider nonce={nonce}>
           <div id="app-root">{children}</div>

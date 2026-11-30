@@ -38,7 +38,7 @@ export default async function CasinoDashboardPage() {
   const canReservations = can(actor, "reservations", "view");
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <AutoRefresh />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
