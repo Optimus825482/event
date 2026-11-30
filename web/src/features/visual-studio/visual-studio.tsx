@@ -48,6 +48,8 @@ type Props = {
   kind: VisualKind;
   initialDesign: VisualDesign;
   canEdit: boolean;
+  /** Kayıt hedefi başlangıcı: etkinlik galerisi ya da genel havuz. */
+  initialTarget?: "event" | "general";
 };
 
 type Status = { ok: boolean; message: string } | null;
@@ -70,7 +72,7 @@ function downloadName(value: string, kind: VisualKind): string {
 }
 
 /** Görsel tasarım stüdyosu: tür başına tuval, katman düzenleme, galeriye WebP kaydı ve PNG indirme. */
-export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit }: Props) {
+export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit, initialTarget = "event" }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [design, setDesign] = useState<VisualDesign>(initialDesign);
@@ -80,6 +82,7 @@ export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [target, setTarget] = useState<"event" | "general">(initialTarget);
   const [status, setStatus] = useState<Status>(null);
   const [zoomPercent, setZoomPercent] = useState(100);
   const canvasApi = useRef<StudioCanvasHandle | null>(null);
@@ -261,14 +264,15 @@ export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit 
     setPending(true);
     setStatus(null);
     try {
-      const result = await saveVisualDesignAction({ eventId, kind, design: snapshot, imageDataUrl });
+      const result = await saveVisualDesignAction({ eventId, kind, design: snapshot, imageDataUrl, target });
       if (!result.ok) {
         setStatus({ ok: false, message: firstError(result) });
         return;
       }
       setSavedJson(JSON.stringify(snapshot));
-      setStatus({ ok: true, message: "Tasarım galeriye kaydedildi" });
-      toast.success("Tasarım galeriye kaydedildi");
+      const savedMessage = target === "general" ? "Tasarım genel havuza kaydedildi" : "Tasarım galeriye kaydedildi";
+      setStatus({ ok: true, message: savedMessage });
+      toast.success(savedMessage);
       router.refresh();
     } catch {
       setStatus({ ok: false, message: "Kaydetme sırasında beklenmeyen bir hata oluştu." });
@@ -337,16 +341,30 @@ export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit 
             PNG indir
           </Button>
           {canEdit ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void save()}
-              disabled={pending}
-              className="bg-amber-500 text-slate-950 hover:bg-amber-400"
-            >
-              <Save className="size-4" />
-              {pending ? "Kaydediliyor…" : "Galeriye kaydet"}
-            </Button>
+            <>
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="sr-only">Kayıt hedefi</span>
+                <select
+                  value={target}
+                  onChange={(event) => setTarget(event.target.value === "general" ? "general" : "event")}
+                  aria-label="Kayıt hedefi"
+                  className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                >
+                  <option value="event">Etkinlik galerisi</option>
+                  <option value="general">Genel havuz</option>
+                </select>
+              </label>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void save()}
+                disabled={pending}
+                className="bg-amber-500 text-slate-950 hover:bg-amber-400"
+              >
+                <Save className="size-4" />
+                {pending ? "Kaydediliyor…" : "Galeriye kaydet"}
+              </Button>
+            </>
           ) : (
             <span className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">Görüntüleme modu</span>
           )}

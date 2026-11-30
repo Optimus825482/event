@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
 import sharp from "sharp";
 import type { Db } from "@/db/client";
 import { artists, eventMedia, eventSiteContent, events } from "@/db/schema";
@@ -46,15 +46,51 @@ export async function listEventMedia(db: Db, actor: Actor, eventId: string): Pro
     .orderBy(desc(eventMedia.createdAt));
 }
 
+/** Genel galeri havuzunu (etkinliğe bağlı olmayan görseller) en yeni önce listeler. */
+export async function listGeneralMedia(db: Db, actor: Actor): Promise<EventMediaItem[]> {
+  authorize(actor, "events", "view");
+  return db
+    .select({
+      id: eventMedia.id,
+      path: eventMedia.path,
+      width: eventMedia.width,
+      height: eventMedia.height,
+      kind: eventMedia.kind,
+      createdAt: eventMedia.createdAt,
+    })
+    .from(eventMedia)
+    .where(isNull(eventMedia.eventId))
+    .orderBy(desc(eventMedia.createdAt));
+}
+
+/** Etkinlik galerisi + genel havuz: bir slota atanabilecek tüm görseller. */
+export async function listSlotMedia(db: Db, actor: Actor, eventId: string): Promise<EventMediaItem[]> {
+  authorize(actor, "events", "view");
+  await getEventOrThrow(db, eventId);
+  return db
+    .select({
+      id: eventMedia.id,
+      path: eventMedia.path,
+      width: eventMedia.width,
+      height: eventMedia.height,
+      kind: eventMedia.kind,
+      createdAt: eventMedia.createdAt,
+    })
+    .from(eventMedia)
+    .where(or(eq(eventMedia.eventId, eventId), isNull(eventMedia.eventId)))
+    .orderBy(desc(eventMedia.createdAt));
+}
+
 /** Data URL'yi doğrular, WebP (q85) üretip `event/<uuid>.webp` olarak yazar ve galeriye ekler. */
 export async function saveEventMediaFromDataUrl(
   db: Db,
   actor: Actor,
-  input: { eventId: string; dataUrl: string },
+  input: { eventId: string | null; dataUrl: string },
   root: string = UPLOAD_ROOT,
 ): Promise<{ id: string; path: string; width: number; height: number }> {
   authorize(actor, "events", "edit");
-  const event = await getEventOrThrow(db, input.eventId);
+  // Genel havuzda etkinlik bağlamı yoktur; hedef etkinlik verilmişse varlığı doğrulanır.
+  const event = input.eventId ? await getEventOrThrow(db, input.eventId) : null;
 
   const prefix = DATA_URL_PREFIX.exec(input.dataUrl);
   if (!prefix) throw new DomainError("invalid", "Yalnızca PNG, JPG veya WebP görüntüsü yüklenebilir");
@@ -90,7 +126,7 @@ export async function saveEventMediaFromDataUrl(
   const [row] = await db
     .insert(eventMedia)
     .values({
-      eventId: event.id,
+      eventId: event?.id ?? null,
       path: saved.path,
       kind: "upload",
       width,
@@ -148,6 +184,28 @@ export async function deleteEventMedia(
   return { id: media.id };
 }
 
+/** Genel havuzdaki görseli siler; bir slotta ya da başka satırda kullanılıyorsa reddeder. */
+export async function deleteGeneralMedia(
+  db: Db,
+  actor: Actor,
+  input: { mediaId: string },
+  root: string = UPLOAD_ROOT,
+): Promise<{ id: string }> {
+  authorize(actor, "events", "edit");
+
+  const [media] = await db
+    .select({ id: eventMedia.id, path: eventMedia.path })
+    .from(eventMedia)
+    .where(and(eq(eventMedia.id, input.mediaId), isNull(eventMedia.eventId)));
+  if (!media) throw new DomainError("not_found", NOT_FOUND);
+
+  if (await mediaPathInUse(db, media.id, media.path)) throw new DomainError("conflict", IN_USE);
+
+  await db.delete(eventMedia).where(eq(eventMedia.id, media.id));
+  await deleteImage(media.path, root);
+  return { id: media.id };
+}
+
 /** Galerideki görseli kapak/hero/sanatçı slotuna bağlar; eski görsel artık kullanılmıyorsa silinir. */
 export async function setSlotFromMedia(
   db: Db,
@@ -158,10 +216,11 @@ export async function setSlotFromMedia(
   authorize(actor, "events", "edit");
   const event = await getEventOrThrow(db, input.eventId);
 
+  // Etkinlik galerisi ya da genel havuz görseli kullanılabilir.
   const [media] = await db
     .select({ id: eventMedia.id, path: eventMedia.path })
     .from(eventMedia)
-    .where(and(eq(eventMedia.id, input.mediaId), eq(eventMedia.eventId, event.id)));
+    .where(and(eq(eventMedia.id, input.mediaId), or(eq(eventMedia.eventId, event.id), isNull(eventMedia.eventId))));
   if (!media) throw new DomainError("not_found", NOT_FOUND);
 
   const { oldPath, artistId } = await readCurrentImage(db, event.id, event.coverImage, event.artistId, input.slot);

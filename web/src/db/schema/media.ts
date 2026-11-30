@@ -8,14 +8,15 @@ import { events } from "./events";
 export const EVENT_MEDIA_KINDS = ["design", "upload"] as const;
 export type EventMediaKind = (typeof EVENT_MEDIA_KINDS)[number];
 
-/** Etkinlik medya galerisi; `path` yükleme köküne göre göreli WebP yoludur (ör. `event/<uuid>.webp`). */
+/**
+ * Medya galerisi; `path` yükleme köküne göre göreli WebP yoludur (ör. `event/<uuid>.webp`).
+ * `eventId` boşsa görsel genel galeri havuzundadır ve herhangi bir etkinliğin slotuna atanabilir.
+ */
 export const eventMedia = pgTable(
   "event_media",
   {
     id: pk(),
-    eventId: uuid("event_id")
-      .notNull()
-      .references(() => events.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
     path: text("path").notNull(),
     kind: text("kind").notNull(),
     width: integer("width"),
@@ -30,7 +31,7 @@ export const eventMedia = pgTable(
 );
 
 /** Görsel tasarım stüdyosu çıktısı: etkinlik + tür başına tek tasarım. */
-export const VISUAL_DESIGN_KINDS = ["hero", "cover", "poster", "social"] as const;
+export const VISUAL_DESIGN_KINDS = ["hero", "cover", "poster", "social", "artist"] as const;
 export type VisualDesignKind = (typeof VISUAL_DESIGN_KINDS)[number];
 
 export const visualDesigns = pgTable(
@@ -46,7 +47,7 @@ export const visualDesigns = pgTable(
     ...timestamps(),
   },
   (t) => [
-    check("visual_designs_kind_valid", sql`${t.kind} IN ('hero','cover','poster','social')`),
+    check("visual_designs_kind_valid", sql`${t.kind} IN ('hero','cover','poster','social','artist')`),
     unique("visual_designs_event_kind_uq").on(t.eventId, t.kind),
   ],
 );

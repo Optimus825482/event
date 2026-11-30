@@ -208,6 +208,27 @@ function socialLayout(data: VisualTemplateData, width: number, height: number, s
   return { version: 1, canvas: { width, height }, layers };
 }
 
+/** Satış sitesi sanatçı alanı: dikey portre; görsel üstte, metin altta. */
+function artistLayout(data: VisualTemplateData, width: number, height: number, src: string | null): VisualDesign {
+  const layers: (TextLayer | RectLayer | LineLayer | ImageLayer)[] = [];
+  const split = height * 0.62;
+  const artistImage = data.artistImage && isImageSrc(data.artistImage) ? data.artistImage.trim() : src;
+
+  layers.push(rect("artist-bg", { x: 0, y: 0, width, height, fill: PALETTE.bg }));
+  if (artistImage) layers.push(image("artist-image", artistImage, { width, height: split }));
+  else layers.push(rect("artist-panel", { x: 0, y: 0, width, height: split, fill: PALETTE.panel }));
+  layers.push(rect("artist-divider", { x: 0, y: split - 4, width, height: 8, fill: PALETTE.gold }));
+  layers.push(text("artist-name", data.artistName ?? data.eventName, { x: width * 0.08, y: height * 0.66, width: width * 0.84, fontSize: height * 0.062, fill: PALETTE.text, align: "center", fontFamily: DISPLAY_FONT }));
+  layers.push(text("artist-event", data.eventName, { x: width * 0.08, y: height * 0.75, width: width * 0.84, fontSize: height * 0.028, fill: PALETTE.gold, align: "center" }));
+  layers.push(text("artist-date", formatWhen(data.startsAt), { x: width * 0.08, y: height * 0.8, width: width * 0.84, fontSize: height * 0.024, fill: PALETTE.muted, align: "center" }));
+  if (data.venueName) {
+    layers.push(text("artist-venue", data.venueName, { x: width * 0.08, y: height * 0.84, width: width * 0.84, fontSize: height * 0.022, fill: PALETTE.muted, align: "center" }));
+  }
+  layers.push(text("artist-cta", "Biletler satışta", { x: width * 0.08, y: height * 0.88, width: width * 0.84, fontSize: height * 0.022, fill: PALETTE.gold, align: "center" }));
+  layers.push(rule("artist-rule", { x: width * 0.15, y: height * 0.93, width: width * 0.7 }));
+  return { version: 1, canvas: { width, height }, layers };
+}
+
 /**
  * Türüne göre başlangıç tasarımı üretir: koyu zemin, altın vurgu, etkinlik adı, tarih,
  * sanatçı/mekân ve alt çağrı metni. Görsel varsa hero → kapak → sanatçı sırasıyla kullanılır.
@@ -225,5 +246,7 @@ export function buildVisualTemplate(kind: VisualKind, data: VisualTemplateData):
       return posterLayout(data, width, height, src);
     case "social":
       return socialLayout(data, width, height, src);
+    case "artist":
+      return artistLayout(data, width, height, src);
   }
 }

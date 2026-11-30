@@ -70,6 +70,8 @@ export default async function VisualStudioPage({
   if (!isUuid(id)) notFound();
 
   const kind = parseKind(query.kind);
+  const pool = Array.isArray(query.pool) ? query.pool[0] : query.pool;
+  const initialTarget = pool === "general" ? "general" : "event";
   const { event, design } = await loadStudioPage(actor, id, kind);
   const canEdit = can(actor, "events", "edit");
 
@@ -87,6 +89,7 @@ export default async function VisualStudioPage({
         kind={kind}
         initialDesign={design}
         canEdit={canEdit}
+        initialTarget={initialTarget}
       />
     </div>
   );

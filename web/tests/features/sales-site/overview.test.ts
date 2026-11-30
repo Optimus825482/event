@@ -178,10 +178,18 @@ describe("sales-site overview", () => {
   });
 
   it("etkinlikler Etkinlikler sayfasındaki gibi yakın tarihten uzağa sıralanır", async () => {
-    const older = await createEvent(db, { name: "Yakın", startsAt: new Date("2026-10-01T18:00:00.000Z") });
-    const newer = await createEvent(db, { name: "Uzak", startsAt: new Date("2026-12-15T18:00:00.000Z") });
+    const older = await createEvent(db, { name: "Yakın", startsAt: new Date("2026-12-10T18:00:00.000Z") });
+    const newer = await createEvent(db, { name: "Uzak", startsAt: new Date("2026-12-20T18:00:00.000Z") });
     const { rows } = await getSalesSiteOverview(db, ent, ctx);
     expect(rows.map((r) => r.eventId)).toEqual([older.id, newer.id]);
+  });
+
+  it("tarihi geçmiş etkinlik tamamlanmamış olsa da satış sitesi listesinde görünmez", async () => {
+    const past = await createEvent(db, { name: "Geçmiş", startsAt: new Date("2026-10-01T18:00:00.000Z") });
+    const future = await createEvent(db, { name: "Gelecek", startsAt: new Date("2026-12-15T18:00:00.000Z") });
+    const { rows } = await getSalesSiteOverview(db, ent, ctx);
+    expect(rows.map((r) => r.eventId)).toEqual([future.id]);
+    expect(rows.some((r) => r.eventId === past.id)).toBe(false);
   });
 
   it("F&B yöneticisi listeyi görür ama rakamları göremez", async () => {

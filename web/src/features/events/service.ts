@@ -280,9 +280,10 @@ const BOARD_LIMIT = 500;
  * Alan hazır = en az bir masa; ekip hazır = en az bir personel ataması.
  */
 export async function listEventBoard(db: Executor, actor: Actor, filter: { search?: string | undefined }) {
-  const conditions: SQL[] = [eq(events.isDemo, false)];
+  // Satış sitesinde görünen demo etkinlikler de panelde listelenir; tamamlananlar kendi sekmesinde kalır.
+  const conditions: SQL[] = [];
   if (filter.search) conditions.push(ilike(events.name, `%${escapeLike(filter.search)}%`));
-  const where = and(...conditions);
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
 
   const reservationCount = sql<number>`(select count(*)::int from ${reservations} where ${reservations.eventId} = "events"."id")`;
   const tableCount = sql<number>`(select count(*)::int from ${eventTables} where ${eventTables.eventId} = "events"."id")`;

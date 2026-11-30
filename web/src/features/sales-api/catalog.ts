@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import {
   artists,
@@ -89,10 +89,12 @@ function cardOf(
   };
 }
 
-async function visibleEvents(ex: Db | Tx, eventId?: string): Promise<EventRow[]> {
+async function visibleEvents(ex: Db | Tx, now: Date, eventId?: string): Promise<EventRow[]> {
   const conditions = [
     inArray(events.planningStage, [...VISIBLE_STAGES]),
     inArray(events.status, [...VISIBLE_STATUSES]),
+    // Tarihi geçmiş (tamamlanmış) etkinlikler sitede listelenmez.
+    gte(events.startsAt, now),
     matchesDemoMode(),
   ];
   if (eventId) conditions.push(eq(events.id, eventId));
@@ -132,7 +134,7 @@ export async function isListedImagePath(
 }
 
 export async function listSaleEvents(ex: Db | Tx, ctx: Ctx): Promise<EventCard[]> {
-  const rows = await visibleEvents(ex);
+  const rows = await visibleEvents(ex, ctx.now);
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const artistIds = [...new Set(rows.map((r) => r.artistId).filter((id): id is string => id !== null))];
@@ -174,7 +176,7 @@ export async function listSaleEvents(ex: Db | Tx, ctx: Ctx): Promise<EventCard[]
 }
 
 export async function getSaleEventDetail(ex: Db | Tx, eventId: string, ctx: Ctx): Promise<EventDetail | null> {
-  const [row] = await visibleEvents(ex, eventId);
+  const [row] = await visibleEvents(ex, ctx.now, eventId);
   if (!row) return null;
   const settings = await getSaleSettings(ex, eventId);
   const state = saleStateOf({
@@ -267,7 +269,7 @@ export async function getSaleEventDetail(ex: Db | Tx, eventId: string, ctx: Ctx)
 }
 
 export async function computeAvailability(ex: Db | Tx, eventId: string, now: Date): Promise<Availability | null> {
-  const [row] = await visibleEvents(ex, eventId);
+  const [row] = await visibleEvents(ex, now, eventId);
   if (!row) return null;
   const result = await ex.execute<{ table_id: string; seat_no: number; occupied: boolean }>(sql`
     select s.table_id,

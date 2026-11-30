@@ -37,12 +37,13 @@ function designFor(kind: VisualKind): VisualDesign {
 const imageDataUrl = "data:image/webp;base64,AAAA";
 
 describe("görsel stüdyo şeması", () => {
-  it("dört türü ve boyutlarını tanımlar", () => {
-    expect(VISUAL_KINDS).toEqual(["hero", "cover", "poster", "social"]);
+  it("beş türü ve boyutlarını tanımlar", () => {
+    expect(VISUAL_KINDS).toEqual(["hero", "cover", "poster", "social", "artist"]);
     expect(VISUAL_SIZES.hero).toMatchObject({ width: 1920, height: 1080, label: "Hero" });
     expect(VISUAL_SIZES.cover).toMatchObject({ width: 1200, height: 630, label: "Kapak" });
     expect(VISUAL_SIZES.poster).toMatchObject({ width: 1080, height: 1350, label: "Afiş" });
     expect(VISUAL_SIZES.social).toMatchObject({ width: 1080, height: 1080, label: "Sosyal medya" });
+    expect(VISUAL_SIZES.artist).toMatchObject({ width: 1080, height: 1350, label: "Sanatçı" });
   });
 
   it("tasarım modeli davetiye stüdyosuyla aynıdır", () => {

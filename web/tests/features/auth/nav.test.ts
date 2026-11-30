@@ -14,9 +14,8 @@ describe("NAV_ITEMS", () => {
     expect(NAV_ITEMS.map((i) => [i.href, i.label, i.module, i.group])).toEqual([
       ["/dashboard", "Pano", "events", "entertainment"],
       ["/events", "Etkinlikler", "events", "entertainment"],
-      ["/templates", "Davetiye Şablonları", "invitations", "entertainment"],
-      ["/archive", "Arşiv", "archive", "entertainment"],
-      ["/artists", "Sanatçılar", "archive", "entertainment"],
+      ["/studio", "Stüdyo", "events", "entertainment"],
+      ["/finance", "Finans", "finance", "entertainment"],
       ["/reports", "Raporlar", "archive", "entertainment"],
       ["/sales-site", "Satış Sitesi", "events", "entertainment"],
       ["/fnb", "Pano", "venues", "fnb"],
@@ -39,7 +38,7 @@ describe("NAV_ITEMS", () => {
       ["/admin/settings", "Sistem Ayarları", "settings", "admin"],
       ["/notifications", "Bildirimler", "notifications", "general"],
     ]);
-    expect(NAV_ITEMS).toHaveLength(26);
+    expect(NAV_ITEMS).toHaveLength(25);
   });
 
   it("Satış Sitesi öğesi bayrak kapalıyken admin dahil kimseye görünmez", () => {
@@ -49,16 +48,14 @@ describe("NAV_ITEMS", () => {
     expect(hrefs(managerActor("entertainment"))).not.toContain("/sales-site");
   });
 
-  it("arşiv öğeleri hazırdır; admin ve Entertainment yöneticisi görür, F&B görmez", () => {
+  it("arşiv modülünde yalnızca Raporlar menüde kalır; admin ve Entertainment yöneticisi görür, F&B görmez", () => {
     const items = NAV_ITEMS.filter((i) => i.module === "archive");
     expect(items.map((i) => [i.href, i.label, i.icon, i.ready])).toEqual([
-      ["/archive", "Arşiv", "archive", true],
-      ["/artists", "Sanatçılar", "music", true],
       ["/reports", "Raporlar", "bar-chart", true],
     ]);
-    expect(hrefs(adminActor())).toContain("/archive");
+    expect(hrefs(adminActor())).toContain("/reports");
     expect(hrefs(managerActor("entertainment"))).toContain("/reports");
-    expect(hrefs(managerActor("fnb"))).not.toContain("/archive");
+    expect(hrefs(managerActor("fnb"))).not.toContain("/reports");
   });
 
   it("gruplar etiket, departman kapsamı ve ek önekleriyle tanımlıdır", () => {

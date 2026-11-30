@@ -25,7 +25,9 @@ export type NavIconName =
   | "layout-dashboard"
   | "bar-chart"
   | "archive"
-  | "music";
+  | "music"
+  | "image"
+  | "wallet";
 
 export type NavItem = {
   href: string;
@@ -36,6 +38,8 @@ export type NavItem = {
   verb?: Verb;
   /** Sayfa ayrıca bu modülün görüntüleme iznini de ister (örn. `/fnb` etkinlik listeler). */
   alsoRequires?: Module;
+  /** Bu modüllerden en az birinin görüntüleme izni yeterlidir (örn. Stüdyo: etkinlik veya davetiye). */
+  anyOf?: readonly Module[];
   group: NavGroupKey;
   icon: NavIconName;
   /** `false` ise sayfa henüz yayında değildir; öğe kimseye (admin dâhil) gösterilmez. */
@@ -72,9 +76,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/dashboard", label: "Pano", module: "events", group: "entertainment", icon: "layout-template" },
   { href: "/events", label: "Etkinlikler", module: "events", group: "entertainment", icon: "calendar" },
-  { href: "/templates", label: "Davetiye Şablonları", module: "invitations", group: "entertainment", icon: "mail" },
-  { href: "/archive", label: "Arşiv", module: "archive", group: "entertainment", icon: "archive", ready: ARCHIVE_READY },
-  { href: "/artists", label: "Sanatçılar", module: "archive", group: "entertainment", icon: "music", ready: ARCHIVE_READY },
+  { href: "/studio", label: "Stüdyo", module: "events", anyOf: ["events", "invitations"], group: "entertainment", icon: "image" },
+  { href: "/finance", label: "Finans", module: "finance", group: "entertainment", icon: "wallet" },
   { href: "/reports", label: "Raporlar", module: "archive", group: "entertainment", icon: "bar-chart", ready: ARCHIVE_READY },
   { href: "/sales-site", label: "Satış Sitesi", module: "events", group: "entertainment", icon: "ticket", ready: SALES_SITE_READY },
   { href: "/fnb", label: "Pano", module: "venues", alsoRequires: "events", group: "fnb", icon: "layout-dashboard" },
@@ -116,6 +119,9 @@ export function visibleNavItems(actor: PolicyActor): NavItem[] {
     const group = GROUPS_BY_KEY.get(item.group);
     if (!group || !groupAllows(actor, group)) return false;
     if (item.alsoRequires && !can(actor, item.alsoRequires, "view")) return false;
+    if (item.anyOf) {
+      return item.anyOf.some((module) => can(actor, module, item.verb ?? "view", navResource(actor, module)));
+    }
     return can(actor, item.module, item.verb ?? "view", navResource(actor, item.module));
   });
 }

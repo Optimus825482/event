@@ -127,15 +127,16 @@ describe("parseBoardTab / eventTypeBadge", () => {
 });
 
 describe("etkinlik listesi demo işareti", () => {
-  it("etkinlik panosu demo etkinliğini listelemez, normal liste işaretiyle listeler", async () => {
+  it("etkinlik panosu satış sitesindeki demo etkinliğini de işaretiyle listeler", async () => {
     await truncateAll();
     const admin = await persistActor(db, adminActor());
     const real = await createEvent(db, { organizerId: admin.id, name: "Gerçek" });
     const demo = await createEvent(db, { organizerId: admin.id, name: "Demo", isDemo: true });
 
     const board = await listEventBoard(db, admin, {});
-    expect(board.map((e) => e.id)).toEqual([real.id]);
-    expect(board[0]?.isDemo).toBe(false);
+    // Pano tarihe göre azalan sıralar; demo etkinlik de listede olmalı.
+    expect(new Set(board.map((e) => e.id))).toEqual(new Set([real.id, demo.id]));
+    expect(board.find((e) => e.id === demo.id)?.isDemo).toBe(true);
 
     const listed = await listEvents(db, admin, {});
     const listedById = new Map(listed.items.map((e) => [e.id, e]));
@@ -143,13 +144,13 @@ describe("etkinlik listesi demo işareti", () => {
     expect(listedById.get(demo.id)?.isDemo).toBe(true);
   });
 
-  it("arama süzgeci demo filtresiyle birlikte çalışır", async () => {
+  it("arama süzgeci demo etkinliklerini de kapsar", async () => {
     await truncateAll();
     const admin = await persistActor(db, adminActor());
-    await createEvent(db, { organizerId: admin.id, name: "Demo Gala", isDemo: true });
+    const demo = await createEvent(db, { organizerId: admin.id, name: "Demo Gala", isDemo: true });
     const real = await createEvent(db, { organizerId: admin.id, name: "Gerçek Gala" });
 
-    expect((await listEventBoard(db, admin, { search: "gala" })).map((e) => e.id)).toEqual([real.id]);
+    expect(new Set((await listEventBoard(db, admin, { search: "gala" })).map((e) => e.id))).toEqual(new Set([real.id, demo.id]));
     expect(await listEventBoard(db, admin, { search: "yok" })).toEqual([]);
   });
 });

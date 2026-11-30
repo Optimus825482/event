@@ -49,10 +49,16 @@ export async function saveVisualDesign(
   authorize(actor, "events", "edit");
   const parsed = saveVisualDesignSchema.safeParse(input);
   if (!parsed.success) throw new DomainError("invalid", "Tasarım geçersiz");
-  const { eventId, kind, design, imageDataUrl } = parsed.data;
+  const { eventId, kind, design, imageDataUrl, target } = parsed.data;
   const event = await getEventOrThrow(db, eventId);
 
-  const media = await saveEventMediaFromDataUrl(db, actor, { eventId: event.id, dataUrl: imageDataUrl }, root);
+  // Genel havuz seçildiyse medya etkinliksiz kaydedilir; tasarım yine etkinlik+tür altında durur.
+  const media = await saveEventMediaFromDataUrl(
+    db,
+    actor,
+    { eventId: target === "general" ? null : event.id, dataUrl: imageDataUrl },
+    root,
+  );
   await db.update(eventMedia).set({ kind: "design" }).where(eq(eventMedia.id, media.id));
 
   const [row] = await db

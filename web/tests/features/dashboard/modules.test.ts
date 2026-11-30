@@ -42,7 +42,7 @@ describe("launcherModules", () => {
 
   it("etkinlik izni olmayan Entertainment kullanıcısı için panoyu atlar", () => {
     const a = memberActor("entertainment", { invitations: "v---" });
-    expect(cards(a)).toEqual([expect.objectContaining({ key: "entertainment", href: "/templates" })]);
+    expect(cards(a)).toEqual([expect.objectContaining({ key: "entertainment", href: "/studio" })]);
   });
 
   it("üyeliksiz kullanıcı hiç kart görmez", () => {

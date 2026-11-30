@@ -89,7 +89,7 @@ export function MediaPicker({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Galeriden görsel seç</DialogTitle>
-          <DialogDescription>{label} için etkinlik galerisinden bir görsel seçin.</DialogDescription>
+          <DialogDescription>{label} için galeri havuzundan (etkinlik veya genel) bir görsel seçin.</DialogDescription>
         </DialogHeader>
 
         {items === null ? (

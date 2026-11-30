@@ -4,6 +4,7 @@ import {
   Bell,
   CalendarDays,
   Contact,
+  Image,
   LayoutDashboard,
   LayoutTemplate,
   Mail,
@@ -16,6 +17,7 @@ import {
   Ticket,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { NavIconName } from "@/features/auth/nav";
@@ -38,6 +40,8 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   "bar-chart": BarChart3,
   archive: Archive,
   music: Music,
+  image: Image,
+  wallet: Wallet,
 };
 
 export function NavIcon({ name, className }: { name: NavIconName; className?: string }) {

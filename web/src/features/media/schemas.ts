@@ -21,3 +21,11 @@ export const deleteEventMediaSchema = z.object({
 });
 
 export type DeleteEventMediaInput = z.infer<typeof deleteEventMediaSchema>;
+
+export const listGeneralMediaSchema = z.object({});
+
+export const deleteGeneralMediaSchema = z.object({
+  mediaId: z.uuid(),
+});
+
+export type DeleteGeneralMediaInput = z.infer<typeof deleteGeneralMediaSchema>;
