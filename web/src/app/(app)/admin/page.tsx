@@ -2,13 +2,13 @@ import { Bell, Building2, Calendar, CheckCircle2, Clock, Settings, Shield, Ticke
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "@/components/layout/stat-card";
+import { ModuleHero } from "@/components/layout/module-hero";
+import { SummaryTile } from "@/components/layout/summary-tile";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { loadAdminDashboard } from "@/features/dashboard/queries";
 
-export const metadata: Metadata = { title: "Sistem Yönetimi | EventFlow" };
+export const metadata: Metadata = { title: "MERIT SİSTEM YÖNETİMİ | EventFlow" };
 
 type AdminCardProps = {
   title: string;
@@ -24,7 +24,7 @@ type AdminCardProps = {
 
 function AdminCard({ title, description, icon, iconBg, hover, children, href, action, actionClass }: AdminCardProps) {
   return (
-    <section className={`flex flex-col rounded-xl border border-slate-700 bg-slate-800 p-6 transition-colors ${hover}`}>
+    <section className={`flex flex-col rounded-xl border border-slate-700/70 bg-slate-900/60 p-6 transition-colors duration-200 ease-out-quint ${hover}`}>
       <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-white">
         <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${iconBg}`}>{icon}</span>
         {title}
@@ -61,40 +61,36 @@ export default async function AdminDashboardPage() {
   const data = await loadAdminDashboard();
 
   return (
-    <div className="mx-auto w-full max-w-7xl">
-      <PageHeader
-        title="Sistem Yönetimi"
-        description="Kullanıcı yönetimi, sistem ayarları ve raporlar"
-        icon={<Shield aria-hidden="true" className="h-6 w-6 text-amber-400" />}
-      />
+    <div className="mx-auto w-full max-w-6xl space-y-6">
+      <ModuleHero title="SİSTEM YÖNETİMİ" accent="amber" icon={<Shield aria-hidden="true" className="size-6" />} />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SummaryTile
           label="Toplam Kullanıcı"
           value={data.users.total}
           tone="blue"
-          icon={<Users aria-hidden="true" className="h-6 w-6" />}
+          icon={<Users aria-hidden="true" className="size-5" />}
           hint={`${data.users.active} aktif · ${data.users.admins} admin`}
         />
-        <StatCard
+        <SummaryTile
           label="Toplam Etkinlik"
           value={data.events.total}
           tone="purple"
-          icon={<Calendar aria-hidden="true" className="h-6 w-6" />}
+          icon={<Calendar aria-hidden="true" className="size-5" />}
           hint={`${data.events.upcoming} yaklaşan etkinlik`}
         />
-        <StatCard
+        <SummaryTile
           label="Toplam Rezervasyon"
           value={data.reservations.total}
           tone="emerald"
-          icon={<Ticket aria-hidden="true" className="h-6 w-6" />}
+          icon={<Ticket aria-hidden="true" className="size-5" />}
           hint={`Bugün: ${data.reservations.today}`}
         />
-        <StatCard
+        <SummaryTile
           label="Aktif Ekip"
           value={data.teams.active}
           tone="blue"
-          icon={<Users aria-hidden="true" className="h-6 w-6" />}
+          icon={<Users aria-hidden="true" className="size-5" />}
           hint={`Toplam: ${data.teams.total}`}
         />
       </div>

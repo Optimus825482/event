@@ -2,12 +2,12 @@ import { CalendarDays, ChevronRight, ScanLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
-import { PageHeader } from "@/components/layout/page-header";
+import { ModuleHero } from "@/components/layout/module-hero";
 import { loadCheckInEvents } from "@/features/check-in/queries";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 
-export const metadata: Metadata = { title: "Check-in | EventFlow" };
+export const metadata: Metadata = { title: "MERIT CHECK-IN | EventFlow" };
 
 const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   dateStyle: "medium",
@@ -19,16 +19,8 @@ export default async function CheckInEventsPage() {
   const events = await loadCheckInEvents();
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader
-        title="Check-in"
-        description="Giriş yapılacak etkinliği seçin. Devam eden ve bugünkü etkinlikler üsttedir."
-        icon={
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-            <ScanLine className="h-5 w-5" aria-hidden="true" />
-          </div>
-        }
-      />
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <ModuleHero title="CHECK-IN" accent="emerald" icon={<ScanLine aria-hidden="true" className="size-6" />} />
 
       {events.length === 0 ? (
         <EmptyState

@@ -2,8 +2,8 @@ import { ArrowRight, CalendarDays, FileText, LayoutGrid, Ticket, UserCheck, User
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
-import { PageHeader } from "@/components/layout/page-header";
-import { StatCard } from "@/components/layout/stat-card";
+import { ModuleHero } from "@/components/layout/module-hero";
+import { SummaryTile } from "@/components/layout/summary-tile";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -15,7 +15,7 @@ import { SeatGuestButton } from "@/features/reservations/components/seat-guest-b
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Casino Panosu | EventFlow" };
+export const metadata: Metadata = { title: "MERIT CASINO | EventFlow" };
 
 const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   day: "numeric",
@@ -36,43 +36,37 @@ export default async function CasinoDashboardPage() {
     getCasinoDashboard(db, actor),
     seeEvents ? getEventsDashboard(db, actor) : Promise.resolve(null),
   ]);
-  const canCustomers = can(actor, "customers", "view");
   const canReservations = can(actor, "reservations", "view");
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <AutoRefresh />
-      <PageHeader
-        title="Casino Panosu"
-        description="Misafir rezervasyonları, müşteriler ve masa tahsisi"
-        icon={
-          <div className="flex size-10 items-center justify-center rounded-lg bg-purple-500/20 text-purple-400">
-            <Ticket aria-hidden className="size-5" />
-          </div>
-        }
-      />
+      <ModuleHero title="CASINO" accent="purple" icon={<Ticket aria-hidden="true" className="size-6" />} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {events && (
-          <StatCard
+          <SummaryTile
             label="Yaklaşan Etkinlik"
             value={events.upcomingEvents}
             tone="purple"
-            icon={<CalendarDays aria-hidden="true" className="h-6 w-6" />}
+            hint="Planlanan etkinlikler"
+            icon={<CalendarDays aria-hidden="true" className="size-5" />}
           />
         )}
-        <StatCard
+        <SummaryTile
           label="Toplam Rezervasyon"
           value={data.reservationCount}
           tone="emerald"
-          icon={<Ticket aria-hidden="true" className="h-6 w-6" />}
+          hint="Tüm zamanlar"
+          icon={<Ticket aria-hidden="true" className="size-5" />}
         />
         {data.customerCount !== null && (
-          <StatCard
+          <SummaryTile
             label="Müşteri Kaydı"
             value={data.customerCount}
             tone="amber"
-            icon={<UserRound aria-hidden="true" className="h-6 w-6" />}
+            hint="Kayıtlı casino misafirleri"
+            icon={<UserRound aria-hidden="true" className="size-5" />}
           />
         )}
       </div>
@@ -97,14 +91,14 @@ export default async function CasinoDashboardPage() {
 
       {data.releasable.length > 0 && (
         <section aria-label="Bırakılabilir masalar" className="space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-200 uppercase">
             <LayoutGrid aria-hidden="true" className="h-4 w-4 text-amber-400" />
             Bırakılabilir Masalar
           </h2>
           {data.releasable.map((item) => (
             <article
               key={item.eventId}
-              className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3"
+              className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-700/70 bg-slate-900/60 transition-colors duration-200 ease-out-quint hover:border-slate-500/70 px-4 py-3"
             >
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="min-w-0">
@@ -137,12 +131,12 @@ export default async function CasinoDashboardPage() {
 
       {data.awaitingSeating.length > 0 && (
         <section aria-label="Karşılama" className="space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-200 uppercase">
             <UserCheck aria-hidden="true" className="h-4 w-4 text-emerald-400" />
             Karşılama
           </h2>
           {data.awaitingSeating.map((item) => (
-            <article key={item.eventId} className="min-w-0 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3">
+            <article key={item.eventId} className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900/60 transition-colors duration-200 ease-out-quint hover:border-slate-500/70 px-4 py-3">
               <div className="min-w-0">
                 <h3 className="truncate text-sm font-semibold text-white">{item.eventName}</h3>
                 <p className="truncate text-xs text-slate-400">{dateFormat.format(new Date(item.startsAt))}</p>
@@ -176,7 +170,7 @@ export default async function CasinoDashboardPage() {
 
       {events && (
         <section aria-label="Yaklaşan etkinlikler" className="space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-200 uppercase">
             <CalendarDays aria-hidden="true" className="h-4 w-4 text-purple-400" />
             Yaklaşan Etkinlikler
           </h2>
@@ -190,7 +184,7 @@ export default async function CasinoDashboardPage() {
             events.upcoming.map((event) => (
               <article
                 key={event.id}
-                className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3"
+                className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-700/70 bg-slate-900/60 transition-colors duration-200 ease-out-quint hover:border-slate-500/70 px-4 py-3"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-purple-500/20">
@@ -244,40 +238,6 @@ export default async function CasinoDashboardPage() {
           )}
         </section>
       )}
-
-      <nav
-        aria-label="Hızlı erişim"
-        className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-700 bg-slate-800/30 p-4"
-      >
-        {canReservations && (
-          <Link href="/reservations" className={cn(buttonVariants({ variant: "outline" }), "border-purple-500/30 text-purple-400 hover:bg-purple-500/10")}>
-            <Ticket aria-hidden="true" className="mr-2 h-4 w-4" />
-            Rezervasyonlar
-          </Link>
-        )}
-        {canCustomers && (
-          <Link href="/customers" className={cn(buttonVariants({ variant: "outline" }), "border-amber-500/30 text-amber-400 hover:bg-amber-500/10")}>
-            <UserRound aria-hidden="true" className="mr-2 h-4 w-4" />
-            Müşteriler
-          </Link>
-        )}
-        {canCustomers && (
-          <Link href="/guests" className={cn(buttonVariants({ variant: "outline" }), "border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10")}>
-            <Users aria-hidden="true" className="mr-2 h-4 w-4" />
-            Misafirler
-          </Link>
-        )}
-        {canReservations && (
-          <Link
-            href="/reservations"
-            aria-label="Masa Tahsisi için etkinlik seç"
-            className={cn(buttonVariants({ variant: "outline" }), "border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10")}
-          >
-            <LayoutGrid aria-hidden="true" className="mr-2 h-4 w-4" />
-            Masa Tahsisi
-          </Link>
-        )}
-      </nav>
     </div>
   );
 }

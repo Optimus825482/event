@@ -1,9 +1,9 @@
-import { ArrowRight, CalendarDays, FileDown, Layout, LayoutDashboard, LayoutGrid, MapPin, Star, Table, Users, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarDays, FileDown, Layout, LayoutGrid, MapPin, Star, Users, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { PageHeader } from "@/components/layout/page-header";
+import { ModuleHero } from "@/components/layout/module-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -16,7 +16,7 @@ import { canOpenTeamOrganization } from "@/features/staffing/team-organization-a
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Food & Beverage Panosu | EventFlow" };
+export const metadata: Metadata = { title: "MERIT FOOD & BEVERAGE | EventFlow" };
 
 const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   dateStyle: "medium",
@@ -44,15 +44,15 @@ function LinkCard({
     <>
       <div className="mb-4 flex items-center justify-between">
         {icon}
-        {href && <ArrowRight aria-hidden="true" className="h-5 w-5 text-slate-400" />}
+        {href && <ArrowRight aria-hidden="true" className="h-5 w-5 text-slate-500 transition-colors duration-200 ease-out-quint group-hover:text-slate-300" />}
       </div>
       <h2 className="mb-1 break-words text-lg font-semibold text-white">{title}</h2>
       <div className="break-words text-sm text-slate-400">{children}</div>
     </>
   );
-  const base = `min-w-0 rounded-xl border border-slate-700 bg-slate-800/50 p-5 transition-colors ${hover}`;
+  const base = `group min-w-0 rounded-xl border border-slate-700/70 bg-slate-900/60 p-5 transition-colors duration-200 ease-out-quint ${hover}`;
   return href ? (
-    <Link href={href} className={`block ${base}`}>
+    <Link href={href} className={`block active:scale-[0.99] ${base}`}>
       {body}
     </Link>
   ) : (
@@ -69,23 +69,13 @@ export default async function FnbEventsPage() {
   const canTeams = canOpenTeamOrganization(actor);
   const canStaff = can(actor, "staff", "view");
   const canVenues = can(actor, "venues", "view");
-  const canVenuesEdit = can(actor, "venues", "edit");
-  const canReviews = can(actor, "reviews", "view", actor.staffId ? { reviewerStaffIds: [actor.staffId] } : undefined);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <AutoRefresh />
-      <PageHeader
-        title="Food & Beverage Panosu"
-        description="Salon yerleşimi, ekip organizasyonu ve değerlendirmeler"
-        icon={
-          <div className="flex size-10 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400">
-            <CalendarDays aria-hidden className="size-5" />
-          </div>
-        }
-      />
+      <ModuleHero title="FOOD & BEVERAGE" accent="cyan" icon={<Star aria-hidden="true" className="size-6" />} />
       {(canStaff || canVenues) && (
-        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {canStaff && (
             <LinkCard
               href="/staff"
@@ -134,31 +124,6 @@ export default async function FnbEventsPage() {
             </LinkCard>
           )}
         </div>
-      )}
-      {(canReviews || canVenuesEdit) && (
-        <nav
-          aria-label="Hızlı erişim"
-          className="mb-6 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-700 bg-slate-800/30 p-4"
-        >
-          {canReviews && (
-            <Link href="/fnb/team" className={cn(buttonVariants({ variant: "outline" }), "border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10")}>
-              <LayoutDashboard aria-hidden="true" className="mr-2 h-4 w-4" />
-              Ekip Panosu
-            </Link>
-          )}
-          {canReviews && (
-            <Link href="/fnb/team/reviews" className={cn(buttonVariants({ variant: "outline" }), "border-purple-500/30 text-purple-400 hover:bg-purple-500/10")}>
-              <Star aria-hidden="true" className="mr-2 h-4 w-4" />
-              Değerlendirmeler
-            </Link>
-          )}
-          {canVenuesEdit && (
-            <Link href="/settings/table-types" className={cn(buttonVariants({ variant: "outline" }), "border-amber-500/30 text-amber-400 hover:bg-amber-500/10")}>
-              <Table aria-hidden="true" className="mr-2 h-4 w-4" />
-              Masa Tipleri
-            </Link>
-          )}
-        </nav>
       )}
       {events.length === 0 ? (
         <EmptyState
