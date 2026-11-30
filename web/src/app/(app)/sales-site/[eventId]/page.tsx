@@ -1,4 +1,4 @@
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Palette, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -43,7 +43,21 @@ export default async function SalesSiteEventPage({
             <ArrowLeft aria-hidden className="size-4" />
             Satış Sitesi
           </Link>
-          <PageHeader title={view.eventName} description={siteStateLabel(view.siteState)} className="mb-0" />
+          <PageHeader
+            title={view.eventName}
+            description={siteStateLabel(view.siteState)}
+            className="mb-0"
+            actions={
+              canEdit ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/events/${eventId}/visual-studio?kind=cover`}>
+                    <Palette aria-hidden className="size-4" />
+                    Görsel Stüdyo
+                  </Link>
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
 
         <SiteTabs eventId={eventId} active={tab} canSeeOrders={canSeeOrders} />

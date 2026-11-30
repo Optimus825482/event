@@ -14,3 +14,4 @@ export * from "./finance";
 export * from "./ticketing";
 export * from "./archive";
 export * from "./sales-site";
+export * from "./media";

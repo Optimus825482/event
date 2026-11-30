@@ -1,5 +1,7 @@
+import { Palette } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { can } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -88,6 +90,14 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                   reservationEnabled: event.reservationEnabled,
                 }}
               />
+            ) : null}
+            {canEdit ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/events/${event.id}/visual-studio?kind=hero`}>
+                  <Palette aria-hidden className="size-4" />
+                  Görsel Stüdyo
+                </Link>
+              </Button>
             ) : null}
           </div>
         </div>

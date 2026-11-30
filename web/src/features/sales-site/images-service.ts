@@ -64,7 +64,8 @@ async function saveSlotFile(file: File, slot: ImageSlot, root: string): Promise<
   }
 }
 
-async function cleanupOldImage(db: Db, oldPath: string | null, root: string): Promise<void> {
+/** Eski görseli yalnızca başka bir kayıt kullanmıyorsa diskten siler; galeri seçimi de bunu kullanır. */
+export async function cleanupOldImage(db: Db, oldPath: string | null, root: string): Promise<void> {
   // Hero dışı sütunlar yalnızca görsel tutar; `validHeroPath` iki biçimi de kapsar.
   const safe = validHeroPath(oldPath);
   if (!safe) return;
@@ -72,7 +73,8 @@ async function cleanupOldImage(db: Db, oldPath: string | null, root: string): Pr
   await deleteImage(safe, root).catch(() => undefined);
 }
 
-async function readCurrentImage(
+/** Slotun mevcut görsel yolunu (ve sanatçı kimliğini) okur; galeri seçimi de aynı akışı kullanır. */
+export async function readCurrentImage(
   db: Db,
   eventId: string,
   coverImage: string | null,
@@ -97,7 +99,8 @@ async function readCurrentImage(
   return { oldPath: artist?.image ?? null, artistId };
 }
 
-async function setSlotImage(
+/** Kapak, hero veya sanatçı sütununa görsel yolunu yazar; `replaceSiteImage` ve galeri seçimi paylaşır. */
+export async function setSlotImage(
   db: Db,
   eventId: string,
   slot: ImageSlot,

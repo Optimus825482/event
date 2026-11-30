@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { removeSiteImageAction, uploadSiteImageAction } from "../actions";
 import { IMAGE_SLOT_LABELS, isHeroVideoPath, type ImageSlot } from "../image-status";
 import { ImageStudio } from "./image-studio";
+import { MediaPicker } from "./media-picker";
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
 /** Yalnızca hero alanı video kabul eder (sunucu içeriği ayrıca koklar ve VP9 WebM'e sıkıştırır). */
@@ -138,6 +139,7 @@ export function SiteImageField({
             onChange={onFileChange}
             disabled={pending}
           />
+          <MediaPicker eventId={eventId} slot={slot} label={label} disabled={pending} />
           {path ? (
             <Button type="button" variant="outline" size="sm" onClick={onRemove} disabled={pending}>
               Kaldır
