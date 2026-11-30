@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merit Royal · Etkinlikler</title>
+<meta name="description" content="Merit Royal bilet satış sitesi prototipi — Alternatif B: Deneyim vitrini">
+<style>
+  :root {
+    --paper: #faf7f1; --paper-2: #f2ece1; --card: #fffdf9;
+    --ink: #1a2033; --ink-2: #2c3550; --muted: #565d70; --line: #e4dccd; --line-2: #cfc3ac;
+    --gold: #b08d4a; --gold-ink: #73561f; --gold-soft: #efe3c8;
+    --vip: #7b2d3a; --loca: #2f5d57; --goldc: #8f6a22; --silver: #52617a;
+    --ok: #2f6b4f; --warn: #8a4b12; --err: #9b2c2c; --err-bg: #fbeeee; --warn-bg: #fbf1e4;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --r: 3px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; }
+  body.has-bar { padding-bottom: 84px; }
+  @media (min-width: 900px) { body.has-bar { padding-bottom: 0; } }
+  img, svg { max-width: 100%; }
+  a { color: inherit; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.005em; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(32px, 8.5vw, 60px); line-height: 1.04; }
+  h2 { font-size: clamp(24px, 5vw, 34px); line-height: 1.12; }
+  h3 { font-size: 21px; line-height: 1.2; }
+  p { margin: 0; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+  .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: var(--paper); padding: 10px 14px; z-index: 50; }
+  .skip:focus { top: 10px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-ink); font-weight: 600; }
+  .lead { color: var(--muted); font-size: clamp(16px, 2.4vw, 19px); max-width: 60ch; }
+  .muted { color: var(--muted); }
+  .rule { height: 1px; background: var(--line); border: 0; margin: 0; }
+  .orn { display: flex; align-items: center; gap: 12px; color: var(--gold); }
+  .orn::before, .orn::after { content: ""; height: 1px; background: currentColor; flex: 1; opacity: .5; }
+
+  /* header */
+  .top { border-bottom: 1px solid var(--line); background: var(--paper); position: sticky; top: 0; z-index: 30; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; }
+  .brand { text-decoration: none; display: grid; line-height: 1.1; min-height: 44px; align-content: center; }
+  .brand b { font: 600 17px/1 var(--serif); letter-spacing: .32em; }
+  .brand span { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .chip[hidden] { display: none; }
+  .chip .t { font-variant-numeric: tabular-nums; color: var(--gold-ink); }
+
+  /* buttons */
+  .btn { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: 600 15px/1.2 var(--sans); letter-spacing: .03em; border-radius: var(--r); cursor: pointer; text-decoration: none; text-align: center; }
+  .btn:hover { background: var(--ink-2); }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: var(--paper-2); }
+  .btn.sm { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .btn[disabled] { background: #d9d3c7; border-color: #d9d3c7; color: #575348; cursor: not-allowed; }
+  .btn.block { width: 100%; }
+  .link { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--ink); text-decoration: underline; }
+
+  /* home */
+  .home-hero { padding: 40px 16px 28px; }
+  .home-hero h1 { margin-top: 10px; }
+  .home-hero .lead { margin-top: 12px; }
+  .feat { display: grid; border: 1px solid var(--line); background: var(--card); text-decoration: none; }
+  .feat .art { aspect-ratio: 16/10; }
+  .feat .body { padding: 22px 20px 24px; display: grid; gap: 10px; align-content: start; }
+  @media (min-width: 820px) { .feat { grid-template-columns: 1.15fr 1fr; } .feat .art { aspect-ratio: auto; min-height: 380px; } .feat .body { padding: 36px; align-content: center; } }
+  .feat h2 { font-size: clamp(28px, 4.6vw, 42px); }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 14.5px; }
+  .evlist { display: grid; gap: 16px; margin: 20px 0 48px; grid-template-columns: 1fr; }
+  @media (min-width: 680px) { .evlist { grid-template-columns: repeat(3, 1fr); } }
+  .evc { border: 1px solid var(--line); background: var(--card); text-decoration: none; display: grid; grid-template-rows: auto 1fr; }
+  .evc .art { aspect-ratio: 16/9; }
+  .evc .body { padding: 16px; display: grid; gap: 6px; align-content: start; }
+  .evc h3 { font-size: 20px; }
+  .evc:hover h3, .feat:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .art { display: block; overflow: hidden; position: relative; background: var(--ink); }
+  .art svg { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+  .art .date { position: absolute; left: 18px; bottom: 14px; color: #f4ead6; font-family: var(--serif); line-height: .9; }
+  .art .date b { display: block; font-size: clamp(44px, 10vw, 76px); font-weight: 500; }
+  .art .date span { font-size: 12px; letter-spacing: .28em; text-transform: uppercase; }
+  .art.paper { background: #ece3d2; }
+  .art.paper .date { color: var(--ink); }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .pill .d { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .pill.low .d { background: var(--gold); }
+  .pill.out { color: var(--muted); } .pill.out .d { background: #a8a196; }
+  .section-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 8px; }
+
+  /* event page */
+  .ev-hero { display: grid; gap: 0; border-bottom: 1px solid var(--line); }
+  .ev-hero .art { aspect-ratio: 4/3; }
+  .ev-hero .txt { padding: 24px 16px 28px; display: grid; gap: 14px; }
+  @media (min-width: 900px) {
+    .ev-hero { grid-template-columns: 1fr 1fr; min-height: 520px; }
+    .ev-hero .art { aspect-ratio: auto; }
+    .ev-hero .txt { padding: 48px 40px; align-content: center; }
+  }
+  .ev-hero .sub { font-family: var(--serif); font-style: italic; font-size: clamp(18px, 3vw, 22px); color: var(--ink-2); }
+  .from { font-size: 15px; color: var(--muted); }
+  .from b { color: var(--ink); font-size: 18px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-height: 24px; }
+  .live .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 0 rgba(47,107,79,.5); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(47,107,79,.45); } 70% { box-shadow: 0 0 0 8px rgba(47,107,79,0); } 100% { box-shadow: 0 0 0 0 rgba(47,107,79,0); } }
+  .live.off .pulse { background: #a8a196; animation: none; }
+  .story { display: grid; gap: 28px; padding: 40px 0; }
+  @media (min-width: 900px) { .story { grid-template-columns: 1.3fr 1fr; gap: 56px; padding: 64px 0; } }
+  .story .prose p { font-family: var(--serif); font-size: clamp(18px, 2.4vw, 20px); line-height: 1.6; color: var(--ink-2); max-width: 62ch; }
+  .story .prose p + p { margin-top: 14px; }
+  .story .prose p:first-child::first-letter { font-size: 3.1em; float: left; line-height: .82; padding: 6px 8px 0 0; color: var(--gold-ink); }
+  blockquote { margin: 24px 0 0; padding: 0 0 0 18px; border-left: 2px solid var(--gold); font-family: var(--serif); font-style: italic; font-size: 19px; color: var(--ink-2); }
+  blockquote footer { font-style: normal; font-family: var(--sans); font-size: 13px; color: var(--muted); margin-top: 8px; letter-spacing: .04em; }
+  .prog { list-style: none; margin: 14px 0 0; padding: 0; }
+  .prog li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .prog li:last-child { border-bottom: 1px solid var(--line); }
+  .prog time { font: 600 17px/1.3 var(--serif); color: var(--gold-ink); font-variant-numeric: tabular-nums; }
+  .prog b { display: block; font-weight: 600; } .prog span { color: var(--muted); font-size: 14.5px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-top: 8px; }
+  .facts div { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
+  .facts dt { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-ink); font-weight: 600; }
+  .facts dd { margin: 4px 0 0; font-size: 15px; }
+
+  .choose { background: var(--paper-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 40px 0 48px; }
+  .choose-head { display: grid; gap: 16px; align-items: end; }
+  @media (min-width: 900px) { .choose-head { grid-template-columns: 1fr auto; } }
+  .party { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); padding: 10px 12px 10px 16px; }
+  .party label, .party .lbl { font-weight: 600; font-size: 15px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-2); background: var(--card); border-radius: var(--r); }
+  .stepper button { width: 48px; height: 48px; border: 0; background: transparent; font: 500 24px/1 var(--sans); color: var(--ink); cursor: pointer; }
+  .stepper button:hover:not([disabled]) { background: var(--paper-2); }
+  .stepper button[disabled] { color: #b3ac9f; cursor: not-allowed; }
+  .stepper output { min-width: 54px; text-align: center; font: 600 22px/1 var(--serif); font-variant-numeric: tabular-nums; }
+  .cats { display: grid; gap: 16px; margin-top: 24px; }
+  @media (min-width: 760px) { .cats { grid-template-columns: repeat(2, 1fr); } }
+  .cat { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c); padding: 20px 18px; display: grid; gap: 14px; align-content: start; }
+  .cat-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .cat h3 { font-size: 24px; }
+  .price b { font: 600 22px/1 var(--serif); font-variant-numeric: tabular-nums; }
+  .price span { color: var(--muted); font-size: 13px; }
+  .cat .blurb { color: var(--ink-2); font-family: var(--serif); font-style: italic; font-size: 17px; }
+  .cat-mid { display: grid; grid-template-columns: 116px 1fr; gap: 16px; align-items: start; }
+  .inc { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; }
+  .inc li { padding-left: 18px; position: relative; }
+  .inc li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--gold); }
+  .cat .avail { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
+  .cat.is-out { opacity: .78; }
+  .cmp-wrap { margin-top: 20px; }
+  .cmp-scroll { overflow-x: auto; border: 1px solid var(--line); background: var(--card); margin-top: 12px; }
+  table.cmp { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14.5px; }
+  .cmp th, .cmp td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .cmp thead th { font: 600 16px/1.2 var(--serif); border-bottom: 2px solid var(--line-2); }
+  .cmp thead th i { display: block; width: 26px; height: 3px; background: var(--c); margin-bottom: 8px; }
+  .cmp tbody th { font-weight: 600; color: var(--muted); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; position: sticky; left: 0; background: var(--card); width: 130px; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 14px; }
+  details.plan-d { margin-top: 18px; border: 1px solid var(--line); background: var(--card); }
+  details.plan-d summary { cursor: pointer; padding: 0 16px; min-height: 52px; display: flex; align-items: center; font-weight: 600; }
+  details.plan-d .in { padding: 0 16px 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); margin-top: 10px; list-style: none; padding: 0; }
+  .legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); display: inline-block; }
+  .legend i.h { background: repeating-linear-gradient(45deg, #cfc6b5 0 2px, #f1ece2 2px 4px); }
+  .legend i.f { background: #d8d1c3; }
+  .legend i.m { background: var(--gold); outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  /* plan svg */
+  .plan { display: block; width: 100%; height: auto; }
+  .plan .room { fill: #fffdf8; stroke: var(--line-2); }
+  .plan .stage { fill: var(--ink); }
+  .plan .stg-t { fill: #e9dcbf; font: 600 9px var(--sans); letter-spacing: .3em; text-anchor: middle; }
+  .plan .floor { fill: none; stroke: var(--line-2); stroke-dasharray: 3 3; }
+  .plan .fl-t, .plan .gate-t { fill: var(--muted); font: 8px var(--sans); text-anchor: middle; }
+  .plan .gate { fill: var(--gold); }
+  .tb .sh { fill: var(--c); stroke: #fffdf8; stroke-width: 1.5; }
+  .tb text { fill: #fff; font: 600 8.5px var(--sans); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .tb.is-full .sh { fill: #d8d1c3; } .tb.is-full text { fill: #6b665c; }
+  .tb.is-off .sh { fill: url(#hatch); stroke: #c2b9a7; } .tb.is-off text { fill: #6b665c; }
+  .tb.is-dim { opacity: .22; }
+  .tb.is-sel .sh { stroke: var(--ink); stroke-width: 3.2; }
+  .tb.is-mine .sh { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
+  .tb.is-ghost .sh { fill: #ebe5d9; stroke: #fffdf8; } .tb.is-ghost text { fill: #8a8477; }
+  .tb.is-hl .sh { fill: var(--gold); stroke: var(--ink); stroke-width: 2.4; } .tb.is-hl text { fill: var(--ink); }
+  .tb.clk { cursor: pointer; }
+  .tb.clk:hover .sh { stroke: var(--ink); stroke-width: 2.4; }
+  .path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 4; animation: dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -16; } }
+  .hl-ring { fill: none; stroke: var(--gold); stroke-width: 2; animation: ring 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.2); } }
+
+  /* category page */
+  .cat-hero { padding: 20px 0 22px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+  .cat-hero h1 { font-size: clamp(30px, 7vw, 50px); }
+  .cat-hero .bar-c { width: 40px; height: 3px; background: var(--c); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .tags li { font-size: 13px; border: 1px solid var(--line-2); padding: 4px 10px; border-radius: 999px; background: var(--card); }
+  .catgrid { display: grid; gap: 24px; padding: 22px 0 48px; }
+  @media (min-width: 900px) { .catgrid { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 36px; } .side { position: sticky; top: 84px; align-self: start; } }
+  .minip { background: var(--card); border: 1px solid var(--line); padding: 10px; }
+  .tlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .trow { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; min-height: 64px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid transparent; cursor: pointer; font: inherit; color: inherit; border-radius: 0; }
+  .trow:hover:not([disabled]) { border-color: var(--line-2); background: #fffaf0; }
+  .trow[aria-pressed="true"] { border-color: var(--ink); border-left-color: var(--gold); box-shadow: inset 0 0 0 1px var(--ink); }
+  .trow[disabled] { cursor: not-allowed; background: #f4f0e8; color: var(--muted); }
+  .trow .tno { font: 600 18px/1.2 var(--serif); }
+  .trow .tmeta { grid-column: 1; font-size: 13.5px; color: var(--muted); }
+  .trow .trem { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-size: 13px; color: var(--muted); }
+  .trow .trem b { display: block; font: 600 22px/1 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .trow .fit { grid-column: 1 / -1; font-size: 12.5px; color: var(--ok); font-weight: 600; }
+  .trow .fit.no { color: var(--warn); }
+  .seats { display: flex; flex-wrap: wrap; gap: 3px; grid-column: 1; margin-top: 2px; }
+  .seats i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; }
+  .seats i.s { background: #b9b1a2; border-color: #b9b1a2; }
+  .seats i.h { background: repeating-linear-gradient(45deg, #b9b1a2 0 2px, transparent 2px 4px); }
+  .seats i.m { background: var(--gold); border-color: var(--gold-ink); }
+  .reserved-note { font-size: 13.5px; color: var(--muted); margin-top: 12px; }
+  .panel { background: var(--card); border: 1px solid var(--line); padding: 18px; display: grid; gap: 14px; }
+  .panel h2 { font-size: 26px; }
+  .view { display: block; width: 100%; height: auto; background: #1d2336; }
+  .cap { font-size: 13px; color: var(--muted); }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; gap: 12px; }
+  .total b { font: 600 24px/1 var(--serif); font-variant-numeric: tabular-nums; }
+  .alert { padding: 12px 14px; border-left: 3px solid var(--warn); background: var(--warn-bg); font-size: 14.5px; display: grid; gap: 8px; }
+  .alert.err { border-left-color: var(--err); background: var(--err-bg); }
+  .alert.info { border-left-color: var(--ink-2); background: var(--paper-2); }
+  .alts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .addinline { display: none; }
+  @media (min-width: 900px) { .addinline { display: inline-flex; } }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--card); border-top: 1px solid var(--line-2); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 -6px 20px rgba(26,32,51,.06); }
+  .bar .bar-t { display: grid; line-height: 1.25; min-width: 0; }
+  .bar .bar-t b { font-size: 15px; } .bar .bar-t span { font-size: 13.5px; color: var(--muted); }
+  @media (min-width: 900px) { .bar { display: none; } }
+
+  /* checkout */
+  .steps { list-style: none; display: flex; gap: 4px; padding: 0; margin: 18px 0 0; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+  .steps li { display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; }
+  .steps li span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 11.5px; }
+  .steps li.done span { background: var(--paper-2); border-color: var(--gold); color: var(--gold-ink); }
+  .steps li.cur { color: var(--ink); font-weight: 600; }
+  .steps li.cur span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .co { display: grid; gap: 24px; padding: 20px 0 56px; }
+  @media (min-width: 900px) { .co { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 40px; } }
+  .hold { border: 1px solid var(--line); background: var(--card); padding: 14px 16px; display: grid; gap: 8px; }
+  .hold p { font-size: 14.5px; }
+  .hold .t { font: 600 20px/1 var(--serif); font-variant-numeric: tabular-nums; color: var(--gold-ink); }
+  .meter { height: 4px; background: var(--line); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--gold); transition: width 1s linear; }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--c); padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .item h3 { font-size: 19px; }
+  .item .sum { text-align: right; font: 600 18px/1.2 var(--serif); }
+  .item .act { grid-column: 1 / -1; display: flex; gap: 16px; }
+  .summary { background: var(--card); border: 1px solid var(--line); padding: 18px; display: grid; gap: 10px; align-self: start; }
+  .summary .r { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .summary .r.big { border-top: 1px solid var(--line); padding-top: 12px; font-weight: 600; }
+  .summary .r.big b { font: 600 24px/1 var(--serif); }
+  form .f { display: grid; gap: 6px; }
+  form .grid2 { display: grid; gap: 14px; }
+  @media (min-width: 600px) { form .grid2 { grid-template-columns: 1fr 1fr; } }
+  label { font-weight: 600; font-size: 14.5px; }
+  .opt { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=email], input[type=tel], textarea { width: 100%; min-height: 48px; padding: 10px 12px; font: 16px/1.4 var(--sans); color: var(--ink); background: #fff; border: 1px solid #a89d88; border-radius: var(--r); }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+  input[aria-invalid=true] { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
+  .err-t { color: var(--err); font-size: 13.5px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .check { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; font-weight: 400; font-size: 14.5px; min-height: 44px; }
+  .check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--ink); }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 14px; }
+  legend { font: 600 20px/1.2 var(--serif); padding: 0; margin-bottom: 4px; }
+  .demo-banner { border: 1px dashed var(--gold-ink); background: var(--gold-soft); padding: 12px 14px; font-size: 14.5px; display: grid; gap: 4px; }
+  .demo-banner b { letter-spacing: .04em; }
+  .testcards { display: flex; flex-wrap: wrap; gap: 8px; }
+  .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* confirmation */
+  .ok-hero { padding: 32px 0 24px; display: grid; gap: 12px; border-bottom: 1px solid var(--line); }
+  .pnr { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 6px; }
+  .pnr .code { font: 600 clamp(34px, 9vw, 48px)/1 var(--serif); letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+  .stamp { display: inline-block; border: 1.5px solid var(--err); color: var(--err); font-size: 12px; font-weight: 700; letter-spacing: .12em; padding: 4px 8px; text-transform: uppercase; }
+  .tickets { display: grid; grid-auto-flow: column; grid-auto-columns: min(300px, 82%); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; margin-top: 14px; }
+  .tk { scroll-snap-align: start; background: var(--ink); color: #f4ead6; border-radius: 14px; overflow: hidden; display: grid; }
+  .tk .h { padding: 16px 18px 12px; display: grid; gap: 4px; border-bottom: 1px dashed rgba(244,234,214,.35); position: relative; }
+  .tk .h small { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #d8c08c; }
+  .tk .h b { font: 600 20px/1.15 var(--serif); }
+  .tk .g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 18px; font-size: 13px; }
+  .tk .g dt { color: #c9bfa9; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
+  .tk .g dd { margin: 2px 0 0; font-weight: 600; font-size: 15px; }
+  .tk .q { background: #fffdf8; margin: 0 18px 12px; padding: 12px; border-radius: 8px; display: grid; justify-items: center; gap: 6px; color: var(--ink); }
+  .tk .q svg { width: 150px; height: 150px; }
+  .tk .q span { font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+  .tk .demo { text-align: center; font-size: 11px; letter-spacing: .14em; color: #f0b7b7; padding: 0 18px 14px; font-weight: 700; }
+  .find { display: grid; gap: 20px; padding: 32px 0 56px; }
+  @media (min-width: 900px) { .find { grid-template-columns: 1fr 1fr; gap: 40px; } }
+  .ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+
+  /* misc */
+  .toast { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--paper); padding: 12px 16px; font-size: 14.5px; max-width: min(92vw, 520px); box-shadow: 0 10px 30px rgba(26,32,51,.2); border-left: 3px solid var(--gold); }
+  .toast[hidden] { display: none; }
+  .proto { position: fixed; right: 10px; bottom: 10px; z-index: 40; font-size: 12px; max-width: calc(100vw - 20px); }
+  body.has-bar .proto { bottom: 92px; }
+  @media (min-width: 900px) { body.has-bar .proto { bottom: 10px; } }
+  .proto summary { list-style: none; cursor: pointer; background: rgba(255,253,249,.94); border: 1px solid var(--line-2); padding: 0 10px; min-height: 32px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); border-radius: 999px; float: right; }
+  .proto summary::-webkit-details-marker { display: none; }
+  .proto[open] summary { color: var(--ink); }
+  .proto .pp { clear: both; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line-2); padding: 12px; display: grid; gap: 6px; width: 270px; max-width: 100%; box-shadow: 0 10px 30px rgba(26,32,51,.12); }
+  .proto .pp p { color: var(--muted); }
+  .proto .pp .btn { min-height: 40px; font-size: 13px; padding: 0 10px; }
+  .proto[open] { display: flex; flex-direction: column-reverse; align-items: flex-end; }
+  footer.foot { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 13.5px; }
+  footer.foot .wrap { display: grid; gap: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<a href="#main" class="skip" data-act="skip">İçeriğe geç</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="4" height="4" fill="#f1ece2"/><rect width="2" height="4" fill="#cfc6b5"/>
+    </pattern>
+  </defs>
+</svg>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#/" aria-label="Merit Royal etkinlikler, ana sayfa"><b>MERIT ROYAL</b><span>Hotel &amp; Casino · Etkinlikler</span></a>
+    <a class="chip" id="cartchip" href="#/sepet" hidden><span>Sepetiniz</span><span class="t" id="chipt">10:00</span></a>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="foot">
+  <div class="wrap">
+    <p>Merit Royal Hotel &amp; Casino · Girne, Kuzey Kıbrıs</p>
+    <p>Fiyatlar kişi başıdır; KDV ve servis dahildir. Ek hizmet bedeli alınmaz.</p>
+    <p>Bu sayfa bir tasarım prototipidir; veriler örnektir, hiçbir bilgi gönderilmez ya da saklanmaz.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="sr-only" id="sr" aria-live="polite"></div>
+<div class="sr-only" id="sra" aria-live="assertive"></div>
+<details class="proto" id="proto">
+  <summary>Prototip — Alternatif B: Deneyim vitrini</summary>
+  <div class="pp">
+    <p><b>Gözden geçirme kontrolleri</b></p>
+    <p>Canlı durumu ve kenar durumları elle tetikleyin.</p>
+    <button type="button" class="btn ghost" data-act="demo-take">Seçili masadan sandalye kapılsın</button>
+    <button type="button" class="btn ghost" data-act="demo-hold">Ayırma süresini 20 sn yap</button>
+    <button type="button" class="btn ghost" data-act="demo-live" id="demolive">Canlı satışı durdur</button>
+  </div>
+</details>
+<noscript><p class="wrap">Bu prototip JavaScript gerektirir.</p></noscript>
+
+<script>
+'use strict';
+/* ---------- yardımcılar ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NF = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+const tl = n => NF.format(n) + ' ₺';
+const fDate = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+const fDay = d => d.toLocaleDateString('tr-TR', { day: 'numeric' });
+const fMon = d => d.toLocaleDateString('tr-TR', { month: 'long' });
+const fTime = d => d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- kategoriler ---------- */
+const CATS = {
+  vip: { key: 'vip', name: 'Sahne Önü VIP', color: '#7b2d3a', cap: 10, place: 'Sahneye ilk iki sıra',
+    blurb: 'Sanatçıyla aranızda yalnızca dans pisti. Gecenin en yakın, en canlı masaları.',
+    inc: ['Şampanya ile karşılama', '5 servis gala menüsü ve şef ikramı', 'Sınırsız premium içki', 'Masaya özel garson', 'Öncelikli giriş, Kapı A'],
+    menu: '5 servis + şef ikramı', drink: 'Sınırsız premium', welcome: 'Şampanya', service: 'Masaya özel garson', entry: 'Öncelikli, Kapı A', table: '10 kişilik yuvarlak' },
+  loca: { key: 'loca', name: 'Loca', color: '#2f5d57', cap: 6, place: 'Yan duvarlarda, yükseltilmiş',
+    blurb: 'Salonun iki yanında, yükseltilmiş ve yarı özel. Kalabalığın üstünde, kendi köşeniz.',
+    inc: ['Şampanya ile karşılama', '5 servis gala menüsü', 'Sınırsız premium içki', 'Locaya özel host', 'Öncelikli giriş'],
+    menu: '5 servis', drink: 'Sınırsız premium', welcome: 'Şampanya', service: 'Locaya özel host', entry: 'Öncelikli, Kapı A / C', table: '6 kişilik loca' },
+  gold: { key: 'gold', name: 'Gold', color: '#8f6a22', cap: 10, place: 'Salonun merkezi',
+    blurb: 'Sahneyi tam karşıdan gören orta sıralar; sesin ve ışığın en dengeli olduğu yer.',
+    inc: ['Karşılama kokteyli', '5 servis gala menüsü', 'Sınırsız yerli ve seçili yabancı içki', 'Kapı B ya da yakın kapı'],
+    menu: '5 servis', drink: 'Sınırsız yerli + seçili yabancı', welcome: 'Kokteyl', service: 'Sıra garsonu', entry: 'Masanıza en yakın kapı', table: '10 kişilik yuvarlak' },
+  silver: { key: 'silver', name: 'Silver', color: '#52617a', cap: 12, place: 'Arka sıralar',
+    blurb: 'Gecenin tüm programı, daha geniş masalar. Kalabalık gruplar için rahat bir seçim.',
+    inc: ['Karşılama kokteyli', '4 servis gala menüsü', 'Sınırsız yerli içki', 'Masanıza en yakın kapı'],
+    menu: '4 servis', drink: 'Sınırsız yerli', welcome: 'Kokteyl', service: 'Sıra garsonu', entry: 'Masanıza en yakın kapı', table: '12 kişilik yuvarlak' }
+};
+const CAT_ORDER = ['vip', 'loca', 'gold', 'silver'];
+const ROWS = [['vip', 70, 5], ['vip', 100, 5], ['gold', 142, 6], ['gold', 172, 6], ['silver', 214, 7], ['silver', 246, 7]];
+const LOCAS = [[22, 112], [22, 168], [22, 224], [338, 112], [338, 168], [338, 224]];
+
+function layout() {
+  const out = []; let n = 1;
+  ROWS.forEach(([cat, y, k], ri) => {
+    for (let i = 0; i < k; i++) out.push({ id: 'T' + n, no: String(n), cat, x: Math.round(72 + i * (216 / (k - 1))), y, row: ri, cap: CATS[cat].cap, sold: 0, held: 0, mine: 0, status: 'online' }), n++;
+  });
+  LOCAS.forEach(([x, y], i) => out.push({ id: 'L' + (i + 1), no: 'L' + (i + 1), cat: 'loca', x, y, row: -1, cap: 6, sold: 0, held: 0, mine: 0, status: 'online' }));
+  return out;
+}
+function seed(ev, seedNo, levels, off, fixed) {
+  const r = rng(seedNo);
+  ev.tables.forEach(t => {
+    if (off[t.id]) { t.status = off[t.id]; return; }
+    if (fixed && fixed[t.id] !== undefined) { t.sold = t.cap - fixed[t.id]; return; }
+    let lv = levels[t.cat] + (r() - .5) * .55; lv = Math.max(0, Math.min(1, lv));
+    let s = Math.round(t.cap * lv); if (t.cap - s === 1) s = t.cap; t.sold = s;
+  });
+}
+
+/* ---------- etkinlikler ---------- */
+const EVENTS = [
+  { id: 'yilbasi', featured: true, tone: 'ink', art: 'sunburst', kind: 'Yılbaşı Galası',
+    title: 'Yeni Yıl Galası', artist: 'Selin Aras & Merit Royal Orkestrası',
+    sub: 'Selin Aras ve otuz iki kişilik orkestrayla 2027’ye', date: new Date(2026, 11, 31, 19, 0), doors: '19.00', end: '03.00',
+    prices: { vip: 9500, loca: 12500, gold: 6750, silver: 4250 }, noSingle: true,
+    story: ['Yılın son gecesi Merit Royal Ballroom’da, kristal avizelerin altında başlıyor. Selin Aras, otuz iki kişilik Merit Royal Orkestrası eşliğinde caz standartlarından Türk pop klasiklerine uzanan, yalnızca bu gece için düzenlenmiş bir repertuvarla sahnede.',
+      'Akşam foyede şampanyayla açılır; şefimiz Emre Tunalı’nın beş servislik gala menüsü sahne programıyla birlikte akar. Gece yarısı geri sayımın ardından pist DJ Arda K.’ya geçer ve kutlama sabaha karşı üçe dek sürer.'],
+    quote: ['Her şarkıyı bu salon için yeniden düzenledik. En arka masada da sahnenin sıcaklığını hissetmenizi istiyoruz.', 'Selin Aras'],
+    prog: [['19.00', 'Kapılar açılır', 'Foyede karşılama, fotoğraf köşesi'], ['19.30', 'Şampanya ve kanepeler', 'Canlı piyano eşliğinde'], ['20.30', 'Gala yemeği', 'Beş servis, eşleştirilmiş şaraplar'], ['22.00', 'Selin Aras & Merit Royal Orkestrası', 'Yaklaşık 100 dakika'], ['23.50', 'Geri sayım', 'Konfeti ve şampanya ikramı'], ['00.15', 'DJ Arda K.', 'Saat 03.00’e kadar']],
+    facts: [['Kıyafet', 'Black tie · smokin, uzun abiye'], ['Yaş sınırı', '18 yaş ve üzeri'], ['Süre', '19.00 – 03.00'], ['Ulaşım', 'Ücretsiz vale ve otopark'], ['Menü', 'Vejetaryen ve glütensiz seçenek']] },
+  { id: 'caz', tone: 'paper', art: 'rings', kind: 'Konser', title: 'Kış Caz Gecesi', artist: 'Kerem Duru Quartet',
+    sub: 'Şömine sıcaklığında bir standartlar akşamı', date: new Date(2026, 11, 12, 20, 30), doors: '20.00', end: '00.30',
+    prices: { vip: 4800, loca: 6000, gold: 3400, silver: 2200 }, noSingle: true,
+    story: ['Kerem Duru Quartet, Blue Note döneminin klasiklerini Akdeniz ezgileriyle buluşturan yeni programıyla Merit Royal Ballroom’da. Akustik düzen için salon bu gece daha yakın, daha sakin kuruluyor.'],
+    quote: ['Caz, dinleyenle aynı odada nefes almaktır.', 'Kerem Duru'],
+    prog: [['20.00', 'Kapılar açılır', 'Karşılama kokteyli'], ['20.45', 'Akşam yemeği', 'Üç servis'], ['21.30', 'Kerem Duru Quartet', 'İki bölüm, ara ile']],
+    facts: [['Kıyafet', 'Smart casual'], ['Yaş sınırı', '18 yaş ve üzeri'], ['Süre', '20.00 – 00.30'], ['Ulaşım', 'Ücretsiz vale ve otopark']] },
+  { id: 'senfoni', tone: 'ink', art: 'waves', kind: 'Konser', title: 'Akdeniz Senfoni Gecesi', artist: 'Lefkoşa Oda Orkestrası',
+    sub: 'Rodrigo’dan Rahmaninov’a', date: new Date(2026, 11, 19, 20, 30), doors: '19.45', end: '23.30', soldOut: true,
+    prices: { vip: 5200, loca: 6500, gold: 3800, silver: 2600 }, noSingle: true,
+    story: ['Lefkoşa Oda Orkestrası ve konuk solist, Akdeniz’in iki kıyısından eserlerle tek gecelik bir program sunuyor.'],
+    quote: null, prog: [['19.45', 'Kapılar açılır', ''], ['20.30', 'Konser', 'Ara ile yaklaşık 2 saat']],
+    facts: [['Kıyafet', 'Şık giyim'], ['Yaş sınırı', '12 yaş ve üzeri']] },
+  { id: 'sevgililer', tone: 'paper', art: 'arches', kind: 'Gala Yemeği', title: 'Sevgililer Günü Galası', artist: 'Duo Lune',
+    sub: 'İki kişilik bir akşam, mum ışığında', date: new Date(2027, 1, 14, 20, 0), doors: '19.30', end: '01.00',
+    prices: { vip: 7200, loca: 9000, gold: 5200, silver: 3600 }, noSingle: false,
+    story: ['Duo Lune’un yaylı ve piyano düzenlemeleri eşliğinde, yalnızca bu geceye özel hazırlanmış altı servislik bir menü. Masalar bu gece iki ve dört kişilik gruplara göre düzenlenir.'],
+    quote: null, prog: [['19.30', 'Karşılama', 'Pembe şampanya'], ['20.15', 'Gala yemeği', 'Altı servis'], ['21.30', 'Duo Lune', 'Akşam boyunca']],
+    facts: [['Kıyafet', 'Şık giyim'], ['Yaş sınırı', '18 yaş ve üzeri'], ['Süre', '19.30 – 01.00']] }
+];
+EVENTS.forEach((ev, i) => { ev.tables = layout(); });
+seed(EVENTS[0], 7, { vip: .9, loca: 1, gold: .62, silver: .38 }, { T3: 'casino', T8: 'casino', T16: 'protocol', L3: 'casino' },
+  { T1: 0, T2: 2, T4: 0, T5: 3, T6: 0, T7: 4, T9: 0, T10: 2, L1: 0, L2: 2, L4: 0, L5: 2, L6: 0 });
+seed(EVENTS[1], 21, { vip: .5, loca: .5, gold: .35, silver: .2 }, { T1: 'casino', L1: 'casino' });
+seed(EVENTS[2], 33, { vip: 1, loca: 1, gold: 1, silver: 1 }, { T2: 'casino' });
+EVENTS[2].tables.forEach(t => { if (t.status === 'online') t.sold = t.cap; });
+seed(EVENTS[3], 45, { vip: .7, loca: .6, gold: .5, silver: .3 }, { T5: 'protocol' });
+
+/* ---------- durum ---------- */
+const S = {
+  party: 2, sel: null, conflict: null, cart: [], buyer: {}, orders: {}, live: true,
+  feed: null, view: null, ev: null, cat: null, holdMs: 10 * 60 * 1000, scripted: false, warned2: false, payError: null, flash: null
+};
+const getEv = id => EVENTS.find(e => e.id === id);
+const getT = (ev, id) => ev.tables.find(t => t.id === id);
+const avail = t => t.status === 'online' ? Math.max(0, t.cap - t.sold - t.held - t.mine) : 0;
+const canFit = (ev, t, q) => { const r = avail(t); return t.status === 'online' && q >= 1 && q <= r && !(ev.noSingle && r - q === 1); };
+const validQ = (ev, t) => { const r = avail(t), a = []; for (let q = 1; q <= r; q++) if (canFit(ev, t, q)) a.push(q); return a; };
+function bestQ(ev, t, want) { const v = validQ(ev, t); if (!v.length) return 0; const lower = v.filter(q => q <= want); return lower.length ? lower[lower.length - 1] : v[0]; }
+function gateOf(t) { if (t.cat === 'vip') return 'A'; if (t.cat === 'loca') return t.x < 180 ? 'A' : 'C'; return t.x < 140 ? 'A' : t.x > 220 ? 'C' : 'B'; }
+function distM(t) { return Math.max(3, Math.round(Math.hypot(t.x - 180, t.y - 36) * .12)); }
+function catStats(ev, cat, party) {
+  const ts = ev.tables.filter(t => t.cat === cat), on = ts.filter(t => t.status === 'online'), open = on.filter(t => avail(t) > 0);
+  return { all: ts.length, reserved: ts.length - on.length, open: open.length, fit: open.filter(t => canFit(ev, t, party)).length,
+    seats: open.reduce((a, t) => a + avail(t), 0), total: on.reduce((a, t) => a + t.cap, 0) };
+}
+function scarcity(st) {
+  if (st.open === 0) return { k: 'out', t: 'Tükendi' };
+  if (st.open <= 2) return { k: 'low', t: `Son ${st.open} masa` };
+  if (st.seats / st.total < .25) return { k: 'low', t: 'Az sayıda masa kaldı' };
+  return { k: 'ok', t: 'Müsait' };
+}
+const minPrice = ev => Math.min(...CAT_ORDER.map(c => ev.prices[c]));
+const priceRange = ev => tl(minPrice(ev)) + ' – ' + tl(Math.max(...CAT_ORDER.map(c => ev.prices[c])));
+function evScarcity(ev) {
+  if (ev.soldOut || CAT_ORDER.every(c => catStats(ev, c, 1).open === 0)) return { k: 'out', t: 'Tükendi' };
+  const lows = CAT_ORDER.filter(c => scarcity(catStats(ev, c, 1)).k !== 'ok').length;
+  return lows >= 2 ? { k: 'low', t: 'Masaların çoğu satıldı' } : { k: 'ok', t: 'Satışta' };
+}
+const pillHTML = s => `<span class="pill ${s.k}"><span class="d" aria-hidden="true"></span>${esc(s.t)}</span>`;
+
+/* ---------- SVG: sanat, plan, görünüm, QR ---------- */
+function artSVG(ev) {
+  const ink = ev.tone === 'ink', st = ink ? '#c9a862' : '#1a2033', st2 = ink ? '#6f5c35' : '#b08d4a';
+  let s = `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">`;
+  if (ev.art === 'sunburst') {
+    for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40; s += `<line x1="200" y1="300" x2="${(200 - Math.cos(a) * 520).toFixed(1)}" y2="${(300 - Math.sin(a) * 520).toFixed(1)}" stroke="${st2}" stroke-width=".6"/>`; }
+    [70, 120, 175, 235].forEach((r, i) => { s += `<circle cx="200" cy="300" r="${r}" fill="none" stroke="${st}" stroke-width="${i === 1 ? 1.6 : .8}"/>`; });
+    s += `<circle cx="200" cy="300" r="40" fill="${st}"/>`;
+    for (let i = 0; i < 18; i++) { const x = 30 + i * 20; s += `<circle cx="${x}" cy="${40 + (i % 3) * 6}" r="1.2" fill="${st}"/>`; }
+  } else if (ev.art === 'rings') {
+    for (let r = 18; r < 420; r += 20) s += `<circle cx="300" cy="70" r="${r}" fill="none" stroke="${r % 60 === 18 ? st : st2}" stroke-width="${r % 60 === 18 ? 1.4 : .7}"/>`;
+    s += `<circle cx="300" cy="70" r="10" fill="${st}"/>`;
+  } else if (ev.art === 'waves') {
+    for (let k = 0; k < 16; k++) { let d = `M0 ${60 + k * 16}`; for (let x = 0; x <= 400; x += 20) d += ` L${x} ${(60 + k * 16 + Math.sin((x + k * 22) / 38) * 10).toFixed(1)}`; s += `<path d="${d}" fill="none" stroke="${k % 4 === 0 ? st : st2}" stroke-width="${k % 4 === 0 ? 1.4 : .7}"/>`; }
+  } else {
+    for (let k = 0; k < 9; k++) { const w = 40 + k * 26, h = 70 + k * 26; s += `<path d="M${200 - w / 2} 300 V${300 - h + w / 2} A${w / 2} ${w / 2} 0 0 1 ${200 + w / 2} ${300 - h + w / 2} V300" fill="none" stroke="${k % 3 === 0 ? st : st2}" stroke-width="${k % 3 === 0 ? 1.4 : .7}"/>`; }
+  }
+  return s + '</svg>';
+}
+function artHTML(ev, extra = '') {
+  return `<span class="art ${ev.tone === 'paper' ? 'paper' : ''} ${extra}">${artSVG(ev)}<span class="date" aria-hidden="true"><b>${fDay(ev.date)}</b><span>${fMon(ev.date)}</span></span></span>`;
+}
+function planSVG(ev, o = {}) {
+  const mode = o.mode || 'overview', mini = mode === 'mini';
+  let s = `<svg viewBox="0 0 360 300" class="plan" ${o.label ? `role="img" aria-label="${esc(o.label)}"` : 'aria-hidden="true"'} focusable="false">`;
+  s += `<rect x="4" y="4" width="352" height="278" rx="6" class="room"/>`;
+  s += `<rect x="120" y="10" width="120" height="26" rx="2" class="stage"/>`;
+  if (!mini) s += `<text x="180" y="26" class="stg-t">SAHNE</text><rect x="132" y="42" width="96" height="14" class="floor"/><text x="180" y="52" class="fl-t">dans pisti</text>`;
+  [['A', 60], ['B', 180], ['C', 300]].forEach(([g, x]) => { s += `<rect x="${x - 16}" y="279" width="32" height="6" class="gate"/>`; if (!mini) s += `<text x="${x}" y="297" class="gate-t">Kapı ${g}</text>`; });
+  if (o.path) s += o.path;
+  ev.tables.forEach(t => {
+    const r = avail(t), cls = ['tb'];
+    let label = mini ? '' : t.no, click = false;
+    if (mode === 'find') { cls.push((o.hl || []).includes(t.id) ? 'is-hl' : 'is-ghost'); }
+    else {
+      if (t.status !== 'online') cls.push('is-off');
+      else if (t.mine > 0 && r === 0) cls.push('is-mine');
+      else if (r === 0) cls.push('is-full');
+      if (o.cat && t.cat !== o.cat) cls.push('is-dim');
+      if (mode === 'cat' && t.cat === o.cat) {
+        if (t.status === 'online' && r > 0) { label = String(r); click = true; cls.push('clk'); }
+        if (t.mine > 0) cls.push('is-mine');
+        if (S.sel && S.sel.tid === t.id) cls.push('is-sel');
+      }
+    }
+    const attrs = click ? ` data-act="sel" data-tid="${t.id}"` : '';
+    s += `<g class="${cls.join(' ')}" style="--c:${CATS[t.cat].color}"${attrs}>`;
+    s += t.cat === 'loca' ? `<rect class="sh" x="${t.x - 10}" y="${t.y - 16}" width="20" height="32" rx="3"/>` : `<circle class="sh" cx="${t.x}" cy="${t.y}" r="${t.cap >= 12 ? 12.5 : 11.5}"/>`;
+    if (mode === 'find' && (o.hl || []).includes(t.id)) s += `<circle class="hl-ring" cx="${t.x}" cy="${t.y}" r="13"/>`;
+    if (label) s += `<text x="${t.x}" y="${t.y}">${label}</text>`;
+    s += `</g>`;
+  });
+  return s + '</svg>';
+}
+function viewSVG(t) {
+  const dx = t.x - 180, dist = Math.max(24, Math.hypot(dx, t.y - 36)), loca = t.cat === 'loca';
+  const w = Math.max(64, Math.min(250, 7600 / dist)), h = w * .34, hz = loca ? 86 : 66;
+  const cx = Math.max(w / 2 + 6, Math.min(320 - w / 2 - 6, 160 - dx * .7)), top = hz - h;
+  const rows = loca ? 0 : t.row;
+  let s = `<svg viewBox="0 0 320 160" class="view" role="img" aria-label="Masa ${t.no} konumundan sahnenin temsili görünümü: sahneye yaklaşık ${distM(t)} metre${rows ? ', önünüzde ' + rows + ' sıra masa' : ''}." focusable="false">`;
+  s += `<defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dca4" stop-opacity=".45"/><stop offset="1" stop-color="#f3dca4" stop-opacity="0"/></linearGradient></defs>`;
+  s += `<rect width="320" height="160" fill="#1d2336"/>`;
+  for (let i = 0; i < 5; i++) { const bx = cx - w / 2 + i * w / 4; s += `<polygon points="${bx.toFixed(1)},0 ${(bx - 16).toFixed(1)},${hz} ${(bx + 16).toFixed(1)},${hz}" fill="url(#beam)"/>`; }
+  s += `<rect x="${(cx - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#2c3550"/>`;
+  s += `<polygon points="${(cx - w / 2).toFixed(1)},${hz} ${(cx + w / 2).toFixed(1)},${hz} ${(cx + w / 2 + w * .08).toFixed(1)},${(hz + h * .22).toFixed(1)} ${(cx - w / 2 - w * .08).toFixed(1)},${(hz + h * .22).toFixed(1)}" fill="#b08d4a"/>`;
+  const p = h * .72; s += `<circle cx="${cx.toFixed(1)}" cy="${(hz - p * .82).toFixed(1)}" r="${(p * .1).toFixed(1)}" fill="#f4ead6"/><path d="M${(cx - p * .16).toFixed(1)} ${hz} L${(cx - p * .1).toFixed(1)} ${(hz - p * .68).toFixed(1)} L${(cx + p * .1).toFixed(1)} ${(hz - p * .68).toFixed(1)} L${(cx + p * .16).toFixed(1)} ${hz} Z" fill="#f4ead6"/>`;
+  s += `<rect x="0" y="${(hz + h * .22).toFixed(1)}" width="320" height="${(160 - hz - h * .22).toFixed(1)}" fill="#252b3d"/>`;
+  for (let i = 0; i < rows; i++) {
+    const f = (i + 1) / (rows + 1), y = hz + h * .22 + 6 + f * (150 - hz - h * .22), sz = 2.5 + f * 8;
+    for (let x = (i % 2) * sz * 1.4; x < 330; x += sz * 2.9) s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${sz.toFixed(1)}" ry="${(sz * 1.15).toFixed(1)}" fill="#0f1220"/>`;
+  }
+  if (loca) { s += `<rect x="0" y="138" width="320" height="4" fill="#b08d4a"/>`; for (let x = 8; x < 320; x += 22) s += `<rect x="${x}" y="142" width="4" height="18" fill="#8a6f3b"/>`; }
+  return s + '</svg>';
+}
+function qrSVG(str) {
+  const N = 25, r = rng(hash(str)); let p = '';
+  const inF = (x, y) => (x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!inF(x, y) && r() < .5) p += `M${x} ${y}h1v1h-1z`;
+  const fd = (x, y) => `<path d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z" fill-rule="evenodd" fill="#1a2033"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#1a2033"/>`;
+  return `<svg viewBox="-2 -2 29 29" role="img" aria-label="Bilet QR kodu (temsili)" focusable="false" shape-rendering="crispEdges"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path d="${p}" fill="#1a2033"/>${fd(0, 0)}${fd(N - 7, 0)}${fd(0, N - 7)}</svg>`;
+}
+function seatDots(t) {
+  let s = '<span class="seats" aria-hidden="true">';
+  for (let i = 0; i < t.cap; i++) s += `<i class="${i < t.sold ? 's' : i < t.sold + t.held ? 'h' : i < t.sold + t.held + t.mine ? 'm' : ''}"></i>`;
+  return s + '</span>';
+}
+
+/* ---------- görünümler ---------- */
+function steps(i) {
+  const L = ['Masa', 'Sepet', 'Bilgiler', 'Ödeme', 'Biletler'];
+  return `<ol class="steps" aria-label="Satın alma adımları">${L.map((l, k) => `<li class="${k < i ? 'done' : k === i ? 'cur' : ''}"${k === i ? ' aria-current="step"' : ''}><span aria-hidden="true">${k < i ? '✓' : k + 1}</span>${l}</li>`).join('')}</ol>`;
+}
+function vHome() {
+  const f = EVENTS.find(e => e.featured), others = EVENTS.filter(e => !e.featured);
+  return `<section class="home-hero wrap">
+    <p class="eyebrow">Merit Royal Ballroom · Girne</p>
+    <h1 tabindex="-1">Sezonun geceleri</h1>
+    <p class="lead">Konserler, gala yemekleri ve özel geceler. Masanızı seçin; geceyi biz hazırlayalım.</p>
+  </section>
+  <div class="wrap">
+    <a class="feat" href="#/e/${f.id}">
+      ${artHTML(f)}
+      <div class="body">
+        <span class="eyebrow">${esc(f.kind)} · Öne çıkan</span>
+        <h2>${esc(f.title)}</h2>
+        <span class="sub" style="font-family:var(--serif);font-style:italic;font-size:19px;color:var(--ink-2)">${esc(f.artist)}</span>
+        <span class="meta"><span>${fDate(f.date)}</span><span>Kapılar ${f.doors}</span></span>
+        <span class="from">Kişi başı <b>${priceRange(f)}</b> · gala menüsü ve içecekler dahil</span>
+        <span id="fpill">${pillHTML(evScarcity(f))}</span>
+        <span class="btn" style="justify-self:start;margin-top:6px">Geceyi keşfedin</span>
+      </div>
+    </a>
+    <div class="section-h" style="margin-top:44px"><h2 style="font-size:24px">Yaklaşan diğer geceler</h2></div>
+    <div class="evlist">
+      ${others.map(e => `<a class="evc" href="#/e/${e.id}">${artHTML(e)}<div class="body">
+        <span class="eyebrow">${esc(e.kind)}</span><h3>${esc(e.title)}</h3>
+        <span class="meta"><span>${esc(e.artist)}</span></span><span class="meta"><span>${fDate(e.date)}</span></span>
+        <span class="meta"><span>${e.soldOut ? 'Yer açılırsa haber verilir' : 'Kişi başı ' + priceRange(e)}</span></span>
+        ${pillHTML(evScarcity(e))}</div></a>`).join('')}
+    </div>
+  </div>`;
+}
+function vEvent(ev) {
+  const out = evScarcity(ev).k === 'out';
+  return `<article>
+  <header class="ev-hero">
+    ${artHTML(ev)}
+    <div class="txt">
+      <a class="back" href="#/">← Tüm etkinlikler</a>
+      <p class="eyebrow">${esc(ev.kind)} · Merit Royal Ballroom</p>
+      <h1 tabindex="-1">${esc(ev.title)}</h1>
+      <p class="sub">${esc(ev.artist)} — ${esc(ev.sub)}</p>
+      <p class="meta"><span>${fDate(ev.date)}</span><span>Kapılar ${ev.doors}</span><span>Bitiş ${ev.end}</span></p>
+      <p class="from">${out ? 'Bu gecenin tüm masaları satıldı.' : `Kişi başı <b>${priceRange(ev)}</b> · menü, içecekler ve vergiler dahil, ek hizmet bedeli yok`}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        ${out ? `<button class="btn" type="button" data-act="notify">Yer açılırsa haber ver</button>` : `<button class="btn" type="button" data-act="scroll" data-to="kategoriler">Masanızı seçin</button>`}
+        <button class="btn ghost" type="button" data-act="scroll" data-to="akis">Gecenin akışı</button>
+      </div>
+      ${out ? '' : liveHTML()}
+    </div>
+  </header>
+  <div class="wrap">
+    <section class="story" aria-labelledby="hk">
+      <div class="prose">
+        <h2 id="hk" class="sr-only">Gece hakkında</h2>
+        ${ev.story.map(p => `<p>${esc(p)}</p>`).join('')}
+        ${ev.quote ? `<blockquote><p>“${esc(ev.quote[0])}”</p><footer>— ${esc(ev.quote[1])}</footer></blockquote>` : ''}
+      </div>
+      <div id="akis" tabindex="-1">
+        <h2 style="font-size:24px">Gecenin akışı</h2>
+        <ol class="prog">${ev.prog.map(([t, a, b]) => `<li><time>${t}</time><div><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</div></li>`).join('')}</ol>
+      </div>
+    </section>
+    <dl class="facts" aria-label="Bilmeniz gerekenler">${ev.facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+  </div>
+  <section class="choose" id="kategoriler" tabindex="-1" aria-labelledby="hc" style="margin-top:48px">
+    <div class="wrap">
+      <div class="choose-head">
+        <div><p class="eyebrow">Masanızı seçin</p><h2 id="hc" style="margin-top:8px">Geceyi nereden yaşamak istersiniz?</h2>
+          <p class="muted" style="margin-top:8px;max-width:60ch">Önce deneyimi seçin, ardından o kategorideki masalardan birini. Fiyatlar kişi başıdır ve her şeyi kapsar.</p></div>
+        ${out ? '' : `<div class="party" role="group" aria-labelledby="pl"><span class="lbl" id="pl">Kaç kişisiniz?</span>
+          <span class="stepper"><button type="button" id="pdec" data-act="party" data-d="-1" aria-label="Kişi sayısını azalt" ${S.party <= 1 ? 'disabled' : ''}>−</button><output id="pv" aria-live="polite">${S.party}</output><button type="button" id="pinc" data-act="party" data-d="1" aria-label="Kişi sayısını artır" ${S.party >= 12 ? 'disabled' : ''}>+</button></span></div>`}
+      </div>
+      <div class="cats" id="cats">${rCats(ev)}</div>
+      <div class="cmp-wrap">
+        <button type="button" class="btn ghost" id="cmpbtn" data-act="cmp" aria-expanded="false" aria-controls="cmp">Kategorileri karşılaştırın</button>
+        <div id="cmp" hidden>${rCompare(ev)}</div>
+      </div>
+      <details class="plan-d"><summary>Salon planının tamamına bakın</summary><div class="in" id="ovplan">${rOverview(ev)}</div></details>
+      <p class="note">Bazı masalar casino misafirleri ve protokol için ayrılmıştır; planda taralı görünür ve satışa kapalıdır. Satış masa bazında değil sandalye bazındadır: bir masanın boş kalan sandalyeleri başka misafirlere satılabilir.</p>
+    </div>
+  </section>
+  </article>`;
+}
+function liveHTML() { return `<p class="live ${S.live ? '' : 'off'}" id="feed"><span class="pulse" aria-hidden="true"></span><span id="feedt">${esc(S.feed ? S.feed : 'Canlı · masa durumu anlık güncellenir')}</span></p>`; }
+function rCats(ev) {
+  return CAT_ORDER.map(c => {
+    const C = CATS[c], st = catStats(ev, c, S.party), sc = scarcity(st);
+    let fitTxt = '';
+    if (sc.k !== 'out') fitTxt = st.fit ? `${S.party} kişilik grubunuza uygun ${st.fit} masa` : `${S.party} kişi tek masaya sığmıyor; grubunuzu iki masaya bölebilirsiniz`;
+    return `<article class="cat ${sc.k === 'out' ? 'is-out' : ''}" style="--c:${C.color}" aria-labelledby="ch-${c}">
+      <div class="cat-top"><h3 id="ch-${c}">${C.name}</h3><p class="price"><b>${tl(ev.prices[c])}</b> <span>kişi başı</span></p></div>
+      <p class="blurb">${esc(C.blurb)}</p>
+      <div class="cat-mid"><div>${planSVG(ev, { mode: 'mini', cat: c, label: `${C.name} masalarının salondaki konumu: ${C.place.toLowerCase()}` })}</div>
+        <ul class="inc">${C.inc.slice(0, 4).map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
+      <div class="avail">${pillHTML(sc)}<span>${sc.k === 'out' ? 'Bu kategoride boş masa kalmadı.' : `${st.open} masada ${st.seats} sandalye boş · ${esc(fitTxt)}`}</span></div>
+      ${sc.k === 'out' ? `<button class="btn ghost" type="button" id="cl-${c}" disabled>Tükendi</button>` : `<a class="btn" id="cl-${c}" href="#/e/${ev.id}/k/${c}">${C.name} masalarını görün</a>`}
+    </article>`;
+  }).join('');
+}
+function rCompare(ev) {
+  const rows = [['Kişi başı', c => `<b>${tl(ev.prices[c])}</b>`], ['Konum', c => CATS[c].place], ['Sahneye', c => { const d = ev.tables.filter(t => t.cat === c).map(distM); return `${Math.min(...d)}–${Math.max(...d)} m`; }],
+    ['Masa', c => CATS[c].table], ['Menü', c => CATS[c].menu], ['İçecek', c => CATS[c].drink], ['Karşılama', c => CATS[c].welcome], ['Servis', c => CATS[c].service], ['Giriş', c => CATS[c].entry],
+    ['Şu an', c => { const st = catStats(ev, c, S.party); return st.open ? `${st.open} masa, ${st.seats} sandalye boş` : 'Tükendi'; }]];
+  return `<div class="cmp-scroll" tabindex="0" role="region" aria-label="Kategori karşılaştırma tablosu, yatay kaydırılabilir"><table class="cmp"><caption class="sr-only">Kategorilerin karşılaştırması</caption>
+    <thead><tr><td></td>${CAT_ORDER.map(c => `<th scope="col" style="--c:${CATS[c].color}"><i aria-hidden="true"></i>${CATS[c].name}</th>`).join('')}</tr></thead>
+    <tbody id="cmpb">${rows.map(([l, f]) => `<tr><th scope="row">${l}</th>${CAT_ORDER.map(c => `<td>${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function rOverview(ev) {
+  return `${planSVG(ev, { mode: 'overview', label: 'Salon planı: sahne üstte, VIP masalar sahnenin önünde, Gold ortada, Silver arkada, localar iki yan duvarda.' })}
+  <ul class="legend">${CAT_ORDER.map(c => `<li><i style="--c:${CATS[c].color}"></i>${CATS[c].name}</li>`).join('')}<li><i class="f"></i>Dolu</li><li><i class="h"></i>Satışa kapalı</li></ul>`;
+}
+
+function vCat(ev, c) {
+  const C = CATS[c];
+  return `<div class="wrap">
+    <header class="cat-hero" style="--c:${C.color}">
+      <a class="back" href="#/e/${ev.id}">← ${esc(ev.title)}</a>
+      <span class="bar-c" aria-hidden="true"></span>
+      <h1 tabindex="-1">${C.name}</h1>
+      <p class="meta"><span><b style="color:var(--ink)">${tl(ev.prices[c])}</b> kişi başı</span><span>${esc(C.place)}</span><span>${fDate(ev.date)}</span></p>
+      <ul class="tags" aria-label="Dahil olanlar">${C.inc.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+      ${liveHTML()}
+    </header>
+    <div class="catgrid">
+      <div>
+        <div class="minip" id="mplan">${rMini(ev, c)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:22px;flex-wrap:wrap">
+          <h2 style="font-size:22px" id="lh">Masalar</h2>
+          <span class="muted" style="font-size:14px" id="lsub">${S.party} kişi için uygun olanlar önce</span>
+        </div>
+        <ul class="tlist" id="tlist" aria-labelledby="lh">${rList(ev, c)}</ul>
+        <p class="reserved-note" id="resnote">${rResNote(ev, c)}</p>
+      </div>
+      <div class="side"><section class="panel" id="selpanel" aria-labelledby="sph" tabindex="-1">${rPanel(ev, c)}</section></div>
+    </div>
+  </div>
+  <div class="bar" id="bar">${rBar(ev)}</div>`;
+}
+function rMini(ev, c) {
+  return planSVG(ev, { mode: 'cat', cat: c, label: `${CATS[c].name} masaları salon planında vurgulu. Masaların üzerindeki sayı boş sandalye sayısıdır.` }) +
+    `<ul class="legend" style="margin:6px 4px 0"><li><i style="--c:${CATS[c].color}"></i>Boş sandalye sayısı</li><li><i class="f"></i>Dolu</li><li><i class="h"></i>Casino / protokol</li><li><i class="m"></i>Sepetinizde</li></ul>`;
+}
+function rResNote(ev, c) {
+  const st = catStats(ev, c, 1);
+  return st.reserved ? `Bu kategoride ${st.reserved} masa casino misafirleri ya da protokol için ayrılmıştır ve satışa kapalıdır.` : '';
+}
+function rList(ev, c) {
+  const ts = ev.tables.filter(t => t.cat === c && t.status === 'online');
+  const score = t => { const r = avail(t); return r === 0 ? 3 : canFit(ev, t, S.party) ? 0 : 1; };
+  ts.sort((a, b) => score(a) - score(b) || distM(a) - distM(b));
+  return ts.map(t => {
+    const r = avail(t), sel = S.sel && S.sel.tid === t.id, fit = canFit(ev, t, S.party);
+    const fitTxt = r === 0 ? '' : fit ? `<span class="fit">${S.party} kişilik grubunuza uygun</span>` : `<span class="fit no">${r < S.party ? `${S.party} kişiye yetmez, en fazla ${bestQ(ev, t, 99)} kişi` : `${S.party} kişi alınırsa tek sandalye boş kalır`}</span>`;
+    const mine = t.mine ? ` · sepetinizde ${t.mine}` : '';
+    return `<li><button type="button" class="trow" id="tr-${t.id}" data-act="sel" data-tid="${t.id}" aria-pressed="${sel}" ${r === 0 ? 'disabled' : ''}
+      aria-label="Masa ${t.no}, ${t.cap} kişilik, ${r === 0 ? 'dolu' : r + ' sandalye boş'}, sahneye yaklaşık ${distM(t)} metre, Kapı ${gateOf(t)}${mine}">
+      <span class="tno">Masa ${t.no}</span>
+      <span class="trem">${r === 0 ? '<b>—</b>Doldu' : `<b>${r}</b>boş`}</span>
+      <span class="tmeta">${t.cap} kişilik · sahneye ~${distM(t)} m · Kapı ${gateOf(t)}${mine}</span>
+      ${seatDots(t)}${fitTxt}</button></li>`;
+  }).join('');
+}
+function rPanel(ev, c) {
+  const sel = S.sel && S.sel.evId === ev.id ? S.sel : null;
+  const t = sel && getT(ev, sel.tid);
+  if (!t) return `<h2 id="sph">Masanızı seçin</h2><p class="muted">Listeden ya da plandan bir masa seçin. Masanızdan sahnenin nasıl göründüğünü ve kalan sandalyeleri burada göreceksiniz.</p>${S.conflict ? conflictHTML(ev, c) : ''}`;
+  const r = avail(t), q = sel.qty, v = validQ(ev, t), price = ev.prices[c];
+  const canDec = v.some(x => x < q), canInc = v.some(x => x > q);
+  let rule = '';
+  if (ev.noSingle && r > 1 && !v.includes(r - 1)) rule = `<p class="hint">Masada tek sandalye boş kalmaması için ${r - 1} kişi seçilemez.</p>`;
+  const shared = q < t.cap ? `<p class="hint">Bu masa paylaşımlı olabilir: boş kalan sandalyeler başka misafirlere satılabilir.${r > 1 && v.includes(r) && q < r ? ' Masayı yalnızca grubunuza ayırmak için kalan tüm sandalyeleri alabilirsiniz.' : ''}</p>` : '';
+  return `<h2 id="sph">Masa ${t.no} <span class="muted" style="font:400 15px var(--sans)">· ${CATS[c].name}</span></h2>
+    ${viewSVG(t)}
+    <p class="cap">Temsili görünüm · sahneye yaklaşık ${distM(t)} m${t.cat === 'loca' ? ' · yükseltilmiş loca' : t.row ? ` · önünüzde ${t.row} sıra masa` : ' · ilk sıra'} · giriş Kapı ${gateOf(t)}</p>
+    ${S.conflict ? conflictHTML(ev, c) : ''}
+    ${r === 0 ? '' : `<div class="qty-row"><div><p id="ql" style="font-weight:600">Kaç sandalye?</p><p class="hint">${t.cap} kişilik masada ${r} sandalye boş</p></div>
+      <div class="stepper" role="group" aria-labelledby="ql">
+        <button type="button" id="qdec" data-act="qty" data-d="-1" aria-label="Bir sandalye azalt" ${canDec ? '' : 'disabled'}>−</button>
+        <output id="qv" aria-live="polite">${q}</output>
+        <button type="button" id="qinc" data-act="qty" data-d="1" aria-label="Bir sandalye artır" ${canInc ? '' : 'disabled'}>+</button></div></div>
+      ${rule}${v.includes(r) && q !== r && r > 1 ? `<button type="button" class="link" id="qall" data-act="qall">Kalan ${r} sandalyenin tümünü alın</button>` : ''}
+      ${shared}
+      <div class="total"><span>${q} × ${tl(price)}</span><b>${tl(q * price)}</b></div>
+      <button type="button" class="btn block addinline" id="addbtn" data-act="add">Sepete ekle · 10 dakika sizin için ayrılır</button>`}
+    <button type="button" class="link" data-act="scroll" data-to="lh" style="font-size:14px">Başka bir masa seçin</button>`;
+}
+function conflictHTML(ev, c) {
+  const k = S.conflict; let alts = '';
+  if (k.kind === 'full' || k.kind === 'cart') {
+    const want = k.want || S.party;
+    const a = ev.tables.filter(t => t.cat === c && canFit(ev, t, want) && (!S.sel || t.id !== S.sel.tid)).sort((x, y) => distM(x) - distM(y)).slice(0, 3);
+    alts = a.length ? `<div class="alts">${a.map(t => `<button type="button" class="btn ghost sm" id="alt-${t.id}" data-act="sel" data-tid="${t.id}" data-q="${want}">Masa ${t.no} · ${avail(t)} boş</button>`).join('')}</div>`
+      : `<a class="link" href="#/e/${ev.id}" style="font-size:14px">Diğer kategorilere bakın</a>`;
+  }
+  return `<div class="alert ${k.kind === 'full' ? 'err' : ''}"><p><b>${esc(k.title)}</b> ${esc(k.text)}</p>${alts}</div>`;
+}
+function rBar(ev) {
+  const sel = S.sel && S.sel.evId === ev.id ? S.sel : null, t = sel && getT(ev, sel.tid);
+  if (!t || avail(t) === 0) return `<p class="bar-t"><b>${t ? 'Masa ' + t.no + ' doldu' : 'Masa seçin'}</b><span>${t ? 'Başka bir masa seçin' : 'Listeden ya da plandan'}</span></p><button class="btn" type="button" disabled>Sepete ekle</button>`;
+  return `<p class="bar-t"><b>Masa ${t.no} · ${sel.qty} kişi</b><span>${tl(sel.qty * ev.prices[t.cat])} · 10 dk ayrılır</span></p><button class="btn" type="button" id="addbar" data-act="add">Sepete ekle</button>`;
+}
+
+function holdHTML() {
+  const exp = Math.min(...S.cart.map(i => i.expiresAt)), left = exp - Date.now();
+  return `<div class="hold"><p>Sandalyeleriniz sizin için ayrıldı. Kalan süre <span class="t" id="holdt">${mmss(left)}</span></p>
+    <div class="meter" aria-hidden="true"><i id="holdm" style="width:${Math.max(0, Math.min(100, left / S.holdMs * 100))}%"></i></div>
+    <p class="hint">Süre dolarsa sandalyeler yeniden satışa açılır. Bu sürede başka kimse bu sandalyeleri alamaz.</p></div>`;
+}
+function cartTotal() { return S.cart.reduce((a, i) => { const ev = getEv(i.evId); const t = getT(ev, i.tid); return a + i.qty * ev.prices[t.cat]; }, 0); }
+const cartSeats = () => S.cart.reduce((a, i) => a + i.qty, 0);
+function summaryHTML(title = 'Özet') {
+  const ev = getEv(S.cart[0].evId);
+  return `<aside class="summary" aria-label="Sipariş özeti"><h2 style="font-size:20px">${title}</h2>
+    <p class="muted" style="font-size:14px">${esc(ev.title)} · ${fDate(ev.date)}</p>
+    ${S.cart.map(i => { const t = getT(ev, i.tid); return `<div class="r"><span>${CATS[t.cat].name}, Masa ${t.no} · ${i.qty} kişi</span><span>${tl(i.qty * ev.prices[t.cat])}</span></div>`; }).join('')}
+    <div class="r"><span>Hizmet bedeli</span><span>0 ₺</span></div>
+    <div class="r big"><span>Toplam</span><b>${tl(cartTotal())}</b></div>
+    <p class="hint">KDV ve servis dahildir. Gördüğünüz fiyat ödeyeceğiniz fiyattır.</p></aside>`;
+}
+function vCart() {
+  if (!S.cart.length) return `<div class="wrap" style="padding:40px 16px 60px">${steps(1)}<h1 tabindex="-1" style="margin-top:18px;font-size:36px">Sepetiniz boş</h1>
+    ${S.flash ? `<div class="alert" style="margin-top:16px"><p>${esc(S.flash)}</p></div>` : ''}
+    <p class="muted" style="margin-top:12px">Bir gece seçin ve masanızı ayırın.</p><a class="btn" href="#/" style="margin-top:20px">Etkinliklere dönün</a></div>`;
+  const ev = getEv(S.cart[0].evId);
+  return `<div class="wrap">${steps(1)}<div class="co"><div style="display:grid;gap:16px;align-content:start">
+    <h1 tabindex="-1" style="font-size:clamp(30px,6vw,42px)">Sepetiniz</h1>
+    <div id="hold">${holdHTML()}</div>
+    <ul class="items">${S.cart.map(i => { const t = getT(ev, i.tid), C = CATS[t.cat]; return `<li class="item" style="--c:${C.color}">
+      <div><h3>${C.name} · Masa ${t.no}</h3><p class="muted" style="font-size:14px">${i.qty} kişi × ${tl(ev.prices[t.cat])} · Kapı ${gateOf(t)} · sahneye ~${distM(t)} m</p></div>
+      <div class="sum">${tl(i.qty * ev.prices[t.cat])}</div>
+      <div class="act"><button type="button" class="link" data-act="rm" data-tid="${t.id}" style="font-size:14px">Kaldır</button></div></li>`; }).join('')}</ul>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/bilgiler">Bilgilerinizle devam edin</a><a class="btn ghost" href="#/e/${ev.id}">Başka masa ekleyin</a></div>
+    </div>${summaryHTML()}</div></div>`;
+}
+function field(id, label, type, val, extra = '', opt = false, hint = '') {
+  return `<div class="f"><label for="${id}">${label}${opt ? ' <span class="opt">(isteğe bağlı)</span>' : ''}</label>
+    <input id="${id}" name="${id}" type="${type}" value="${esc(val || '')}" ${extra} aria-describedby="${id}-e${hint ? ' ' + id + '-h' : ''}">
+    ${hint ? `<span class="hint" id="${id}-h">${hint}</span>` : ''}<span class="err-t" id="${id}-e"></span></div>`;
+}
+function vDetails() {
+  const b = S.buyer;
+  return `<div class="wrap">${steps(2)}<div class="co"><div style="display:grid;gap:16px;align-content:start">
+    <h1 tabindex="-1" style="font-size:clamp(30px,6vw,42px)">Bilgileriniz</h1>
+    <div id="hold">${holdHTML()}</div>
+    <form id="fdet" novalidate style="display:grid;gap:18px">
+      <fieldset><legend>Rezervasyon sahibi</legend>
+        <div class="grid2">${field('ad', 'Ad', 'text', b.ad, 'autocomplete="given-name" required')}${field('soyad', 'Soyad', 'text', b.soyad, 'autocomplete="family-name" required')}</div>
+        ${field('eposta', 'E-posta', 'email', b.eposta, 'autocomplete="email" inputmode="email" required', false, 'E-biletleriniz bu adrese gönderilir.')}
+        ${field('tel', 'Cep telefonu', 'tel', b.tel, 'autocomplete="tel" inputmode="tel" required', false, 'Etkinlik günü önemli bir değişiklik olursa ulaşmak için.')}
+        <div class="f"><label for="not">Özel istek <span class="opt">(isteğe bağlı)</span></label><textarea id="not" name="not" aria-describedby="not-h">${esc(b.not || '')}</textarea><span class="hint" id="not-h">Alerji, vejetaryen menü, kutlama notu gibi.</span></div>
+      </fieldset>
+      <fieldset><legend class="sr-only">Onaylar</legend>
+        <label class="check"><input type="checkbox" id="kvkk" ${b.kvkk ? 'checked' : ''} aria-describedby="kvkk-e"><span>KVKK aydınlatma metnini okudum; kişisel verilerimin bilet işlemleri için işlenmesini kabul ediyorum.</span></label><span class="err-t" id="kvkk-e"></span>
+        <label class="check"><input type="checkbox" id="mss" ${b.mss ? 'checked' : ''} aria-describedby="mss-e"><span>Mesafeli satış sözleşmesini ve etkinlik koşullarını kabul ediyorum.</span></label><span class="err-t" id="mss-e"></span>
+        <label class="check"><input type="checkbox" id="ileti" ${b.ileti ? 'checked' : ''}><span>Merit Royal etkinliklerinden e-posta ile haberdar olmak istiyorum. <span class="opt">(isteğe bağlı)</span></span></label>
+      </fieldset>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Ödemeye geçin</button><a class="btn ghost" href="#/sepet">Sepete dönün</a></div>
+    </form></div>${summaryHTML()}</div></div>`;
+}
+function vPay() {
+  const e = S.payError;
+  return `<div class="wrap">${steps(3)}<div class="co"><div style="display:grid;gap:16px;align-content:start">
+    <h1 tabindex="-1" style="font-size:clamp(30px,6vw,42px)">Ödeme</h1>
+    <div class="demo-banner" role="note"><b>Demo ödeme — gerçek tahsilat yapılmaz</b><span>Bu adım demo sanal POS ile çalışır. Gerçek kart bilgisi girmeyin; kart bilgileri hiçbir yere gönderilmez ve saklanmaz.</span></div>
+    <div id="hold">${holdHTML()}</div>
+    <div id="payerr">${e ? `<div class="alert err"><p><b>Ödeme onaylanmadı.</b> ${esc(e)}</p><p>Sandalyeleriniz hâlâ sizin için ayrılı. Kart bilgilerinizi kontrol edip tekrar deneyebilirsiniz.</p></div>` : ''}</div>
+    <form id="fpay" novalidate style="display:grid;gap:16px">
+      <fieldset><legend>Kart bilgileri</legend>
+        <div class="testcards" role="group" aria-label="Test kartları"><button type="button" class="btn ghost sm" data-act="tc" data-c="ok">Onaylanan test kartını doldur</button><button type="button" class="btn ghost sm" data-act="tc" data-c="no">Reddedilen test kartını doldur</button></div>
+        ${field('kad', 'Kart üzerindeki ad', 'text', '', 'autocomplete="off"')}
+        ${field('kno', 'Kart numarası', 'text', '', 'inputmode="numeric" autocomplete="off" maxlength="19"', false, 'Test: 4242 4242 4242 4242 onaylanır, 4000 0000 0000 0002 reddedilir.')}
+        <div class="grid2">${field('kskt', 'Son kullanma (AA/YY)', 'text', '', 'inputmode="numeric" autocomplete="off" maxlength="5" placeholder="AA/YY"')}${field('kcvc', 'Güvenlik kodu', 'text', '', 'inputmode="numeric" autocomplete="off" maxlength="3"')}</div>
+      </fieldset>
+      <button class="btn block" type="submit" id="paybtn">${tl(cartTotal())} öde</button>
+      <a class="back" href="#/bilgiler">← Bilgilere dönün</a>
+    </form></div>${summaryHTML()}</div></div>`;
+}
+function vConfirm(o) {
+  if (!o) return vMissing();
+  const ev = getEv(o.evId), tabs = o.items.map(i => getT(ev, i.tid));
+  const first = tabs[0];
+  const path = tabs.map(t => { const g = { A: 60, B: 180, C: 300 }[gateOf(t)]; const ex = t.cat === 'loca' ? (t.x < 180 ? t.x + 14 : t.x - 14) : t.x; return `<polyline class="path" points="${g},280 ${g},${t.y + 20} ${ex},${t.y + 20} ${ex},${t.y + (t.cat === 'loca' ? 0 : 13)}"/>`; }).join('');
+  const dir = t => { const side = t.x < 150 ? 'sol' : t.x > 210 ? 'sağ' : 'orta'; return t.cat === 'loca' ? `Kapı ${gateOf(t)} ile girin; ${t.x < 180 ? 'sol' : 'sağ'} duvar boyunca yükseltilmiş localara çıkın. Loca ${t.no.slice(1)}, ${t.y < 140 ? 'sahneye en yakın' : t.y < 200 ? 'ortadaki' : 'en arkadaki'} locadır.` : `Kapı ${gateOf(t)} ile girin; sahneye bakarken ${side} bölüme, sahneden itibaren ${t.row + 1}. sıraya ilerleyin. Masa ${t.no} orada.`; };
+  return `<div class="wrap">${steps(4)}
+    <section class="ok-hero" aria-labelledby="okh">
+      <p class="eyebrow">Rezervasyonunuz tamamlandı</p>
+      <h1 id="okh" tabindex="-1">İyi eğlenceler, ${esc(o.buyer.ad)}.</h1>
+      <p class="lead">${esc(ev.title)} · ${fDate(ev.date)} · ${o.seats} kişi</p>
+      <div class="pnr"><div><p class="hint">PNR kodunuz</p><p class="code" id="pnrc">${o.pnr}</p></div><button type="button" class="btn ghost sm" data-act="copy" data-v="${o.pnr}">PNR kodunu kopyala</button></div>
+      <p><span class="stamp">Demo — gerçek ödeme alınmadı</span></p>
+      <p class="muted">E-biletleriniz ve sipariş özeti ${esc(o.buyer.eposta)} adresine gönderilir (prototipte e-posta gönderilmez). Kapıda her bilet ayrı okutulur; dilerseniz biletleri misafirlerinizle paylaşın.</p>
+    </section>
+    <section style="padding-top:28px" aria-labelledby="tkh"><h2 id="tkh" style="font-size:26px">E-biletleriniz <span class="muted" style="font:400 16px var(--sans)">(${o.tickets.length})</span></h2>
+      <div class="tickets" tabindex="0" role="region" aria-label="E-biletler, yatay kaydırılabilir">${o.tickets.map((k, n) => { const t = getT(ev, k.tid); return `<article class="tk" aria-label="Bilet ${n + 1} / ${o.tickets.length}">
+        <div class="h"><small>Merit Royal Ballroom</small><b>${esc(ev.title)}</b><span style="font-size:13px;color:#d9cfb9">${fDate(ev.date)} · Kapılar ${ev.doors}</span></div>
+        <dl class="g"><div><dt>Kategori</dt><dd>${CATS[t.cat].name}</dd></div><div><dt>Masa</dt><dd>${t.no}</dd></div><div><dt>Giriş</dt><dd>Kapı ${gateOf(t)}</dd></div><div><dt>Bilet</dt><dd>${n + 1} / ${o.tickets.length}</dd></div></dl>
+        <div class="q">${qrSVG(k.code)}<span>${k.code}</span></div><p class="demo">DEMO · GERÇEK ÖDEME ALINMADI</p></article>`; }).join('')}</div>
+    </section>
+    <section class="find" aria-labelledby="fh">
+      <div><p class="eyebrow">Etkinlik gecesi</p><h2 id="fh" style="margin-top:8px">Masanızı bulun</h2>
+        <p class="muted" style="margin-top:10px">Salon girişindeki “Masamı bul” QR kodunu okutun ve PNR kodunuzu girin; masanız telefonunuzdaki salon planında işaretlenir.</p>
+        <ol class="ol">${tabs.map(t => `<li>${dir(t)}</li>`).join('')}<li>Kapılar saat ${ev.doors} itibarıyla açılır. Ücretsiz vale ana girişte sizi karşılar.</li><li>Kıyafet: ${esc((ev.facts.find(f => f[0] === 'Kıyafet') || ['', 'Şık giyim'])[1])}.</li></ol>
+        <a class="btn ghost" href="#/" style="margin-top:20px">Etkinliklere dönün</a></div>
+      <div class="minip">${planSVG(ev, { mode: 'find', hl: tabs.map(t => t.id), path, label: `Salon planı: ${tabs.map(t => 'Masa ' + t.no).join(', ')} vurgulu; Kapı ${gateOf(first)} girişinden masaya giden yol çizili.` })}</div>
+    </section></div>`;
+}
+function vMissing() { return `<div class="wrap" style="padding:48px 16px"><h1 tabindex="-1" style="font-size:34px">Sayfa bulunamadı</h1><a class="btn" href="#/" style="margin-top:20px">Etkinliklere dönün</a></div>`; }
+
+/* ---------- yönlendirme ---------- */
+function parse() {
+  const p = (location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+  if (!p.length) return { v: 'home' };
+  if (p[0] === 'e' && getEv(p[1])) return p[2] === 'k' && CATS[p[3]] ? { v: 'cat', ev: getEv(p[1]), cat: p[3] } : { v: 'event', ev: getEv(p[1]) };
+  if (['sepet', 'bilgiler', 'odeme'].includes(p[0])) return { v: p[0] };
+  if (p[0] === 'onay') return { v: 'onay', pnr: p[1] };
+  return { v: 'missing' };
+}
+function render() {
+  let r = parse();
+  if ((r.v === 'bilgiler' || r.v === 'odeme') && !S.cart.length) r = { v: 'sepet' };
+  if (r.v === 'odeme' && !S.buyer.ok) { location.replace('#/bilgiler'); return; }
+  if (r.v === 'cat' && (r.ev.soldOut)) r = { v: 'event', ev: r.ev };
+  if (r.v === 'cat' && S.sel && (S.sel.evId !== r.ev.id || S.sel.cat !== r.cat)) { S.sel = null; S.conflict = null; }
+  if (r.v !== 'cat') S.conflict = null;
+  if (r.v !== 'odeme') S.payError = null;
+  S.view = r.v; S.ev = r.ev || null; S.cat = r.cat || null;
+  const m = $('#main'); let html, title = 'Merit Royal · Etkinlikler';
+  switch (r.v) {
+    case 'home': html = vHome(); break;
+    case 'event': html = vEvent(r.ev); title = r.ev.title + ' · Merit Royal'; break;
+    case 'cat': html = vCat(r.ev, r.cat); title = CATS[r.cat].name + ' · ' + r.ev.title; break;
+    case 'sepet': html = vCart(); title = 'Sepetiniz · Merit Royal'; S.flash = null; break;
+    case 'bilgiler': html = vDetails(); title = 'Bilgileriniz · Merit Royal'; break;
+    case 'odeme': html = vPay(); title = 'Ödeme · Merit Royal'; break;
+    case 'onay': html = vConfirm(S.orders[r.pnr]); title = 'Biletleriniz · Merit Royal'; break;
+    default: html = vMissing();
+  }
+  m.innerHTML = html; document.title = title;
+  document.body.classList.toggle('has-bar', r.v === 'cat');
+  window.scrollTo(0, 0);
+  const h = m.querySelector('h1'); if (h) h.focus({ preventScroll: true });
+  updateHoldUI();
+}
+window.addEventListener('hashchange', () => { if (location.hash === '' || location.hash.startsWith('#/')) render(); });
+
+/* ---------- canlı bölge yenileme ---------- */
+function region(id, html) {
+  const el = document.getElementById(id); if (!el) return;
+  const a = document.activeElement, aid = a && el.contains(a) ? a.id : null;
+  el.innerHTML = html;
+  if (aid) { const n = document.getElementById(aid); if (n && !n.disabled) n.focus({ preventScroll: true }); else if (el.tabIndex >= 0 || el.getAttribute('tabindex')) el.focus({ preventScroll: true }); }
+}
+function refresh() {
+  const ev = S.ev;
+  if (S.view === 'event' && ev) { region('cats', rCats(ev)); const cb = $('#cmp'); if (cb) region('cmpb', $('#cmpb') ? rCompare(ev).match(/<tbody id="cmpb">([\s\S]*)<\/tbody>/)[1] : ''); region('ovplan', rOverview(ev)); }
+  if (S.view === 'cat' && ev) { region('mplan', rMini(ev, S.cat)); region('tlist', rList(ev, S.cat)); region('selpanel', rPanel(ev, S.cat)); region('bar', rBar(ev)); region('resnote', rResNote(ev, S.cat)); const ls = $('#lsub'); if (ls) ls.textContent = `${S.party} kişi için uygun olanlar önce`; }
+  if (S.view === 'home') { const f = $('#fpill'); if (f) f.innerHTML = pillHTML(evScarcity(EVENTS[0])); }
+  const ft = $('#feedt'); if (ft && S.feed) ft.textContent = S.feed;
+  const fd = $('#feed'); if (fd) fd.classList.toggle('off', !S.live);
+}
+
+/* ---------- canlı satış simülasyonu ---------- */
+function say(msg, urgent) { const el = urgent ? $('#sra') : $('#sr'); el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 60); }
+let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); }
+function mutate(ev, t, fn) {
+  const before = catStats(ev, t.cat, 1).open, sel = S.sel && S.sel.tid === t.id && S.sel.evId === ev.id ? avail(t) : null;
+  const taken = fn();
+  const after = catStats(ev, t.cat, 1).open;
+  if (before > 0 && after === 0) { S.feed = `Canlı · ${CATS[t.cat].name} kategorisi tükendi`; if (S.ev === ev) say(`${CATS[t.cat].name} kategorisi tükendi.`); }
+  if (sel !== null && taken > 0) reconcile(ev, t, taken);
+  refresh();
+}
+function reconcile(ev, t, taken) {
+  const sel = S.sel, r = avail(t);
+  if (canFit(ev, t, sel.qty)) { if (taken) { S.conflict = { kind: 'info', title: 'Bilginize:', text: `Masa ${t.no} için az önce ${taken} sandalye başka bir misafire geçti. Seçiminiz hâlâ geçerli; ${r} sandalye boş.` }; } return; }
+  if (r === 0) { S.conflict = { kind: 'full', title: `Masa ${t.no} az önce doldu.`, text: 'Aynı kategoride grubunuza uygun masalar:', want: sel.qty }; }
+  else { const prev = sel.qty, nq = bestQ(ev, t, prev); sel.qty = nq; S.conflict = { kind: 'less', title: 'Masada yer azaldı.', text: `Masa ${t.no} için az önce ${taken} sandalye başka bir misafire satıldı. Şimdi ${r} sandalye boş; seçiminizi ${prev} kişiden ${nq} kişiye güncelledik. Uygun değilse başka bir masa seçebilirsiniz.` }; }
+  say(S.conflict.title + ' ' + S.conflict.text, true);
+}
+function simEv() { return S.ev && !S.ev.soldOut ? S.ev : EVENTS[0]; }
+function sell(ev, t, k, verb) { S.feed = `Canlı · az önce ${CATS[t.cat].name}, Masa ${t.no}: ${k} sandalye ${verb === 'hold' ? 'bir misafirin sepetinde' : 'satıldı'}`; mutate(ev, t, () => { if (verb === 'hold') t.held += k; else t.sold += k; return k; }); }
+function tick() {
+  if (S.live) {
+    const ev = simEv();
+    const held = ev.tables.filter(t => t.held > 0);
+    if (held.length && Math.random() < .35) {
+      const t = pick(held), n = t.held, buy = Math.random() < .5;
+      S.feed = `Canlı · ${CATS[t.cat].name}, Masa ${t.no}: ${n} sandalye ${buy ? 'satıldı' : 'yeniden satışta'}`;
+      mutate(ev, t, () => { t.held = 0; if (buy) t.sold += n; return 0; });
+    } else {
+      const c = ev.tables.filter(t => t.status === 'online' && avail(t) > 0 && !(S.sel && S.sel.tid === t.id));
+      if (c.length) { const t = pick(c), r = avail(t); let k = 1 + Math.floor(Math.random() * Math.min(3, r)); if (ev.noSingle && r - k === 1) k = k + 1 <= r ? k + 1 : k - 1; if (k > 0) sell(ev, t, k, Math.random() < .3 ? 'hold' : 'sold'); }
+    }
+  }
+  setTimeout(tick, 5500 + Math.random() * 4000);
+}
+// Yılbaşı galası için senaryolu olaylar: localar tükenir
+setTimeout(() => { const ev = EVENTS[0], t = getT(ev, 'L5'); if (S.live && avail(t) === 2) sell(ev, t, 2, 'sold'); }, 20000);
+setTimeout(() => { const ev = EVENTS[0], t = getT(ev, 'L2'); if (S.live && avail(t) === 2) sell(ev, t, 2, 'sold'); }, 55000);
+function takeFromSelected() {
+  if (!S.sel) return false; const ev = getEv(S.sel.evId), t = getT(ev, S.sel.tid), r = avail(t); if (r <= 0) return false;
+  let take = Math.max(1, r - S.sel.qty + 1); if (ev.noSingle && r - take === 1) take = Math.min(r, take + 1);
+  sell(ev, t, take, 'sold'); return true;
+}
+
+/* ---------- ayırma süresi ---------- */
+function release(i) { const t = getT(getEv(i.evId), i.tid); t.mine = Math.max(0, t.mine - i.qty); }
+function updateHoldUI() {
+  const chip = $('#cartchip');
+  if (!S.cart.length) { chip.hidden = true; return; }
+  const exp = Math.min(...S.cart.map(i => i.expiresAt)), left = exp - Date.now();
+  chip.hidden = S.view === 'onay'; $('#chipt').textContent = mmss(left);
+  chip.setAttribute('aria-label', `Sepetiniz, ${cartSeats()} sandalye, ayırma süresi ${mmss(left)}`);
+  const ht = $('#holdt'); if (ht) ht.textContent = mmss(left);
+  const hm = $('#holdm'); if (hm) hm.style.width = Math.max(0, Math.min(100, left / S.holdMs * 100)) + '%';
+  if (left < 120000 && left > 0 && !S.warned2) { S.warned2 = true; say('Ayırma süresinin dolmasına 2 dakikadan az kaldı.'); }
+}
+setInterval(() => {
+  if (S.cart.length) {
+    const now = Date.now(), ex = S.cart.filter(i => i.expiresAt <= now);
+    if (ex.length) {
+      const ev = getEv(ex[0].evId); ex.forEach(release); S.cart = S.cart.filter(i => i.expiresAt > now); S.warned2 = false;
+      const msg = 'Ayırma süresi doldu; sandalyeler yeniden satışa açıldı.';
+      if (['sepet', 'bilgiler', 'odeme'].includes(S.view)) { S.flash = msg + ' Dilerseniz yeniden seçebilirsiniz.'; if (S.cart.length) render(); else location.hash = '#/sepet'; if (S.view === 'sepet') render(); }
+      else refresh();
+      toast(msg); say(msg, true);
+    }
+  }
+  updateHoldUI();
+}, 1000);
+
+/* ---------- etkileşimler ---------- */
+function selectTable(tid, q) {
+  const ev = S.ev, t = getT(ev, tid); if (!t || avail(t) === 0) return;
+  const prev = S.sel; const want = q || (prev && prev.evId === ev.id ? prev.qty : S.party);
+  S.sel = { evId: ev.id, cat: S.cat, tid, qty: bestQ(ev, t, want) || 1 }; S.conflict = null;
+  refresh();
+  if (window.innerWidth < 900) { const p = $('#selpanel'); p.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); p.focus({ preventScroll: true }); }
+  else { const b = document.getElementById('tr-' + tid); if (b && document.activeElement && document.activeElement.closest && document.activeElement.closest('#selpanel')) b.focus({ preventScroll: true }); }
+  if (!S.scripted && S.live) { S.scripted = true; const sid = tid; setTimeout(() => { if (S.view === 'cat' && S.sel && S.sel.tid === sid) takeFromSelected(); }, 8000); }
+}
+function addToCart() {
+  const ev = S.ev, sel = S.sel; if (!sel) return; const t = getT(ev, sel.tid);
+  if (S.cart.length && S.cart[0].evId !== ev.id) { S.conflict = { kind: 'cart', title: 'Sepetinizde başka bir gece var.', text: 'Bir siparişte tek etkinlik yer alabilir. Önce sepetinizi tamamlayın ya da boşaltın.' }; refresh(); say(S.conflict.title + ' ' + S.conflict.text, true); return; }
+  if (!canFit(ev, t, sel.qty)) { reconcile(ev, t, 0); if (!S.conflict) S.conflict = { kind: 'less', title: 'Seçim güncellenmeli.', text: 'Bu adet şu an alınamıyor.' }; refresh(); return; }
+  t.mine += sel.qty;
+  const ex = S.cart.find(i => i.tid === t.id);
+  if (ex) { ex.qty += sel.qty; ex.expiresAt = Date.now() + S.holdMs; } else S.cart.push({ evId: ev.id, tid: t.id, qty: sel.qty, expiresAt: Date.now() + S.holdMs });
+  const msg = `Masa ${t.no} için ${sel.qty} sandalye 10 dakikalığına sizin için ayrıldı.`;
+  S.sel = null; S.conflict = null; S.warned2 = false; toast(msg); location.hash = '#/sepet';
+}
+function setErr(id, msg) { const i = document.getElementById(id), e = document.getElementById(id + '-e'); if (e) e.textContent = msg || ''; if (i) i.setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; }
+function luhn(n) { let s = 0, d = false; for (let i = n.length - 1; i >= 0; i--) { let x = +n[i]; if (d) { x *= 2; if (x > 9) x -= 9; } s += x; d = !d; } return s % 10 === 0; }
+function genPNR() { const A = 'ACDEFGHJKLMNPQRTUVWXY34679'; let s; do { s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; } while (S.orders[s]); return s; }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (el.tagName === 'A' && a !== 'skip') e.preventDefault();
+  switch (a) {
+    case 'skip': e.preventDefault(); $('#main').focus(); break;
+    case 'scroll': { const t = document.getElementById(el.dataset.to); if (t) { if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }); t.focus({ preventScroll: true }); } break; }
+    case 'party': { S.party = Math.max(1, Math.min(12, S.party + +el.dataset.d)); $('#pv').textContent = S.party; $('#pdec').disabled = S.party <= 1; $('#pinc').disabled = S.party >= 12; refresh(); break; }
+    case 'cmp': { const c = $('#cmp'), open = c.hidden; c.hidden = !open; el.setAttribute('aria-expanded', String(open)); el.textContent = open ? 'Karşılaştırmayı gizleyin' : 'Kategorileri karşılaştırın'; break; }
+    case 'sel': selectTable(el.dataset.tid, el.dataset.q ? +el.dataset.q : 0); break;
+    case 'qty': { const ev = S.ev, t = getT(ev, S.sel.tid), v = validQ(ev, t), d = +el.dataset.d, q = S.sel.qty;
+      const n = d > 0 ? v.find(x => x > q) : [...v].reverse().find(x => x < q); if (n) { S.sel.qty = n; if (S.conflict && S.conflict.kind !== 'full') S.conflict = null; refresh(); } break; }
+    case 'qall': { const t = getT(S.ev, S.sel.tid); S.sel.qty = avail(t); refresh(); const b = $('#qinc'); if (b && !b.disabled) b.focus(); else { const o = $('#addbtn') || $('#addbar'); if (o) o.focus(); } break; }
+    case 'add': addToCart(); break;
+    case 'rm': { const i = S.cart.find(x => x.tid === el.dataset.tid); if (i) { release(i); S.cart = S.cart.filter(x => x !== i); toast('Sandalyeler serbest bırakıldı.'); render(); } break; }
+    case 'tc': { const ok = el.dataset.c === 'ok'; $('#kad').value = 'DEMO KULLANICI'; $('#kno').value = ok ? '4242 4242 4242 4242' : '4000 0000 0000 0002'; $('#kskt').value = '12/28'; $('#kcvc').value = '123'; ['kad', 'kno', 'kskt', 'kcvc'].forEach(i => setErr(i, '')); $('#paybtn').focus(); break; }
+    case 'copy': { const v = el.dataset.v; try { navigator.clipboard.writeText(v).then(() => toast('PNR kodu kopyalandı.'), () => toast('Kopyalanamadı; kod: ' + v)); } catch (_) { toast('Kopyalanamadı; kod: ' + v); } break; }
+    case 'notify': toast('Yer açılırsa e-postayla haber veririz. (Prototipte kayıt yapılmaz.)'); break;
+    case 'demo-take': if (!takeFromSelected()) toast('Önce bir kategori sayfasında masa seçin.'); break;
+    case 'demo-hold': if (!S.cart.length) toast('Önce sepete masa ekleyin.'); else { S.cart.forEach(i => { i.expiresAt = Date.now() + 20000; }); S.warned2 = false; toast('Ayırma süresi 20 saniyeye indirildi.'); updateHoldUI(); } break;
+    case 'demo-live': S.live = !S.live; el.textContent = S.live ? 'Canlı satışı durdur' : 'Canlı satışı başlat'; toast(S.live ? 'Canlı satış simülasyonu açık.' : 'Canlı satış simülasyonu durdu.'); refresh(); break;
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'kno') { const d = t.value.replace(/\D/g, '').slice(0, 16); t.value = d.replace(/(.{4})(?=.)/g, '$1 '); }
+  if (t.id === 'kskt') { let d = t.value.replace(/\D/g, '').slice(0, 4); if (d.length > 2) d = d.slice(0, 2) + '/' + d.slice(2); t.value = d; }
+  if (t.id === 'kcvc') t.value = t.value.replace(/\D/g, '').slice(0, 3);
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'fdet') {
+    const v = id => (document.getElementById(id).value || '').trim();
+    const b = { ad: v('ad'), soyad: v('soyad'), eposta: v('eposta'), tel: v('tel'), not: v('not'), kvkk: $('#kvkk').checked, mss: $('#mss').checked, ileti: $('#ileti').checked };
+    const ok = [setErr('ad', b.ad.length >= 2 ? '' : 'Adınızı yazın.'), setErr('soyad', b.soyad.length >= 2 ? '' : 'Soyadınızı yazın.'),
+      setErr('eposta', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.eposta) ? '' : 'Geçerli bir e-posta adresi yazın; örneğin ad@ornek.com.'),
+      setErr('tel', b.tel.replace(/\D/g, '').length >= 10 ? '' : 'Telefon numaranızı alan koduyla yazın.'),
+      setErr('kvkk', b.kvkk ? '' : 'Devam etmek için KVKK metnini onaylayın.'), setErr('mss', b.mss ? '' : 'Devam etmek için sözleşmeyi onaylayın.')];
+    S.buyer = Object.assign(b, { ok: ok.every(Boolean) });
+    if (!S.buyer.ok) { const first = f.querySelector('[aria-invalid=true]'); if (first) first.focus(); say('Formda düzeltilmesi gereken alanlar var.', true); return; }
+    location.hash = '#/odeme';
+  }
+  if (f.id === 'fpay') {
+    const kno = $('#kno').value.replace(/\D/g, ''), sk = $('#kskt').value, m = +sk.slice(0, 2), y = +sk.slice(3, 5);
+    const now = new Date(), cy = now.getFullYear() % 100, cm = now.getMonth() + 1;
+    const ok = [setErr('kad', $('#kad').value.trim().length >= 3 ? '' : 'Kart üzerindeki adı yazın.'),
+      setErr('kno', kno.length === 16 && luhn(kno) ? '' : 'Kart numarası geçersiz görünüyor. 16 haneyi kontrol edin.'),
+      setErr('kskt', /^\d\d\/\d\d$/.test(sk) && m >= 1 && m <= 12 && (y > cy || (y === cy && m >= cm)) ? '' : 'Son kullanma tarihini AA/YY biçiminde, geçmemiş bir tarih olarak yazın.'),
+      setErr('kcvc', /^\d{3}$/.test($('#kcvc').value) ? '' : 'Kartın arkasındaki 3 haneli kodu yazın.')];
+    if (!ok.every(Boolean)) { const first = f.querySelector('[aria-invalid=true]'); if (first) first.focus(); say('Kart bilgilerinde düzeltilmesi gereken alanlar var.', true); return; }
+    const btn = $('#paybtn'); btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> Ödeme işleniyor…'; say('Ödeme işleniyor.');
+    setTimeout(() => {
+      if (!S.cart.length) { render(); return; }
+      if (kno === '4000000000000002') {
+        S.payError = 'Bankanız işlemi onaylamadı (demo ret senaryosu).';
+        $('#payerr').innerHTML = `<div class="alert err" tabindex="-1" id="payerrbox"><p><b>Ödeme onaylanmadı.</b> ${esc(S.payError)}</p><p>Sandalyeleriniz hâlâ sizin için ayrılı. Kart bilgilerinizi kontrol edip tekrar deneyebilirsiniz.</p></div>`;
+        btn.disabled = false; btn.textContent = tl(cartTotal()) + ' öde';
+        const box = $('#payerrbox'); box.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' }); box.focus({ preventScroll: true });
+        say('Ödeme onaylanmadı. Sandalyeleriniz hâlâ ayrılı.', true); return;
+      }
+      const ev = getEv(S.cart[0].evId), pnr = genPNR(), tickets = [];
+      S.cart.forEach(i => { const t = getT(ev, i.tid); t.mine -= i.qty; t.sold += i.qty; for (let k = 0; k < i.qty; k++) tickets.push({ tid: t.id, code: `${pnr}-${String(tickets.length + 1).padStart(2, '0')}` }); });
+      S.orders[pnr] = { pnr, evId: ev.id, items: S.cart.map(i => ({ tid: i.tid, qty: i.qty })), seats: cartSeats(), total: cartTotal(), buyer: Object.assign({}, S.buyer), tickets };
+      S.cart = []; S.payError = null; location.hash = '#/onay/' + pnr;
+    }, 1300);
+  }
+});
+
+if (!location.hash.startsWith('#/')) { try { history.replaceState(null, '', '#/'); } catch (_) { /* bazı tarayıcılarda file:// kısıtı */ } }
+render();
+setTimeout(tick, 6000);
+</script>
+</body>
+</html>

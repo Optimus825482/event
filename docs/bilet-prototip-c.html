@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Merit Royal Bilet · Alternatif C</title>
+<style>
+:root{
+  --paper:#f6f2ea; --surface:#fffdf9; --surface-2:#f1ebdf; --ink:#171a2b; --ink-2:#3e4256; --muted:#5f616d;
+  --line:#e2d9c8; --line-2:#cfc4ad;
+  --navy:#1b2340; --navy-2:#2a3459; --gold:#c4a052; --gold-ink:#7a5a14; --gold-soft:#f4ebd6;
+  --ok:#2b6a4d; --ok-soft:#e4f0e8; --warn:#7f4c00; --warn-soft:#fbefd8; --err:#a12f28; --err-soft:#f9e5e2;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;
+  --shadow:0 1px 2px rgba(23,26,43,.05),0 10px 28px -16px rgba(23,26,43,.28);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:600;letter-spacing:-.005em;text-wrap:balance}
+h1{font-size:clamp(28px,7.4vw,40px);line-height:1.08}
+h2{font-size:20px;line-height:1.2}
+h3{font-size:18px;line-height:1.2}
+p{margin:0}
+[tabindex="-1"]:focus{outline:none}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px;border-radius:6px}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-ink);font-weight:600}
+.lead{color:var(--ink-2);font-size:16px;margin-top:6px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:rgba(246,242,234,.94);border-bottom:1px solid var(--line);backdrop-filter:saturate(1.2) blur(6px)}
+.top-in{max-width:1080px;margin:0 auto;height:56px;display:flex;align-items:center;gap:6px;padding:0 max(8px,env(safe-area-inset-left))}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--ink)}
+.icon-btn:hover{background:var(--surface-2)}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink);padding:8px;min-height:44px;align-items:center}
+.brand-mark{font-family:var(--serif);font-weight:600;letter-spacing:.24em;font-size:15px}
+.brand-sub{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-ink);border-left:1px solid var(--line-2);padding-left:10px}
+.proto{margin-left:auto;flex:none;font:600 10.5px/1.15 var(--sans);letter-spacing:.03em;color:var(--ink-2);background:var(--surface);border:1px dashed var(--line-2);border-radius:10px;padding:5px 10px;min-height:44px;cursor:pointer;text-align:left}
+.proto span{display:block;font-weight:500;color:var(--muted)}
+@media (max-width:419px){ .brand-sub{display:none} .brand-mark{letter-spacing:.16em;font-size:14px} }
+.vfill{display:flex;flex-direction:column;flex:1}
+
+/* layout */
+.flow{max-width:1080px;margin:0 auto;padding:0 16px}
+.col{display:flex;flex-direction:column;min-height:calc(100vh - 57px);min-height:calc(100svh - 57px);max-width:600px;margin:0 auto;width:100%}
+.col>form{display:flex;flex-direction:column;flex:1}
+.aside{display:none}
+.ev-strip{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);padding:12px 0 0}
+.ev-strip b{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-strip span{white-space:nowrap}
+.vhead{padding:18px 0 4px}
+.vhead h1+.lead{margin-top:8px}
+.blk{margin-top:26px}
+.blk>h2,.blk legend h2{margin-bottom:12px}
+.view{animation:rise .28s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* steps */
+.steps{padding-top:14px}
+.steps ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.steps li{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.steps li::before{content:"";display:block;height:3px;border-radius:3px;background:var(--line);margin-bottom:6px}
+.steps li.done::before{background:var(--gold)}
+.steps li.cur::before{background:var(--navy)}
+.steps li.cur{color:var(--ink);font-weight:600}
+.steps li.done{color:var(--ink-2)}
+
+/* buttons */
+.btn{min-height:52px;padding:0 22px;border-radius:14px;font-weight:600;font-size:16px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;line-height:1.15;text-align:center}
+.btn-primary{background:var(--navy);color:#fbf7ee;box-shadow:inset 0 0 0 1px rgba(196,160,82,.4),0 8px 18px -10px rgba(27,35,64,.7)}
+.btn-primary:hover{background:var(--navy-2)}
+.btn-primary:focus-visible{outline-color:var(--gold-ink)}
+.btn-primary[disabled]{opacity:.7;cursor:progress}
+.btn-ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line-2)}
+.btn-ghost:hover{border-color:var(--ink-2)}
+.btn-dark{background:#14182a;color:#fff;width:100%}
+.btn-block{width:100%}
+.link-btn{background:none;border:0;padding:10px 0;min-height:44px;color:var(--navy);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gold);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* sticky action bar */
+.bar{position:sticky;bottom:0;margin-top:auto;padding:16px 0 calc(14px + env(safe-area-inset-bottom));display:flex;gap:14px;align-items:center;z-index:6;background:linear-gradient(to top,var(--paper) 74%,rgba(246,242,234,0))}
+.bar-sum{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.3}
+.bar-sum b{display:block;color:var(--ink);font-size:17px;font-weight:650}
+.bar .btn{flex:none;max-width:62%}
+.spacer{height:28px}
+
+/* home */
+.home{max-width:1080px;margin:0 auto;padding:0 16px 40px}
+.feat{margin-top:16px;border-radius:20px;overflow:hidden;background:var(--navy);color:#fbf7ee;box-shadow:var(--shadow)}
+.feat-art{position:relative;aspect-ratio:16/10}
+.feat-art svg{position:absolute;inset:0;width:100%;height:100%}
+.feat-body{padding:18px 18px 20px}
+.feat .eyebrow{color:#e3c983}
+.feat h1{color:#fff;margin-top:6px}
+.feat p.lead{color:#d9dbe6}
+.feat-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:#e8e3d6}
+.feat-meta span{display:inline-flex;gap:6px;align-items:center}
+.feat-cta{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.feat-cta .btn{background:#f3e7c7;color:#14182a;box-shadow:none}
+.feat-cta .btn:hover{background:#fff}
+.feat-cta .btn:focus-visible{outline-color:#f3e7c7}
+.feat-cta small{color:#cfd2df;font-size:13px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:34px 0 12px}
+.evlist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.evc{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;width:100%;cursor:pointer;color:inherit}
+button.evc:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
+.evc-date{border-right:1px solid var(--line);padding-right:12px;text-align:center;line-height:1.05}
+.evc-date b{display:block;font-family:var(--serif);font-size:28px}
+.evc-date span{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink);font-weight:600}
+.evc h3{font-size:17px}
+.evc p{font-size:13.5px;color:var(--muted);margin-top:3px}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:3px 9px;border-radius:999px;margin-top:8px;background:var(--surface-2);color:var(--ink-2)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.evc-soon{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.evc-soon .chip{margin:0}
+.evc-soon .link-btn{padding:0 4px;font-size:14px}
+.trust{display:grid;gap:10px;margin-top:30px;padding:18px;border-top:1px solid var(--line);color:var(--ink-2);font-size:14px}
+.trust div{display:flex;gap:10px;align-items:flex-start}
+.foot{margin-top:24px;color:var(--muted);font-size:12.5px;text-align:center}
+
+/* event */
+.ev-hero{margin:0 -16px;position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--navy)}
+.ev-hero svg{position:absolute;inset:0;width:100%;height:100%}
+.facts{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px;font-size:14.5px;color:var(--ink-2)}
+.facts li{display:flex;gap:10px;align-items:flex-start}
+.facts svg{color:var(--gold-ink);margin-top:1px}
+.facts b{color:var(--ink);font-weight:600}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px}
+.step-btn{width:56px;height:56px;border-radius:12px;border:1px solid var(--line-2);background:var(--paper);font-size:26px;line-height:1;cursor:pointer;color:var(--ink)}
+.step-btn:hover:not([disabled]){border-color:var(--ink-2)}
+.step-btn[disabled]{opacity:.35;cursor:not-allowed}
+.stepper output{font-size:15px;color:var(--muted);text-align:center}
+.stepper output b{display:block;font-family:var(--serif);font-size:36px;line-height:1;color:var(--ink);font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0}
+.prefs-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pref{position:relative;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px 12px;cursor:pointer;min-height:104px}
+.pref input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pref-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--surface-2);color:var(--gold-ink);margin-bottom:4px}
+.pref-t{font-weight:650;font-size:14.5px;line-height:1.2}
+.pref-s{font-size:12.5px;color:var(--muted);line-height:1.25}
+.pref:has(input:checked){border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:#fff}
+.pref:has(input:checked) .pref-ic{background:var(--navy);color:#f3e7c7}
+.pref:has(input:focus-visible){outline:3px solid var(--navy);outline-offset:2px}
+.avail{margin-top:20px;display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.avail b{color:var(--ink)}
+.live{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted);min-height:20px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3b8f63;flex:none;box-shadow:0 0 0 0 rgba(59,143,99,.5);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(59,143,99,.45)}70%{box-shadow:0 0 0 7px rgba(59,143,99,0)}100%{box-shadow:0 0 0 0 rgba(59,143,99,0)}}
+.live b{color:var(--ink-2);font-weight:600}
+.more{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}
+.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink-2)}
+.prices{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.prices li{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.rules{margin:12px 0 4px;padding-left:18px;color:var(--ink-2);font-size:14px;display:grid;gap:6px}
+
+/* recommendations */
+.note{margin-top:14px;font-size:14px;background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px}
+.recs{display:grid;gap:12px;margin-top:14px}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:18px;position:relative;transition:border-color .15s,box-shadow .15s}
+.rec-main{display:grid;grid-template-columns:1fr 96px;gap:12px;padding:14px 14px 14px 16px;cursor:pointer}
+.rec-main input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.rec.is-sel{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy),var(--shadow);background:#fff}
+.rec:has(input:focus-visible){outline:3px solid var(--navy);outline-offset:2px}
+.rec-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rec-tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink)}
+.rec-tag.fresh{color:var(--ok)}
+.rec-check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;margin-left:auto;flex:none}
+.rec.is-sel .rec-check{background:var(--navy);border-color:var(--navy);color:#fff}
+.rec-check svg{width:14px;height:14px;stroke-width:2.4;opacity:0}
+.rec.is-sel .rec-check svg{opacity:1}
+.rec h3{margin-top:4px;font-size:20px}
+.rec h3 span{font-family:var(--sans);font-size:14px;font-weight:500;color:var(--muted)}
+.rec-reason{margin-top:6px;font-size:14.5px;color:var(--ink);font-weight:550}
+.rec-meta{margin-top:4px;font-size:13px;color:var(--muted)}
+.rec-price{margin-top:10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rec-price b{font-size:19px;font-weight:700}
+.rec-price small{font-size:12.5px;color:var(--muted)}
+.rec-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.rec-fig svg{width:96px;height:auto;display:block}
+.rec-fig figcaption{font-size:11.5px;color:var(--muted);line-height:1.25}
+.rec.is-gone{opacity:.62}
+.rec.is-gone h3{text-decoration:line-through;text-decoration-color:var(--err)}
+.rec.is-fresh{animation:fresh 1.6s ease-out}
+@keyframes fresh{0%{box-shadow:0 0 0 3px rgba(43,106,77,.45)}100%{box-shadow:0 0 0 0 rgba(43,106,77,0)}}
+.rec-alert{margin:0 14px 14px;padding:10px 12px;border-radius:12px;font-size:13.5px;background:var(--err-soft);color:var(--err)}
+.rec-alert .link-btn{color:var(--err);text-decoration-color:currentColor;padding:4px 0;min-height:40px}
+.rec-gone-msg{margin:0 14px 14px;font-size:13.5px;color:var(--err);font-weight:600}
+.under{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin-top:8px}
+.hint{font-size:12.5px;color:var(--muted)}
+.empty{margin-top:18px;padding:18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.empty p{margin-top:6px;color:var(--ink-2)}
+
+/* hold bar */
+.hold{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 0;overflow:hidden}
+.hold-row{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2);min-height:36px}
+.hold-row p{flex:1}
+.hold-row b{color:var(--ink);font-size:15px}
+.hold-row svg{color:var(--gold-ink)}
+.hold-ext{border:1px solid var(--warn);background:#fff;color:var(--warn);border-radius:10px;min-height:40px;padding:0 12px;font-weight:650;cursor:pointer;font-size:14px}
+.hold-track{height:3px;background:var(--surface-2);margin:10px -12px 0}
+.hold-track i{display:block;height:100%;background:var(--gold);width:100%;transition:width 1s linear}
+.hold.warn{background:var(--warn-soft);border-color:#ecd3a5}
+.hold.warn .hold-track i{background:var(--warn)}
+.hold.warn svg{color:var(--warn)}
+
+/* cart */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
+.ord-ev{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ord-ev .mini{width:60px;height:60px;border-radius:12px;overflow:hidden;flex:none;background:var(--navy)}
+.ord-ev .mini svg{width:100%;height:100%;display:block}
+.ord-ev b{display:block;font-family:var(--serif);font-size:17px}
+.ord-ev span{font-size:13px;color:var(--muted)}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.lines li small{display:block;color:var(--muted);font-size:12.5px}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px}
+.total b{font-size:22px}
+.total span{font-size:13px;color:var(--muted)}
+.info{display:grid;gap:10px;margin-top:16px;font-size:14px;color:var(--ink-2)}
+.info div{display:flex;gap:10px}
+.info svg{color:var(--gold-ink)}
+
+/* forms */
+.field{margin-top:16px}
+.field label{display:block;font-weight:600;font-size:14.5px;margin-bottom:6px}
+.field .help{font-size:12.5px;color:var(--muted);margin:-2px 0 6px}
+.inp{position:relative}
+.inp input{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line-2);background:#fff;padding:12px 44px 12px 14px;font-size:17px}
+.inp input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(27,35,64,.18)}
+.inp .ok-ic{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--ok);display:none}
+.field.is-ok .ok-ic{display:block}
+.field.is-err input{border-color:var(--err);background:#fffafa}
+.msg{font-size:13.5px;margin-top:6px;color:var(--err);display:none;gap:6px;align-items:flex-start}
+.field.is-err .msg{display:flex}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row2 .field{margin-top:16px}
+.check{display:flex;gap:12px;align-items:flex-start;margin-top:18px;font-size:14px;color:var(--ink-2);cursor:pointer}
+.check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--navy)}
+.check .link-btn{display:inline;min-height:0;padding:0;font-weight:600}
+.check-wrap .msg{margin-left:34px}
+.check-wrap.is-err .msg{display:flex}
+.guest{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px}
+.errsum{margin-top:16px;border-radius:14px;background:var(--err-soft);color:var(--err);padding:14px;font-size:14.5px}
+.errsum b{display:block;margin-bottom:2px}
+.errsum ul{margin:6px 0 0;padding-left:18px}
+.errsum a{color:inherit}
+
+/* pay */
+.demo{display:flex;gap:10px;align-items:flex-start;margin-top:14px;border-radius:14px;border:1px solid #e5c98c;background:var(--gold-soft);padding:12px 14px;font-size:14px;color:#4f3a0c}
+.demo b{display:block;font-size:14.5px;color:#3d2d08}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0 2px}
+.or::before,.or::after{content:"";height:1px;background:var(--line);flex:1}
+.testcards{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.testcards button{min-height:44px;border-radius:10px;border:1px dashed var(--line-2);background:var(--surface);padding:0 12px;font-size:13.5px;cursor:pointer;color:var(--ink-2)}
+.testcards button:hover{border-color:var(--ink-2)}
+.secure{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);margin-top:14px}
+
+/* done */
+.done-h{text-align:center;padding:26px 0 6px}
+.done-ic{width:56px;height:56px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 12px}
+.done-ic svg{width:28px;height:28px;stroke-width:2.2}
+.pnr{margin:18px auto 0;max-width:340px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.pnr small{display:block;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.pnr b{display:block;font:700 30px/1.15 ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;letter-spacing:.18em;margin-top:4px}
+.pnr span{font-size:12.5px;color:var(--muted)}
+.wallet{margin:22px -16px 0}
+.wallet-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 16px;margin-bottom:10px}
+.wallet-h span{font-size:13px;color:var(--muted)}
+.track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 16px;scroll-padding:0 16px;overscroll-behavior-x:contain}
+.track:focus-visible{outline-offset:-3px}
+.ticket{scroll-snap-align:start;flex:none;width:min(300px,82vw);border-radius:20px;background:#fff;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;position:relative}
+.tk-head{background:var(--navy);color:#f3e7c7;padding:14px 16px 16px}
+.tk-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.tk-row span:last-child{letter-spacing:.06em;color:#cfd2df}
+.tk-head h3{color:#fff;margin-top:10px;font-size:20px}
+.tk-head p{color:#cfd2df;font-size:13px;margin-top:2px}
+.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:0;padding:14px 16px}
+.tk-grid div{min-width:0}
+.tk-grid dt{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tk-grid dd{margin:2px 0 0;font-weight:650;font-size:15px}
+.tk-grid .big dd{font-family:var(--serif);font-size:26px;line-height:1}
+.tk-perf{height:0;border-top:2px dashed var(--line);margin:0 14px;position:relative}
+.tk-perf::before,.tk-perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--paper);border:1px solid var(--line)}
+.tk-perf::before{left:-25px}.tk-perf::after{right:-25px}
+.tk-qr{display:flex;flex-direction:column;align-items:center;padding:14px 16px 6px}
+.tk-qr svg{width:150px;height:150px}
+.tk-qr p{font:600 13px/1 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.08em;margin-top:8px}
+.tk-demo{margin:8px 14px 14px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:6px}
+.dots{display:flex;justify-content:center;gap:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line-2)}
+.dots i.on{background:var(--navy)}
+.find{display:grid;grid-template-columns:1fr 112px;gap:14px;align-items:center}
+.find h2{font-size:19px}
+.find p{font-size:14px;color:var(--ink-2);margin-top:6px}
+.find svg{width:112px;height:auto}
+.find .door{font-weight:650;color:var(--ink)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.acts .btn{min-height:48px;font-size:14.5px;padding:0 12px}
+
+/* aside (desktop) */
+.aside-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.aside-art{aspect-ratio:16/10;position:relative;background:var(--navy)}
+.aside-art svg{position:absolute;inset:0;width:100%;height:100%}
+.aside-b{padding:18px}
+.aside-b h2{font-size:24px;margin-top:6px}
+.aside-b p{font-size:14px;color:var(--ink-2);margin-top:6px}
+.aside-sum{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14px}
+.aside-sum div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.aside-sum .t{font-weight:700;font-size:16px;margin-top:6px}
+
+/* dialogs */
+dialog.sheet{border:0;padding:0;width:100%;max-width:600px;max-height:92vh;max-height:92svh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.25);overflow:auto}
+dialog.sheet::backdrop{background:rgba(23,26,43,.48)}
+dialog.sheet[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.sh-h{position:sticky;top:0;background:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px 8px 18px;border-bottom:1px solid var(--line);z-index:2}
+.sh-h::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;border-radius:4px;background:var(--line-2);transform:translateX(-50%)}
+.sh-h h2{font-size:19px;padding-top:6px}
+.sh-b{padding:14px 18px calc(18px + env(safe-area-inset-bottom))}
+.sh-b>p{color:var(--ink-2);font-size:15px}
+.sh-acts{display:grid;gap:10px;margin-top:18px}
+
+/* full plan */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid}
+.lg-ok{border-color:var(--navy);background:#fff}
+.lg-low{border-color:var(--line-2);background:var(--surface-2)}
+.lg-off{border-color:#d9d1c0;background:repeating-linear-gradient(45deg,#ece6d9 0 3px,#f8f5ee 3px 6px)}
+.lg-me{border-color:var(--gold-ink);background:var(--gold)}
+.plan{position:relative;width:100%;aspect-ratio:100/92;margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.plan .stage{position:absolute;left:28%;width:44%;top:4%;height:8%;background:var(--navy);color:#f3e7c7;border-radius:6px;display:grid;place-items:center;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+.plan .door{position:absolute;bottom:1.5%;font-size:10.5px;color:var(--muted);transform:translateX(-50%);letter-spacing:.06em}
+.pt{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;border:2px solid var(--navy);background:#fff;font-size:12.5px;font-weight:700;cursor:pointer;padding:0;display:grid;place-items:center;color:var(--ink)}
+.pt::before{content:"";position:absolute;inset:-5px}
+.pt.loca{border-radius:8px;width:30px;height:44px}
+.pt.low{border-color:var(--line-2);background:var(--surface-2);color:var(--muted)}
+.pt.off{border-color:#d9d1c0;color:#9a978e;background:repeating-linear-gradient(45deg,#ece6d9 0 3px,#f8f5ee 3px 6px)}
+.pt.me{background:var(--gold);border-color:var(--gold-ink);color:#1b1407}
+.pt[aria-pressed="true"]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--navy)}
+.pt.flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(161,47,40,.6)}100%{box-shadow:0 0 0 12px rgba(161,47,40,0)}}
+.pdet{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:96px}
+.pdet h3{font-size:18px}
+.pdet p{font-size:14px;color:var(--ink-2);margin-top:4px}
+.pdet .btn{margin-top:12px}
+.pdet .bad{color:var(--err)}
+.cf{display:grid;grid-template-columns:1fr 92px;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:16px}
+.cf .rec-tag{display:block}
+.cf h3{margin-top:4px}
+.cf p{font-size:14px;color:var(--ink-2);margin-top:4px}
+.cf svg{width:92px;height:auto}
+.scen{display:grid;gap:4px;margin-top:6px}
+.scen label{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.scen input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--navy);flex:none}
+.scen small{display:block;color:var(--muted);font-size:12.5px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#14182a;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;box-shadow:var(--shadow);max-width:calc(100% - 32px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+
+/* desktop */
+@media (min-width:960px){
+  .flow{display:grid;grid-template-columns:340px minmax(0,600px);gap:56px;justify-content:center;padding:0 32px}
+  .aside{display:block;padding-top:28px}
+  .aside-card{position:sticky;top:84px}
+  .col{margin:0}
+  .ev-strip,.ev-hero{display:none}
+  .vhead{padding-top:28px}
+  .home{padding:0 32px 56px}
+  .feat{display:grid;grid-template-columns:1.25fr 1fr;margin-top:28px}
+  .feat-art{aspect-ratio:auto;min-height:380px}
+  .feat-body{padding:40px 36px;display:flex;flex-direction:column;justify-content:center}
+  .feat h1{font-size:46px}
+  .evlist{grid-template-columns:repeat(3,1fr)}
+  .trust{grid-template-columns:repeat(3,1fr)}
+  dialog.sheet{margin:auto;border-radius:22px;max-height:88vh}
+  .bar{padding-bottom:22px}
+  .toast{bottom:32px}
+}
+@media (max-width:359px){
+  .prefs-g{grid-template-columns:1fr}
+  .pref{min-height:0;flex-direction:row;align-items:center;flex-wrap:wrap}
+  .rec-main{grid-template-columns:1fr}
+  .rec-fig{flex-direction:row}
+  .bar .btn{max-width:56%;padding:0 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="toast" role="status" id="toast"></div>
+
+<dialog class="sheet" id="dlgPlan" aria-labelledby="dlgPlanT"></dialog>
+<dialog class="sheet" id="dlgConflict" aria-labelledby="dlgConflictT"></dialog>
+<dialog class="sheet" id="dlgExpired" aria-labelledby="dlgExpiredT"></dialog>
+<dialog class="sheet" id="dlgDemo" aria-labelledby="dlgDemoT"></dialog>
+<dialog class="sheet" id="dlgKvkk" aria-labelledby="dlgKvkkT"></dialog>
+
+<noscript><p style="padding:24px">Bu prototip JavaScript gerektirir.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- yardımcılar ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TL = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY', minimumFractionDigits:0, maximumFractionDigits:0});
+const fmtTL = n => TL.format(n);
+const fmtDate = d => d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric', weekday:'long'});
+const fmtDay = d => d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', weekday:'long'});
+const monShort = d => d.toLocaleDateString('tr-TR', {month:'short'}).replace('.', '');
+const capTR = s => s ? s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1) : s;
+const pad = n => String(n).padStart(2, '0');
+const sum = a => a.reduce((x, y) => x + y, 0);
+function rng(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let uid = 0;
+
+const IC = {
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  glass:'<path d="M8 3h8l-1 7a3 3 0 0 1-6 0L8 3zM12 13v7M8.5 20h7"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  stage:'<path d="M4 18h16M6 18V9l6-4 6 4v9"/><path d="M10 18v-5h4v5"/>',
+  tag:'<path d="M3.5 12.5V4.5h8l9 9-8 8-9-9z"/><circle cx="8" cy="9" r="1.4"/>',
+  crown:'<path d="M4 18h16M5 15l-1-8 5 4 3-6 3 6 5-4-1 8H5z"/>',
+  map:'<path d="M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2-6-2zM9 4.5v13M15 6.5v13"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  wallet:'<rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M15.5 14.5h2"/>',
+  user:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  alert:'<path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17h.01"/>',
+  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
+  seat:'<path d="M7 11V5.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5.5V11M5 11h14v4H5zM7 15v5M17 15v5"/>'
+};
+const icon = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n]}</svg>`;
+
+/* ---------- veri ---------- */
+const CATS = {
+  vip:{name:'VIP Sahne Önü', base:6500},
+  gold:{name:'Gold', base:4250},
+  silver:{name:'Silver', base:2750},
+  loca:{name:'Loca', base:5500}
+};
+const THEMES = {
+  gold:['#141a33','#2b2747','#d9b866'],
+  blue:['#0f2034','#1d3a57','#a9c3df'],
+  rose:['#26172a','#4a2238','#e0aab0'],
+  green:['#10241f','#1f3d35','#b9d3b0']
+};
+const EVENTS = [
+  {id:'gala', title:'Yılbaşı Gala Gecesi', artist:'Leyla Eren ve Merit Royal Orkestrası', kind:'Gala yemeği ve konser', date:new Date(2026,11,31), doors:'20:00', start:'21:00', theme:'gold', mult:1, seed:11, status:'on', featured:true,
+   incl:'Beş servisli gala menüsü ve gece yarısı ikramı fiyata dahil', desc:'Canlı orkestra, gece yarısı geri sayımı ve sabaha kadar dans.'},
+  {id:'caz', title:'Caz Akşamı', artist:'Deniz Karaca Quartet', kind:'Konser', date:new Date(2026,11,12), doors:'20:00', start:'21:30', theme:'blue', mult:.5, seed:4, status:'on',
+   incl:'Karşılama içeceği fiyata dahil', desc:'Standartlar ve yeni besteler; iki set.'},
+  {id:'tango', title:'Tango Gecesi', artist:'Orquesta del Sur ve dansçılar', kind:'Gösteri', date:new Date(2027,0,23), doors:'20:30', start:'21:30', theme:'green', mult:.7, seed:5, status:'soon', saleOpens:new Date(2026,11,5,12,0),
+   incl:'Akşam yemeği fiyata dahil', desc:''},
+  {id:'sevgi', title:'Sevgililer Günü Galası', artist:'Arda Sezer', kind:'Gala yemeği ve konser', date:new Date(2027,1,14), doors:'20:00', start:'21:00', theme:'rose', mult:.85, seed:9, status:'on',
+   incl:'Dört servisli menü fiyata dahil', desc:'Akustik başlayan, orkestrayla süren bir gece.'}
+];
+
+function buildTables(ev){
+  const r = rng(ev.seed);
+  const T = [];
+  const rows = [{cat:'vip',cap:10},{cat:'gold',cap:10},{cat:'gold',cap:10},{cat:'silver',cap:12},{cat:'silver',cap:12}];
+  let num = 1;
+  rows.forEach((row, ri) => {
+    for (let c = 1; c <= 6; c++){
+      T.push({id:String(num), label:'Masa ' + num, cat:row.cat, cap:row.cap, row:ri + 1, col:c, x:17 + (c - 1) * 13.2, y:25 + ri * 14.2, sold:0, held:0, closed:false});
+      num++;
+    }
+  });
+  [['L1','sol',5,38,2],['L2','sol',5,62,3],['L3','sağ',95,38,2],['L4','sağ',95,62,3]].forEach(([id, side, x, y, row]) => {
+    T.push({id, label:'Loca ' + id.slice(1), cat:'loca', cap:6, row, col:side === 'sol' ? 0 : 7, side, x, y, sold:0, held:0, closed:false});
+  });
+  const fill = {vip:.62, gold:.5, silver:.34, loca:.4};
+  T.forEach(t => { t.sold = Math.min(t.cap, Math.floor(r() * t.cap * fill[t.cat] * 1.7)); });
+  ['3','4','9','L1'].forEach(id => { const t = T.find(x => x.id === id); t.closed = true; t.sold = 0; });
+  if (ev.id === 'gala'){
+    const set = {'1':6,'2':10,'5':3,'6':8,'7':4,'8':10,'10':2,'11':5,'12':7,'15':0,'L2':0,'L3':2,'L4':6};
+    Object.entries(set).forEach(([id, s]) => { T.find(x => x.id === id).sold = s; });
+  }
+  return T;
+}
+EVENTS.forEach(ev => {
+  ev.prices = {};
+  Object.keys(CATS).forEach(k => { ev.prices[k] = Math.round(CATS[k].base * ev.mult / 50) * 50; });
+  ev.tables = buildTables(ev);
+});
+
+/* ---------- durum ---------- */
+const S = {
+  view:'home', ev:null, party:2, pref:'yakin',
+  recs:[], custom:null, sel:null, recNote:'', planSel:null,
+  hold:null, ext:0, warned:false,
+  buyer:{name:'', email:'', phone:'', consent:false, optin:false}, bt:{},
+  card:{name:'', num:'', exp:'', cvc:''}, ct:{},
+  payError:'', paying:false, busy:false, order:null,
+  scen:{live:true, conflict:true, soldout:true}, conflictUsed:false, soldoutUsed:false, soldoutT:null,
+  liveMsg:null, conflict:null, first:true
+};
+const T = id => S.ev.tables.find(t => t.id === id);
+const PREFS = {
+  yakin:{t:'Sahneye yakın', s:'Önce konum', ic:'stage'},
+  ucuz:{t:'En uygun fiyat', s:'Önce bütçe', ic:'tag'},
+  loca:{t:'Loca', s:'Özel, yükseltilmiş', ic:'crown'}
+};
+
+/* ---------- öneri motoru ---------- */
+const rem = t => t.closed ? 0 : Math.max(0, t.cap - t.sold - t.held);
+// organizasyon kuralı: alım masada tek boş sandalye bırakamaz
+const fits = (t, n) => { const r = rem(t); return r >= n && r - n !== 1; };
+const leavesOne = (t, n) => rem(t) - n === 1;
+const priceOf = t => S.ev.prices[t.cat];
+const sideOf = t => t.cat === 'loca' ? t.side : (t.col <= 2 ? 'sol' : t.col >= 5 ? 'sağ' : 'orta');
+const where = t => t.cat === 'loca' ? `${capTR(t.side)} loca, yükseltilmiş` : `Sahneden ${t.row}. sıra, ${sideOf(t)}`;
+const prox = t => t.cat === 'loca' ? t.row * 100 + 60 : t.row * 100 + Math.abs(t.col - 3.5) * 12;
+const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.2);
+const recFits = rec => rec.parts.every(p => fits(T(p.tid), p.n));
+const recTotal = rec => sum(rec.parts.map(p => p.n * priceOf(T(p.tid))));
+const recTitle = rec => rec.parts.map(p => T(p.tid).label).join(' + ');
+
+function score(t, n, pref){
+  const priv = (t.sold === 0 && rem(t) === n) ? 8 : 0;
+  if (pref === 'ucuz') return priceOf(t) + prox(t) / 1000;
+  if (pref === 'loca') return (t.cat === 'loca' ? 0 : 5000) + prox(t) - priv;
+  return prox(t) - priv;
+}
+function mkRec(parts, tag){ return {key:parts.map(p => p.tid + ':' + p.n).join('|') + ':' + (++uid), parts, tag}; }
+
+function recommend(){
+  const n = S.party, pref = S.pref;
+  S.recNote = '';
+  const cand = S.ev.tables.filter(t => fits(t, n)).sort((a, b) => score(a, n, pref) - score(b, n, pref));
+  if (!cand.length) return pairRecs(n, pref);
+  if (pref === 'loca' && cand[0].cat !== 'loca') S.recNote = `${n} kişi için uygun loca kalmadı. Size sahneye en yakın masaları öneriyoruz.`;
+  const p = [cand[0]];
+  const p1 = cand.find(t => t !== p[0] && (t.cat !== p[0].cat || t.row !== p[0].row || sideOf(t) !== sideOf(p[0])));
+  if (p1) p.push(p1);
+  let p2, tag3;
+  const rest = cand.filter(t => !p.includes(t));
+  if (pref === 'ucuz'){
+    p2 = rest.filter(t => prox(t) < prox(p[0])).sort((a, b) => prox(a) - prox(b))[0];
+    tag3 = 'Sahneye daha yakın';
+  } else {
+    p2 = rest.filter(t => priceOf(t) < priceOf(p[0])).sort((a, b) => priceOf(a) - priceOf(b) || prox(a) - prox(b))[0];
+    tag3 = 'Daha uygun fiyatlı';
+  }
+  if (!p2){ p2 = rest[0]; tag3 = 'Alternatif'; }
+  if (p2) p.push(p2);
+  return p.map((t, i) => mkRec([{tid:t.id, n}], i === 0 ? 'En iyi eşleşme' : i === 1 ? 'Alternatif' : tag3));
+}
+
+function pairRecs(n, pref){
+  const out = [];
+  for (let row = 1; row <= 5; row++){
+    const rt = S.ev.tables.filter(t => t.cat !== 'loca' && t.row === row).sort((a, b) => a.col - b.col);
+    for (let i = 0; i < rt.length - 1; i++){
+      const a = rt[i], b = rt[i + 1];
+      for (let x = Math.min(rem(a), n - 2); x >= 2; x--){
+        const y = n - x;
+        if (y >= 2 && fits(a, x) && fits(b, y)){ out.push({a, b, x, y}); break; }
+      }
+    }
+  }
+  out.sort((m, k) => score(m.a, n, pref) - score(k.a, n, pref));
+  if (out.length) S.recNote = `Tek masada ${n} kişilik yer kalmadı. Grubunuzu yan yana iki masaya yerleştiren seçenekler:`;
+  return out.slice(0, 3).map((o, i) => mkRec([{tid:o.a.id, n:o.x}, {tid:o.b.id, n:o.y}], i === 0 ? 'En iyi eşleşme' : 'Alternatif'));
+}
+
+function nextBest(lost, n, exclude = []){
+  const c = S.ev.tables.filter(t => t.id !== lost.id && !exclude.includes(t.id) && fits(t, n));
+  c.sort((a, b) => ((a.cat === lost.cat ? 0 : 1) - (b.cat === lost.cat ? 0 : 1)) * 1000 + dist(a, lost) - dist(b, lost));
+  return c[0] || null;
+}
+function relWhere(t, lost){
+  if (t.cat !== 'loca' && lost.cat !== 'loca'){
+    if (t.row === lost.row){ const d = Math.abs(t.col - lost.col); return `Aynı sırada, ${d} masa ${t.col > lost.col ? 'sağda' : 'solda'}`; }
+    const d = t.row - lost.row;
+    return `${Math.abs(d)} sıra ${d > 0 ? 'geride' : 'önde'}, ${sideOf(t)} tarafta`;
+  }
+  return where(t);
+}
+function priceDiff(t, ref){
+  const d = priceOf(t) - priceOf(ref);
+  if (d === 0) return 'Aynı fiyat';
+  return d > 0 ? `Kişi başı ${fmtTL(d)} fazla` : `Kişi başı ${fmtTL(-d)} daha uygun`;
+}
+
+function reasonFor(rec){
+  const n = S.party;
+  if (rec.parts.length > 1) return `Yan yana iki masa: ${rec.parts.map(p => p.n).join(' + ')} kişi`;
+  const t = T(rec.parts[0].tid);
+  const best = S.recs[0] ? T(S.recs[0].parts[0].tid) : t;
+  switch (rec.tag){
+    case 'En iyi eşleşme':
+      if (S.pref === 'ucuz') return `${n} kişi için en düşük toplam fiyat`;
+      if (S.pref === 'loca' && t.cat === 'loca') return 'Özel loca: salona yukarıdan bakış, ayrı servis';
+      return `${n} kişi için sahneye en yakın uygun masa`;
+    case 'Daha uygun fiyatlı': return `Toplamda ${fmtTL((priceOf(best) - priceOf(t)) * n)} daha uygun`;
+    case 'Sahneye daha yakın': { const d = priceOf(t) - priceOf(best); return d > 0 ? `Sahneye daha yakın; kişi başı ${fmtTL(d)} fark` : 'Sahneye daha yakın, aynı fiyat'; }
+    case 'Sizin seçiminiz': return 'Salon planından siz seçtiniz';
+    case 'Yeni öneri': return 'Tükenen masanın yerine en yakın seçenek';
+    default: return t.cat === best.cat ? `Aynı fiyat, ${t.cat === 'loca' ? where(t).toLocaleLowerCase('tr-TR') : `${t.row}. sıra ${sideOf(t)} tarafta`}` : `${CATS[t.cat].name} bölümünde iyi bir konum`;
+  }
+}
+function shareLine(t, n){
+  const r = rem(t);
+  if (t.sold === 0 && r === n) return 'Masanın tamamı sizin, başka grup oturmaz';
+  if (t.sold > 0) return `Paylaşımlı masa: ${t.sold} misafir daha olacak`;
+  return `Kalan ${r - n} sandalye başka misafirlere satılabilir`;
+}
+
+/* ---------- SVG ---------- */
+function thumb(ids, cls = ''){
+  let s = `<svg class="${cls}" viewBox="0 0 100 92" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="99" height="91" rx="7" fill="#fffdf9" stroke="#e2d9c8"/><rect x="28" y="5" width="44" height="7" rx="2" fill="#1b2340"/>`;
+  let hi = '';
+  S.ev.tables.forEach(t => {
+    const on = ids.includes(t.id);
+    const fill = on ? '#c4a052' : t.closed ? '#f6f2ea' : rem(t) === 0 ? '#d6cdba' : '#ebe4d5';
+    const stroke = on ? '#7a5a14' : t.closed ? '#d6cdba' : 'none';
+    const shp = t.cat === 'loca'
+      ? `<rect x="${t.x - 2.6}" y="${t.y - 6}" width="5.2" height="12" rx="1.4" fill="${fill}" stroke="${stroke}" stroke-width=".8"/>`
+      : `<circle cx="${t.x}" cy="${t.y}" r="${on ? 4.4 : 3.6}" fill="${fill}" stroke="${stroke}" stroke-width=".8"/>`;
+    if (on) hi += `<circle cx="${t.x}" cy="${t.y}" r="8" fill="none" stroke="#c4a052" stroke-width="1.2" opacity=".55"/>` + shp;
+    else s += shp;
+  });
+  return s + hi + '</svg>';
+}
+function poster(ev){
+  const th = THEMES[ev.theme]; const k = ++uid; const r = rng(ev.seed * 7);
+  let stars = '';
+  for (let i = 0; i < 26; i++) stars += `<circle cx="${(r() * 400).toFixed(1)}" cy="${(r() * 150).toFixed(1)}" r="${(r() * 1.3 + .3).toFixed(2)}" fill="${th[2]}" opacity="${(r() * .6 + .2).toFixed(2)}"/>`;
+  return `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th[0]}"/><stop offset="1" stop-color="${th[1]}"/></linearGradient>
+  <radialGradient id="l${k}" cx="50%" cy="0%" r="85%"><stop offset="0" stop-color="${th[2]}" stop-opacity=".42"/><stop offset="1" stop-color="${th[2]}" stop-opacity="0"/></radialGradient></defs>
+  <rect width="400" height="250" fill="url(#g${k})"/><rect width="400" height="250" fill="url(#l${k})"/>
+  <g fill="${th[2]}"><path d="M176 0L52 250h70z" opacity=".09"/><path d="M224 0l124 250h-70z" opacity=".09"/><path d="M200 0l-34 250h68z" opacity=".13"/></g>
+  ${stars}
+  <g fill="none" stroke="${th[2]}"><circle cx="200" cy="318" r="118" stroke-opacity=".6"/><circle cx="200" cy="318" r="146" stroke-opacity=".32"/><circle cx="200" cy="318" r="176" stroke-opacity=".16"/></g>
+  <rect x="120" y="214" width="160" height="1.5" fill="${th[2]}" opacity=".8"/>
+  </svg>`;
+}
+function qr(str){
+  const N = 25; let h = 2166136261;
+  for (const c of str){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const r = rng(h >>> 0);
+  const finder = (x, y) => (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
+  let d = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!finder(x, y) && r() < .48) d += `M${x} ${y}h1v1h-1z`;
+  [[0,0],[N - 7,0],[0,N - 7]].forEach(([x, y]) => { d += `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`; });
+  return `<svg viewBox="-2 -2 29 29" role="img" aria-label="Bilet QR kodu (örnek, demo)"><rect x="-2" y="-2" width="29" height="29" fill="#fff"/><path d="${d}" fill="#171a2b" fill-rule="evenodd"/></svg>`;
+}
+
+/* ---------- ortak parçalar ---------- */
+function header(){
+  const back = S.view !== 'home';
+  const lbl = S.view === 'done' ? 'Ana sayfaya dön' : 'Geri';
+  return `<header class="top"><div class="top-in">
+    ${back ? `<button class="icon-btn" data-act="back" data-fk="back" aria-label="${lbl}">${icon('back')}</button>` : ''}
+    <a class="brand" href="#" data-act="home" aria-label="Merit Royal Bilet, ana sayfa"><span class="brand-mark">MERIT ROYAL</span><span class="brand-sub">Bilet</span></a>
+    <button class="proto" type="button" data-act="demo" aria-haspopup="dialog" aria-label="Prototip — Alternatif C: Hızlı satın alma. Demo senaryolarını aç">Prototip — Alternatif C<span>Hızlı satın alma</span></button>
+  </div></header>`;
+}
+function steps(cur){
+  const L = ['Kişi', 'Masa', 'Sepet', 'Bilgiler', 'Ödeme'];
+  return `<nav class="steps" aria-label="Satın alma adımları"><p class="sr">Adım ${cur} / 5: ${L[cur - 1]}</p><ol>${L.map((l, i) =>
+    `<li class="${i + 1 < cur ? 'done' : i + 1 === cur ? 'cur' : ''}" ${i + 1 === cur ? 'aria-current="step"' : ''}>${l}</li>`).join('')}</ol></nav>`;
+}
+function evStrip(){
+  return `<div class="ev-strip"><b>${esc(S.ev.title)}</b><span>${fmtDay(S.ev.date)}</span></div>`;
+}
+function liveLine(inPlan){
+  const m = S.liveMsg;
+  return `<p class="live" ${inPlan ? '' : 'id="liveLine"'}><span class="dot" aria-hidden="true"></span><span><b>Canlı</b> · ${m ? esc(m.text) : 'Masa durumları anlık güncellenir'}</span></p>`;
+}
+function holdBar(){
+  return `<div class="hold" id="hold" role="group" aria-label="Ayırma süresi">
+    <div class="hold-row">${icon('clock')}<p><span id="holdMsg">Yerleriniz sizin için ayrıldı</span> <b id="holdTime" class="tnum">10:00</b></p>
+    <button type="button" class="hold-ext" id="holdExt" data-act="extend" hidden>+5 dk süre</button></div>
+    <div class="hold-track"><i id="holdProg"></i></div></div>`;
+}
+function bar(sumHtml, btnHtml){ return `<div class="spacer"></div><div class="bar"><div class="bar-sum">${sumHtml}</div>${btnHtml}</div>`; }
+function aside(){
+  const ev = S.ev;
+  let sm = '';
+  const src = S.view === 'done' && S.order ? S.order.parts : (S.hold ? S.hold.parts : null);
+  if (src){
+    sm = `<div class="aside-sum">${src.map(p => { const t = T(p.tid); return `<div><span>${t.label} · ${p.n} kişi</span><span>${fmtTL(p.n * priceOf(t))}</span></div>`; }).join('')}
+      <div class="t"><span>Toplam</span><span>${fmtTL(sum(src.map(p => p.n * priceOf(T(p.tid)))))}</span></div></div>`;
+  }
+  return `<aside class="aside" aria-label="Etkinlik özeti"><div class="aside-card"><div class="aside-art">${poster(ev)}</div><div class="aside-b">
+    <p class="eyebrow">${esc(ev.kind)}</p><h2>${esc(ev.title)}</h2><p>${esc(ev.artist)}</p>
+    <p>${fmtDate(ev.date)}<br>Kapı ${ev.doors} · Başlangıç ${ev.start}</p>${sm}</div></div></aside>`;
+}
+
+/* ---------- görünümler ---------- */
+function vHome(){
+  const f = EVENTS.find(e => e.featured);
+  const others = EVENTS.filter(e => !e.featured);
+  const minP = e => Math.min(...Object.values(e.prices));
+  const left = e => sum(e.tables.map(rem));
+  return `<main class="home view" id="main">
+    <h1 class="sr" tabindex="-1">Merit Royal etkinlikleri</h1>
+    <article class="feat">
+      <div class="feat-art">${poster(f)}</div>
+      <div class="feat-body">
+        <p class="eyebrow">Öne çıkan · Merit Royal Ballroom</p>
+        <h2 style="font-size:clamp(28px,7.4vw,46px);line-height:1.06;color:#fff;margin-top:8px">${esc(f.title)}</h2>
+        <p class="lead">${esc(f.artist)}</p>
+        <div class="feat-meta"><span>${icon('cal')}${fmtDay(f.date)}</span><span>${icon('clock')}Kapı ${f.doors}</span></div>
+        <div class="feat-cta"><button class="btn" data-act="open" data-id="${f.id}" data-fk="open-${f.id}">Hızlı bilet al</button>
+          <small>Kişi başı ${fmtTL(minP(f))}’den başlayan<br>KDV dahil, ek ücret yok</small></div>
+      </div>
+    </article>
+    <div class="sec-h"><h2>Yaklaşan etkinlikler</h2></div>
+    <ul class="evlist">${others.map(e => {
+      const d = `<div class="evc-date" aria-hidden="true"><b>${e.date.getDate()}</b><span>${monShort(e.date)}</span></div>`;
+      if (e.status === 'soon') return `<li><div class="evc">${d}<div><h3>${esc(e.title)}</h3><p>${esc(e.artist)} · ${fmtDay(e.date)}</p>
+        <div class="evc-soon"><span class="chip">Satış ${fmtDay(e.saleOpens)} 12:00’de</span><button class="link-btn" data-act="remind">Hatırlat</button></div></div></div></li>`;
+      const lf = left(e);
+      return `<li><button class="evc" data-act="open" data-id="${e.id}" data-fk="open-${e.id}">${d}<div><h3>${esc(e.title)}</h3><p>${esc(e.artist)} · ${fmtDay(e.date)}</p>
+        <span class="chip ${lf < 120 ? 'warn' : 'ok'}">${lf < 120 ? 'Az yer kaldı' : 'Satışta'} · ${fmtTL(minP(e))}’den</span></div></button></li>`;
+    }).join('')}</ul>
+    <div class="trust">
+      <div>${icon('tag')}<span><b>Gördüğünüz fiyat, ödediğiniz fiyat.</b> KDV dahil; hizmet bedeli eklenmez.</span></div>
+      <div>${icon('seat')}<span><b>Masa seçin, adet alın.</b> Sandalye numarası yok; masanızda dilediğiniz yere oturursunuz.</span></div>
+      <div>${icon('user')}<span><b>Üyelik gerekmez.</b> E-biletiniz ve PNR kodunuz e-postanıza gelir.</span></div>
+    </div>
+    <p class="foot">Merit Royal Hotel &amp; Casino · Bu sayfa bir tasarım prototipidir; gerçek satış yapılmaz.</p>
+  </main>`;
+}
+
+function vEvent(){
+  const ev = S.ev, n = S.party;
+  const okT = ev.tables.filter(t => fits(t, n) && (S.pref !== 'loca' || t.cat === 'loca'));
+  const prices = Object.values(ev.prices);
+  const what = S.pref === 'loca' ? 'loca' : 'masa';
+  let avail;
+  if (okT.length) avail = `${n} kişi için şu an <b>${okT.length} ${what}</b> uygun. Kişi başı ${fmtTL(Math.min(...prices))} – ${fmtTL(Math.max(...prices))}, KDV dahil.`;
+  else if (S.pref === 'loca') avail = `${n} kişi için uygun loca yok; size sahneye en yakın masaları önereceğiz.`;
+  else avail = `Tek masada ${n} kişilik yer kalmadı; yan yana iki masa önereceğiz.`;
+  return `<div class="ev-hero">${poster(ev)}</div>
+  ${steps(1)}
+  <header class="vhead"><p class="eyebrow">${esc(ev.kind)}</p><h1 tabindex="-1">${esc(ev.title)}</h1><p class="lead">${esc(ev.artist)}</p></header>
+  <ul class="facts">
+    <li>${icon('cal')}<span><b>${fmtDate(ev.date)}</b><br>Kapı ${ev.doors} · Başlangıç ${ev.start}</span></li>
+    <li>${icon('pin')}<span>Merit Royal Ballroom</span></li>
+    <li>${icon('glass')}<span>${esc(ev.incl)}</span></li>
+  </ul>
+  <section class="blk" aria-labelledby="hP"><h2 id="hP">Kaç kişisiniz?</h2>
+    <div class="stepper">
+      <button type="button" class="step-btn" data-act="dec" data-fk="dec" aria-label="Bir kişi azalt" ${n <= 1 ? 'disabled' : ''}>−</button>
+      <output id="partyOut" aria-live="polite"><b class="tnum">${n}</b>kişi</output>
+      <button type="button" class="step-btn" data-act="inc" data-fk="inc" aria-label="Bir kişi artır" ${n >= 20 ? 'disabled' : ''}>+</button>
+    </div>
+  </section>
+  <fieldset class="blk"><legend><h2>Sizin için en önemlisi?</h2></legend>
+    <div class="prefs-g">${Object.entries(PREFS).map(([k, p]) => `<label class="pref"><input type="radio" name="pref" value="${k}" data-fk="pref-${k}" ${S.pref === k ? 'checked' : ''}>
+      <span class="pref-ic">${icon(p.ic)}</span><span class="pref-t">${p.t}</span><span class="pref-s">${p.s}</span></label>`).join('')}</div>
+  </fieldset>
+  <p class="avail">${icon('info')}<span>${avail}</span></p>
+  ${liveLine()}
+  <details class="more"><summary>Fiyatlar ve masa kuralları</summary>
+    <ul class="prices">${Object.keys(CATS).map(k => `<li><span>${CATS[k].name}</span><b>${fmtTL(ev.prices[k])} <small class="muted">/ kişi</small></b></li>`).join('')}</ul>
+    <ul class="rules"><li>Bilet masa için satılır; sandalye numarası yoktur.</li><li>Masalar paylaşımlı olabilir; öneride kaç misafirle oturacağınız yazar.</li><li>Bir alım masada tek boş sandalye bırakamaz.</li><li>Bazı masalar davetli misafirlere ayrılmıştır ve satışta değildir.</li></ul>
+  </details>
+  ${bar(`<b>${n} kişi</b>${PREFS[S.pref].t}`, `<button class="btn btn-primary" data-act="find" data-fk="find">Masaları öner</button>`)}`;
+}
+
+function recCard(rec){
+  const n = S.party;
+  const t0 = T(rec.parts[0].tid);
+  const sel = S.sel === rec.key;
+  const ok = recFits(rec);
+  const total = recTotal(rec);
+  const ids = rec.parts.map(p => p.tid);
+  const single = rec.parts.length === 1;
+  const seats = single ? `${t0.cap} kişilik masa · ${rem(t0)} boş sandalye` : rec.parts.map(p => `${T(p.tid).label}: ${p.n} kişi`).join(' · ');
+  const meta = single ? shareLine(t0, n) : 'Masalar yan yana; biletlerde iki masa ayrı yazar';
+  const tagCls = rec.tag === 'Yeni öneri' ? 'rec-tag fresh' : 'rec-tag';
+  let after = '';
+  if (rec.gone) after = `<p class="rec-gone-msg">Bu masa az önce tükendi. Yerine yeni öneri hazırlanıyor…</p>`;
+  else if (!ok) after = `<div class="rec-alert" role="alert"><b>Siz bakarken bu masada yer satıldı.</b> ${n} kişilik yer kalmadı.<br><button type="button" class="link-btn" data-act="nextbest" data-key="${rec.key}" data-fk="nb-${rec.key}">Sıradaki en iyi eşleşmeyi göster</button></div>`;
+  return `<div class="rec ${sel ? 'is-sel' : ''} ${rec.gone ? 'is-gone' : ''} ${rec.fresh ? 'is-fresh' : ''}">
+    <label class="rec-main">
+      <input type="radio" name="rec" value="${rec.key}" data-fk="r-${rec.key}" ${sel ? 'checked' : ''} ${rec.gone ? 'disabled' : ''}>
+      <div>
+        <div class="rec-top"><span class="${tagCls}">${rec.tag}</span><span class="rec-check" aria-hidden="true">${icon('check')}</span></div>
+        <h3>${recTitle(rec)} <span>· ${single ? CATS[t0.cat].name : 'Yan yana'}</span></h3>
+        <p class="rec-reason">${reasonFor(rec)}</p>
+        <p class="rec-meta">${meta}</p>
+        <p class="rec-meta">${seats}</p>
+        <p class="rec-price"><b>${fmtTL(total)}</b><small>${n} kişi · kişi başı ${fmtTL(priceOf(t0))}</small></p>
+      </div>
+      <figure class="rec-fig">${thumb(ids)}<figcaption>Salonda: ${single ? where(t0) : where(t0) + ' ve yanı'}</figcaption></figure>
+    </label>${after}</div>`;
+}
+
+function vSuggest(){
+  const list = (S.custom ? [S.custom] : []).concat(S.recs);
+  const n = S.party;
+  const selRec = list.find(r => r.key === S.sel);
+  let body;
+  if (!list.length){
+    body = `<div class="empty"><h2>Bu kişi sayısı için yer kalmadı</h2><p>Kişi sayısını azaltarak yeniden deneyebilir ya da salon planında kalan yerlere bakabilirsiniz.</p>
+      <div class="sh-acts"><button class="btn btn-ghost" data-act="back">Kişi sayısını değiştir</button></div></div>`;
+  } else {
+    body = `<fieldset class="recs"><legend class="sr">Önerilen masalar, birini seçin</legend>${list.map(recCard).join('')}</fieldset>`;
+  }
+  const btn = S.busy
+    ? `<button class="btn btn-primary" aria-disabled="true" aria-busy="true" data-fk="reserve"><span class="spin" aria-hidden="true"></span>Ayrılıyor…</button>`
+    : `<button class="btn btn-primary" data-act="reserve" data-fk="reserve" ${selRec ? '' : 'disabled'}>Ayır ve devam et</button>`;
+  return `${evStrip()}${steps(2)}
+  <header class="vhead"><h1 tabindex="-1">Size en uygun masalar</h1>
+    <p class="lead">${n} kişi · ${PREFS[S.pref].t.toLocaleLowerCase('tr-TR')} önceliğiyle. Biletinizde masa yazar; masadaki yerinizi siz seçersiniz.</p></header>
+  ${S.recNote ? `<p class="note">${S.recNote}</p>` : ''}
+  ${liveLine()}
+  ${body}
+  <div class="under"><button type="button" class="link-btn" data-act="plan" data-fk="plan">${icon('map')}Salon planının tamamını gör</button>
+  <span class="hint">Kişi sayısını değiştirmek için geri dönün.</span></div>
+  ${bar(selRec ? `<b>${fmtTL(recTotal(selRec))}</b>${recTitle(selRec)} · ${n} kişi` : '<b>Masa seçin</b>', btn)}`;
+}
+
+function vCart(){
+  const h = S.hold, ev = S.ev;
+  return `${evStrip()}${steps(3)}${holdBar()}
+  <header class="vhead"><h1 tabindex="-1">Sepetiniz</h1></header>
+  <div class="card">
+    <div class="ord-ev"><div class="mini">${poster(ev)}</div><div><b>${esc(ev.title)}</b><span>${fmtDate(ev.date)} · Kapı ${ev.doors}</span></div></div>
+    <ul class="lines">${h.parts.map(p => { const t = T(p.tid); return `<li><span>${t.label} · ${CATS[t.cat].name}<small>${p.n} bilet × ${fmtTL(priceOf(t))} · ${where(t)}</small></span><b>${fmtTL(p.n * priceOf(t))}</b></li>`; }).join('')}</ul>
+    <div class="total"><span>Toplam · KDV dahil</span><b>${fmtTL(h.total)}</b></div>
+  </div>
+  <div class="info">
+    <div>${icon('tag')}<span>Ek hizmet ya da işlem bedeli yoktur; ödeyeceğiniz tutar budur.</span></div>
+    <div>${icon('seat')}<span>Her kişi için ayrı e-bilet ve QR kodu gelir. Biletlerde masa yazar, sandalye numarası yoktur.</span></div>
+    <div>${icon('glass')}<span>${esc(ev.incl)}.</span></div>
+  </div>
+  <div class="under"><button type="button" class="link-btn" data-act="back" data-fk="change">Masayı değiştir</button></div>
+  ${bar(`<b>${fmtTL(h.total)}</b>${h.n} bilet`, `<button class="btn btn-primary" data-act="toDetails" data-fk="toDetails">Bilgilere geç</button>`)}`;
+}
+
+function field(id, label, f, opts){
+  const v = f.value; const st = f.state;
+  return `<div class="field ${st === 'err' ? 'is-err' : st === 'ok' ? 'is-ok' : ''}" id="f-${id}">
+    <label for="${id}">${label}</label>${opts.help ? `<p class="help" id="${id}-h">${opts.help}</p>` : ''}
+    <div class="inp"><input id="${id}" name="${id}" value="${esc(v)}" ${opts.attrs || ''} data-fk="${id}" aria-invalid="${st === 'err'}" aria-describedby="${id}-m${opts.help ? ' ' + id + '-h' : ''}"><span class="ok-ic">${icon('check')}</span></div>
+    <p class="msg" id="${id}-m">${icon('alert')}<span>${st === 'err' ? f.msg : ''}</span></p></div>`;
+}
+
+/* doğrulama */
+const V = {
+  name: v => v.trim().split(/\s+/).filter(w => w.length >= 2).length >= 2 ? '' : 'Ad ve soyadınızı yazın.',
+  email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Geçerli bir e-posta adresi yazın (ör. ad@ornek.com).',
+  phone: v => { let d = v.replace(/\D/g, ''); if (d.startsWith('90')) d = d.slice(2); if (d.startsWith('0')) d = d.slice(1); return /^5\d{9}$/.test(d) ? '' : 'Cep telefonunu 05xx xxx xx xx biçiminde yazın.'; },
+  cname: v => v.trim().length >= 3 ? '' : 'Kart üzerindeki adı yazın.',
+  cnum: v => { const d = v.replace(/\D/g, ''); return d.length === 16 && luhn(d) ? '' : 'Kart numarası eksik ya da hatalı.'; },
+  cexp: v => { const m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(v.trim()); if (!m) return 'Son kullanma tarihini AA/YY biçiminde yazın.'; const mo = +m[1], yr = 2000 + +m[2]; if (mo < 1 || mo > 12) return 'Ay 01 ile 12 arasında olmalı.'; const now = new Date(); if (yr < now.getFullYear() || (yr === now.getFullYear() && mo < now.getMonth() + 1)) return 'Bu kartın süresi dolmuş.'; return ''; },
+  ccvc: v => /^\d{3}$/.test(v.trim()) ? '' : 'Kartın arkasındaki 3 haneli kodu yazın.'
+};
+function luhn(d){ let s = 0, alt = false; for (let i = d.length - 1; i >= 0; i--){ let x = +d[i]; if (alt){ x *= 2; if (x > 9) x -= 9; } s += x; alt = !alt; } return s % 10 === 0; }
+const BMAP = {name:'name', email:'email', phone:'phone'};
+const CMAP = {cname:'name', cnum:'num', cexp:'exp', ccvc:'cvc'};
+function fstate(id){
+  const isCard = id in CMAP;
+  const v = isCard ? S.card[CMAP[id]] : S.buyer[BMAP[id]];
+  const touched = isCard ? S.ct[id] : S.bt[id];
+  const msg = V[id](v);
+  return {value:v, msg, state: !touched ? '' : msg ? 'err' : 'ok'};
+}
+
+function vDetails(){
+  const cErr = S.bt.consent && !S.buyer.consent;
+  const errs = S.detailsTried ? ['name', 'email', 'phone'].filter(k => V[k](S.buyer[k])) : [];
+  if (S.detailsTried && !S.buyer.consent) errs.push('consent');
+  const names = {name:'Ad soyad', email:'E-posta', phone:'Cep telefonu', consent:'Sözleşme onayı'};
+  return `${evStrip()}${steps(4)}${holdBar()}
+  <form id="detailsForm" class="vfill" novalidate>
+  <header class="vhead"><h1 tabindex="-1">İletişim bilgileri</h1><p class="lead">Biletleri kime gönderelim?</p></header>
+  <p class="guest">${icon('user')}<span>Üyelik gerekmez. Biletler ve PNR kodu e-postanıza ve SMS ile gelir.</span></p>
+  ${errs.length ? `<div class="errsum" id="errsum" tabindex="-1" role="alert"><b>Devam etmeden önce ${errs.length} alanı düzeltin:</b><ul>${errs.map(k => `<li><a href="#${k === 'consent' ? 'consent' : k}">${names[k]}</a></li>`).join('')}</ul></div>` : ''}
+  ${field('name', 'Ad soyad', fstate('name'), {attrs:'autocomplete="name" autocapitalize="words" enterkeyhint="next"'})}
+  ${field('email', 'E-posta', fstate('email'), {attrs:'type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next"', help:'E-biletler bu adrese gönderilir.'})}
+  ${field('phone', 'Cep telefonu', fstate('phone'), {attrs:'type="tel" autocomplete="tel-national" inputmode="tel" placeholder="05xx xxx xx xx" enterkeyhint="done"', help:'Yalnızca etkinlik günü bilgilendirme için.'})}
+  <div class="check-wrap ${cErr ? 'is-err' : ''}" id="f-consent">
+    <label class="check"><input type="checkbox" id="consent" data-fk="consent" ${S.buyer.consent ? 'checked' : ''} aria-describedby="consent-m"><span><button type="button" class="link-btn" data-act="kvkk">Ön bilgilendirme formunu ve mesafeli satış sözleşmesini</button> okudum, kabul ediyorum. Kişisel verilerim KVKK aydınlatma metnine göre işlenir.</span></label>
+    <p class="msg" id="consent-m">${icon('alert')}<span>${cErr ? 'Devam etmek için sözleşmeyi onaylayın.' : ''}</span></p>
+  </div>
+  <label class="check"><input type="checkbox" id="optin" data-fk="optin" ${S.buyer.optin ? 'checked' : ''}><span>Merit Royal etkinliklerinden haberdar olmak istiyorum. <span class="muted">(İsteğe bağlı)</span></span></label>
+  ${bar(`<b>${fmtTL(S.hold.total)}</b>${S.hold.n} bilet`, `<button type="submit" class="btn btn-primary" data-fk="toPay">Ödemeye geç</button>`)}
+  </form>`;
+}
+
+function vPay(){
+  const errs = S.payTried ? ['cname', 'cnum', 'cexp', 'ccvc'].filter(k => V[k](S.card[CMAP[k]])) : [];
+  const names = {cname:'Kart üzerindeki ad', cnum:'Kart numarası', cexp:'Son kullanma tarihi', ccvc:'Güvenlik kodu'};
+  const btn = S.paying
+    ? `<button type="button" class="btn btn-primary" aria-disabled="true" aria-busy="true" data-fk="payBtn"><span class="spin" aria-hidden="true"></span>Ödeme işleniyor…</button>`
+    : `<button type="submit" class="btn btn-primary" data-fk="payBtn">${icon('lock')}${fmtTL(S.hold.total)} öde</button>`;
+  return `${evStrip()}${steps(5)}${holdBar()}
+  <form id="payForm" class="vfill" novalidate>
+  <header class="vhead"><h1 tabindex="-1">Ödeme</h1></header>
+  <div class="demo" role="note">${icon('info')}<span><b>Demo ödeme — gerçek tahsilat yapılmaz</b>Gerçek kart bilgisi girmeyin. Aşağıdaki deneme kartlarından birini kullanın.</span></div>
+  ${S.payError ? `<div class="errsum" id="payErr" tabindex="-1" role="alert"><b>Ödeme onaylanmadı</b>${S.payError}</div>` : ''}
+  ${errs.length ? `<div class="errsum" id="errsum" tabindex="-1" role="alert"><b>${errs.length} alanı kontrol edin:</b><ul>${errs.map(k => `<li><a href="#${k}">${names[k]}</a></li>`).join('')}</ul></div>` : ''}
+  <div style="margin-top:16px"><button type="button" class="btn btn-dark" data-act="wallet" data-fk="wallet" ${S.paying ? 'disabled' : ''}>${icon('wallet')}Demo cüzdan ile tek dokunuşta öde</button></div>
+  <p class="or">ya da kartla öde</p>
+  <div class="testcards" role="group" aria-label="Deneme kartları"><button type="button" data-act="fillOk">Onaylanacak deneme kartı</button><button type="button" data-act="fillFail">Reddedilecek deneme kartı</button></div>
+  ${field('cnum', 'Kart numarası', fstate('cnum'), {attrs:'inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" maxlength="19"'})}
+  <div class="row2">
+    ${field('cexp', 'Son kullanma', fstate('cexp'), {attrs:'inputmode="numeric" autocomplete="off" placeholder="AA/YY" maxlength="5"'})}
+    ${field('ccvc', 'Güvenlik kodu', fstate('ccvc'), {attrs:'inputmode="numeric" autocomplete="off" placeholder="000" maxlength="3"'})}
+  </div>
+  ${field('cname', 'Kart üzerindeki ad', fstate('cname'), {attrs:'autocomplete="off" autocapitalize="characters"'})}
+  <p class="secure">${icon('lock')}Demo modunda hiçbir kart bilgisi kaydedilmez ya da gönderilmez.</p>
+  ${bar(`<b>${fmtTL(S.hold.total)}</b>${S.hold.n} bilet · KDV dahil`, btn)}
+  </form>`;
+}
+
+function doorFor(t){ const s = sideOf(t); return s === 'sol' ? 'Kapı A' : s === 'sağ' ? 'Kapı C' : 'Kapı B'; }
+function vDone(){
+  const o = S.order, ev = S.ev;
+  const ids = o.parts.map(p => p.tid);
+  const t0 = T(ids[0]);
+  return `<div class="vfill">
+  <header class="done-h"><div class="done-ic">${icon('check')}</div><h1 tabindex="-1">Biletleriniz hazır</h1>
+    <p class="lead">${o.tickets.length} e-bilet ${esc(o.email)} adresine gönderildi. <span class="muted">(Demo: gerçekte e-posta gönderilmedi.)</span></p></header>
+  <div class="pnr"><small>PNR kodunuz</small><b>${o.pnr}</b><span>Kapıda QR ya da PNR yeterli</span></div>
+  <section class="wallet" aria-labelledby="wH">
+    <div class="wallet-h"><h2 id="wH">E-biletler</h2><span>${o.tickets.length > 1 ? 'Yana kaydırın' : ''}</span></div>
+    <div class="track" id="track" tabindex="0" role="region" aria-label="E-biletler, yatay kaydırılabilir liste">
+    ${o.tickets.map((k, i) => { const t = T(k.tid); return `<article class="ticket" aria-label="Bilet ${i + 1} / ${o.tickets.length}">
+      <div class="tk-head"><div class="tk-row"><span>Merit Royal</span><span>Bilet ${i + 1} / ${o.tickets.length}</span></div><h3>${esc(ev.title)}</h3><p>${esc(ev.artist)}</p></div>
+      <dl class="tk-grid">
+        <div class="big"><dt>Masa</dt><dd>${t.cat === 'loca' ? 'L' + t.id.slice(1) : t.id}</dd></div><div><dt>Bölüm</dt><dd>${CATS[t.cat].name}</dd></div>
+        <div><dt>Tarih</dt><dd>${fmtDay(ev.date)}</dd></div><div><dt>Kapı açılış</dt><dd>${ev.doors} · ${doorFor(t)}</dd></div>
+      </dl>
+      <div class="tk-perf" aria-hidden="true"></div>
+      <div class="tk-qr">${qr(k.no)}<p>${k.no}</p></div>
+      <p class="tk-demo">DEMO — GERÇEK ÖDEME ALINMADI</p>
+    </article>`; }).join('')}
+    </div>
+    ${o.tickets.length > 1 ? `<div class="dots" aria-hidden="true">${o.tickets.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+  </section>
+  <section class="card find" aria-labelledby="fH">
+    <div><h2 id="fH">Etkinlik gecesi: Masamı bul</h2>
+      <p>Salon girişindeki QR’ı telefonunuzla okutun ve PNR kodunuzu girin; masanız salon planında işaretlenir.</p>
+      <p>Size en yakın giriş: <span class="door">${doorFor(t0)}</span> · ${where(t0)}</p></div>
+    <div>${thumb(ids)}</div>
+  </section>
+  <div class="acts"><button class="btn btn-ghost" data-act="toast" data-msg="Demo: takvim kaydı oluşturulmadı.">${icon('cal')}Takvime ekle</button>
+    <button class="btn btn-ghost" data-act="toast" data-msg="Demo: biletler yeniden gönderilmedi.">${icon('mail')}Yeniden gönder</button></div>
+  ${bar(`<b>${o.pnr}</b>${fmtTL(o.total)} · ${o.tickets.length} bilet`, `<button class="btn btn-primary" data-act="home" data-fk="homeBtn">Diğer etkinlikler</button>`)}
+  </div>`;
+}
+
+/* ---------- render ---------- */
+function render(keep){
+  const fk = keep && document.activeElement ? document.activeElement.getAttribute('data-fk') : null;
+  const sy = window.scrollY;
+  const v = S.view;
+  let html = header();
+  if (v === 'home') html += vHome();
+  else {
+    const views = {event:vEvent, suggest:vSuggest, cart:vCart, details:vDetails, pay:vPay, done:vDone};
+    html += `<div class="flow">${aside()}<main class="col" id="main"><div class="${keep ? '' : 'view'}" style="display:flex;flex-direction:column;flex:1">${views[v]()}</div></main></div>`;
+  }
+  $('#app').innerHTML = html;
+  if (keep){
+    window.scrollTo(0, sy);
+    if (fk){ const el = document.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el && !el.disabled) el.focus({preventScroll:true}); }
+  } else {
+    window.scrollTo(0, 0);
+    if (!S.first){ const h = document.querySelector('h1'); if (h) h.focus({preventScroll:true}); }
+  }
+  S.first = false;
+  updateHold();
+  if (v === 'done') bindTrack();
+}
+function go(v){
+  if (S.view === 'suggest' && v !== 'suggest' && S.soldoutT){ clearTimeout(S.soldoutT); S.soldoutT = null; }
+  S.view = v; render(false);
+  if (v === 'suggest') scheduleSoldout();
+}
+
+/* ---------- canlı simülasyon ---------- */
+function announce(msg){ const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 60); }
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+
+function protectedIds(){
+  const ids = new Set();
+  S.recs.forEach(r => r.parts.forEach(p => ids.add(p.tid)));
+  if (S.custom) S.custom.parts.forEach(p => ids.add(p.tid));
+  if (S.hold) S.hold.parts.forEach(p => ids.add(p.tid));
+  if (S.planSel) ids.add(S.planSel);
+  return ids;
+}
+setInterval(() => {
+  if (!S.scen.live || !S.ev) return;
+  const planOpen = $('#dlgPlan').open;
+  if (!['event', 'suggest'].includes(S.view) && !planOpen) return;
+  const prot = protectedIds();
+  const pool = S.ev.tables.filter(t => !prot.has(t.id) && rem(t) > 0);
+  if (!pool.length) return;
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  const k = Math.min(rem(t), 1 + Math.floor(Math.random() * 3));
+  t.sold += k;
+  S.liveMsg = {text:`${t.label}: ${k} sandalye az önce satıldı`};
+  refreshLive(t.id);
+}, 6500);
+
+function refreshLive(flashId){
+  const planOpen = $('#dlgPlan').open;
+  if (planOpen) renderPlan(flashId);
+  if (S.view === 'suggest' || S.view === 'event'){
+    const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('dialog');
+    if (!typing) render(true);
+    else { const ll = $('#liveLine'); if (ll) ll.outerHTML = liveLine(); }
+  }
+}
+
+function scheduleSoldout(){
+  if (!S.scen.soldout || S.soldoutUsed || S.recs.length < 3) return;
+  clearTimeout(S.soldoutT);
+  S.soldoutT = setTimeout(doSoldout, 9000);
+}
+function doSoldout(){
+  S.soldoutT = null;
+  if (S.view !== 'suggest' || S.recs.length < 3) return;
+  const rec = S.recs[2];
+  if (rec.parts.length > 1) return;
+  const t = T(rec.parts[0].tid);
+  t.sold = t.cap - t.held;
+  rec.gone = true; S.soldoutUsed = true;
+  S.liveMsg = {text:`${t.label} az önce tükendi`};
+  announce(`${t.label} az önce tükendi. Yerine yeni bir öneri hazırlanıyor.`);
+  render(true);
+  setTimeout(() => {
+    if (S.view !== 'suggest') return;
+    const idx = S.recs.indexOf(rec); if (idx < 0) return;
+    const ex = [...protectedIds()];
+    const nb = nextBest(t, S.party, ex);
+    const wasSel = S.sel === rec.key;
+    if (nb){
+      const nr = mkRec([{tid:nb.id, n:S.party}], 'Yeni öneri'); nr.fresh = true;
+      S.recs[idx] = nr;
+      if (wasSel) S.sel = nr.key;
+      announce(`Yerine ${nb.label} önerildi, ${where(nb)}.`);
+    } else {
+      S.recs.splice(idx, 1);
+      if (wasSel) S.sel = S.recs[0] ? S.recs[0].key : null;
+    }
+    render(true);
+  }, 2600);
+}
+
+/* ---------- ayırma (hold) ---------- */
+const HOLD_MS = 10 * 60 * 1000;
+function placeHold(parts){
+  parts.forEach(p => { T(p.tid).held += p.n; });
+  const n = sum(parts.map(p => p.n));
+  S.hold = {parts, n, total:sum(parts.map(p => p.n * priceOf(T(p.tid)))), expires:Date.now() + HOLD_MS, dur:HOLD_MS};
+  S.ext = 0; S.warned = false; S.payError = ''; S.payTried = false;
+}
+function releaseHold(){
+  if (!S.hold) return;
+  S.hold.parts.forEach(p => { const t = T(p.tid); t.held = Math.max(0, t.held - p.n); });
+  S.hold = null;
+}
+function updateHold(){
+  const bar = $('#hold'); if (!bar || !S.hold) return;
+  const left = Math.max(0, S.hold.expires - Date.now());
+  const s = Math.ceil(left / 1000);
+  $('#holdTime').textContent = `${Math.floor(s / 60)}:${pad(s % 60)}`;
+  $('#holdProg').style.width = (100 * left / S.hold.dur).toFixed(1) + '%';
+  const warn = s <= 120;
+  bar.classList.toggle('warn', warn);
+  $('#holdMsg').textContent = warn ? 'Süre azalıyor; yerleriniz hâlâ ayrılı' : 'Yerleriniz sizin için ayrıldı';
+  $('#holdExt').hidden = !(warn && S.ext < 2);
+}
+setInterval(() => {
+  if (!S.hold) return;
+  const left = S.hold.expires - Date.now();
+  if (left <= 120000 && !S.warned){ S.warned = true; announce('Ayırma sürenizin dolmasına 2 dakika kaldı. İsterseniz süreyi uzatabilirsiniz.'); }
+  if (left <= 0){
+    releaseHold();
+    if (['cart', 'details', 'pay'].includes(S.view)){ S.paying = false; openExpired(); }
+    return;
+  }
+  updateHold();
+}, 1000);
+
+/* ---------- ayır / çakışma ---------- */
+function currentRec(){ return (S.custom ? [S.custom] : []).concat(S.recs).find(r => r.key === S.sel); }
+function reserve(){
+  const rec = currentRec(); if (!rec || S.busy) return;
+  S.busy = true; render(true);
+  setTimeout(() => {
+    S.busy = false;
+    if (S.scen.conflict && !S.conflictUsed && rec.parts.length === 1){
+      S.conflictUsed = true;
+      const t = T(rec.parts[0].tid);
+      const target = Math.max(0, S.party - 2);
+      t.sold = Math.max(t.sold, t.cap - t.held - target);
+      showConflict(t);
+      return;
+    }
+    const bad = rec.parts.find(p => !fits(T(p.tid), p.n));
+    if (bad){ showConflict(T(bad.tid)); return; }
+    placeHold(rec.parts.map(p => ({...p})));
+    announce(`${recTitle(rec)} 10 dakika boyunca sizin için ayrıldı.`);
+    go('cart');
+  }, 750);
+}
+function showConflict(t){
+  const n = S.party;
+  const nb = nextBest(t, n);
+  S.conflict = {lost:t.id, nb:nb ? nb.id : null};
+  S.recs = recommend(); S.custom = null; S.sel = S.recs[0] ? S.recs[0].key : null;
+  render(true);
+  const r = rem(t);
+  const d = $('#dlgConflict');
+  d.innerHTML = `<div class="sh-h"><h2 id="dlgConflictT">${t.label} için yer kalmadı</h2><button class="icon-btn" data-act="closeDlg" aria-label="Kapat">${icon('x')}</button></div>
+  <div class="sh-b">
+    <p>Siz seçerken başka bir misafir bu masadan bilet aldı. ${r > 0 ? `Şu an ${r} kişilik yer var; siz ${n} kişisiniz.` : 'Masa tamamen doldu.'} Hiçbir ödeme alınmadı.</p>
+    ${nb ? `<div class="cf"><div><span class="rec-tag">Size en yakın eşleşme</span><h3>${nb.label} <span class="muted" style="font:500 14px var(--sans)">· ${CATS[nb.cat].name}</span></h3>
+      <p>${relWhere(nb, t)}</p><p>${priceDiff(nb, t)} · ${rem(nb)} boş sandalye</p><p><b>${fmtTL(n * priceOf(nb))}</b> <span class="muted">· ${n} kişi</span></p></div>${thumb([nb.id])}</div>` : `<p style="margin-top:12px">${n} kişi için şu an uygun başka masa yok.</p>`}
+    <div class="sh-acts">${nb ? `<button class="btn btn-primary" data-act="takeNb">Bu masayı ayır · ${fmtTL(n * priceOf(nb))}</button>` : ''}
+      <button class="btn btn-ghost" data-act="closeDlg">Diğer önerilere bak</button></div>
+  </div>`;
+  announce(`${t.label} için yer kalmadı. ${nb ? nb.label + ' öneriliyor.' : ''}`);
+  d.showModal();
+}
+
+/* ---------- salon planı ---------- */
+function openPlan(){
+  const cur = currentRec();
+  S.planSel = cur && cur.parts.length === 1 ? cur.parts[0].tid : null;
+  renderPlan();
+  $('#dlgPlan').showModal();
+}
+function renderPlan(flashId){
+  const d = $('#dlgPlan');
+  const fk = d.open && document.activeElement && d.contains(document.activeElement) ? document.activeElement.getAttribute('data-fk') : null;
+  const n = S.party;
+  const btns = S.ev.tables.map(t => {
+    const st = t.closed || rem(t) === 0 ? 'off' : fits(t, n) ? '' : 'low';
+    const lbl = `${t.label}, ${CATS[t.cat].name}, ` + (t.closed ? 'satışa kapalı' : rem(t) === 0 ? 'dolu' : `${rem(t)} boş sandalye` + (fits(t, n) ? `, ${n} kişi için uygun` : `, ${n} kişi için uygun değil`));
+    const txt = t.cat === 'loca' ? 'L' + t.id.slice(1) : t.id;
+    return `<button type="button" class="pt ${t.cat === 'loca' ? 'loca' : ''} ${st} ${flashId === t.id ? 'flash' : ''}" style="left:${t.x}%;top:${(t.y / 92 * 100).toFixed(2)}%" data-act="pt" data-id="${t.id}" data-fk="pt-${t.id}" aria-pressed="${S.planSel === t.id}" aria-label="${lbl}">${txt}</button>`;
+  }).join('');
+  let det = `<p>Bir masaya dokunun; kalan sandalye sayısını ve ${n} kişilik fiyatı görün.</p>`;
+  if (S.planSel){
+    const t = T(S.planSel);
+    let why = '';
+    if (t.closed) why = 'Bu masa davetli misafirlere ayrılmıştır, satışta değil.';
+    else if (rem(t) === 0) why = 'Bu masa doldu.';
+    else if (rem(t) < n) why = `Bu masada ${rem(t)} boş sandalye var; ${n} kişi için yetmiyor.`;
+    else if (leavesOne(t, n)) why = `${n} kişilik alım masada tek boş sandalye bırakır; bu etkinlikte buna izin verilmiyor. ${n - 1} ya da ${n + 1} kişi deneyebilirsiniz.`;
+    det = `<h3>${t.label} · ${CATS[t.cat].name}</h3><p>${where(t)} · ${t.cap} kişilik masa${t.closed ? '' : ` · ${rem(t)} boş`}</p>
+      ${why ? `<p class="bad">${why}</p>` : `<p>${shareLine(t, n)}</p><button type="button" class="btn btn-primary btn-block" data-act="planChoose" data-fk="planChoose">${fmtTL(n * priceOf(t))} · Bu masayı seç</button>`}`;
+  }
+  d.innerHTML = `<div class="sh-h"><h2 id="dlgPlanT">Salon planı · ${n} kişi</h2><button class="icon-btn" data-act="closeDlg" aria-label="Planı kapat">${icon('x')}</button></div>
+  <div class="sh-b">
+    <div class="legend"><span><i class="lg-ok"></i>Uygun</span><span><i class="lg-low"></i>Yer yetersiz</span><span><i class="lg-off"></i>Dolu / satışta değil</span></div>
+    <div class="plan" role="group" aria-label="Salon planı, sahne üstte"><div class="stage">Sahne</div>${btns}
+      <span class="door" style="left:20%">Kapı A</span><span class="door" style="left:50%">Kapı B</span><span class="door" style="left:80%">Kapı C</span></div>
+    ${liveLine(true)}
+    <div class="pdet" aria-live="polite">${det}</div>
+  </div>`;
+  if (fk){ const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) el.focus({preventScroll:true}); }
+}
+
+/* ---------- diğer diyaloglar ---------- */
+function openExpired(){
+  const d = $('#dlgExpired');
+  d.innerHTML = `<div class="sh-h"><h2 id="dlgExpiredT">Ayırma süresi doldu</h2></div>
+  <div class="sh-b"><p>Yerleriniz diğer misafirlere açıldı; ödeme alınmadı. Aynı kişi sayısı ve tercihle yeniden öneri alabilirsiniz. Girdiğiniz bilgiler saklandı.</p>
+  <div class="sh-acts"><button class="btn btn-primary" data-act="retry">Yeniden öner</button><button class="btn btn-ghost" data-act="toEvent">Etkinlik sayfasına dön</button></div></div>`;
+  d.addEventListener('cancel', e => e.preventDefault(), {once:true});
+  d.showModal();
+  announce('Ayırma süresi doldu.');
+}
+function openDemo(){
+  const d = $('#dlgDemo');
+  d.innerHTML = `<div class="sh-h"><h2 id="dlgDemoT">Demo senaryoları</h2><button class="icon-btn" data-act="closeDlg" aria-label="Kapat">${icon('x')}</button></div>
+  <div class="sh-b"><p>Alternatif C: kişi sayısı ve öncelikten öneriye, oradan beş adımda e-bilete. Değerlendirme için aşağıdaki durumları açıp kapatabilirsiniz.</p>
+  <div class="scen">
+    <label><input type="checkbox" data-scen="live" ${S.scen.live ? 'checked' : ''}><span>Canlı satış akışı<small>Başka alıcılar her birkaç saniyede bir masa alır.</small></span></label>
+    <label><input type="checkbox" data-scen="conflict" ${S.scen.conflict ? 'checked' : ''}><span>“Yer kapıldı” durumu<small>İlk “Ayır” denemesinde seçilen masada yer satılır; sıradaki en iyi eşleşme önerilir. ${S.conflictUsed ? '(Bu etkinlikte gösterildi.)' : ''}</small></span></label>
+    <label><input type="checkbox" data-scen="soldout" ${S.scen.soldout ? 'checked' : ''}><span>Önerilen masa tükenir<small>Öneri ekranında 9 saniye sonra üçüncü öneri tükenir ve yenisiyle değişir. ${S.soldoutUsed ? '(Bu etkinlikte gösterildi.)' : ''}</small></span></label>
+  </div>
+  <div class="sh-acts">
+    ${S.hold ? '<button class="btn btn-ghost" data-act="shortHold">Ayırma süresini 30 saniyeye indir</button>' : ''}
+    <button class="btn btn-ghost" data-act="replay">Senaryoları bu etkinlik için yeniden göster</button>
+    <button class="btn btn-ghost" data-act="reset">Prototipi baştan başlat</button>
+  </div>
+  <p class="hint" style="margin-top:14px">Reddedilen ödeme: ödeme adımında “Reddedilecek deneme kartı”.</p></div>`;
+  d.showModal();
+}
+function openKvkk(){
+  const d = $('#dlgKvkk');
+  d.innerHTML = `<div class="sh-h"><h2 id="dlgKvkkT">Ön bilgilendirme ve sözleşme</h2><button class="icon-btn" data-act="closeDlg" aria-label="Kapat">${icon('x')}</button></div>
+  <div class="sh-b"><p>Prototip metni. Gerçek sitede burada mesafeli satış sözleşmesi, ön bilgilendirme formu ve KVKK aydınlatma metni yer alır; metinler hukuk ekibince hazırlanır.</p>
+  <div class="sh-acts"><button class="btn btn-primary" data-act="closeDlg">Anladım</button></div></div>`;
+  d.showModal();
+}
+
+/* ---------- ödeme ---------- */
+function makePNR(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+function pay(decline){
+  if (S.paying || !S.hold) return;
+  S.paying = true; S.payError = ''; render(true);
+  setTimeout(() => {
+    S.paying = false;
+    if (!S.hold){ return; }
+    if (decline){
+      S.payError = ' Bankanız işlemi reddetti (demo: reddedilecek deneme kartı kullanıldı). Kartınızdan para çekilmedi ve yerleriniz hâlâ sizin için ayrılı. Başka bir kartla tekrar deneyebilirsiniz.';
+      render(true);
+      const e = $('#payErr'); if (e){ e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); }
+      announce('Ödeme onaylanmadı. Yerleriniz hâlâ ayrılı.');
+      return;
+    }
+    const pnr = makePNR();
+    const tickets = []; let k = 1;
+    S.hold.parts.forEach(p => { const t = T(p.tid); t.held -= p.n; t.sold += p.n; for (let i = 0; i < p.n; i++) tickets.push({tid:p.tid, no:`MR-${pnr}-${pad(k++)}`}); });
+    S.order = {pnr, tickets, parts:S.hold.parts, total:S.hold.total, email:S.buyer.email.trim()};
+    S.hold = null;
+    announce(`Ödeme alındı. PNR kodunuz ${pnr.split('').join(' ')}.`);
+    go('done');
+  }, 1400);
+}
+
+/* ---------- olaylar ---------- */
+const BACK = {event:'home', suggest:'event', cart:'suggest', details:'cart', pay:'details', done:'home'};
+function openEvent(id){
+  const ev = EVENTS.find(e => e.id === id);
+  if (S.ev !== ev){ S.ev = ev; S.conflictUsed = false; S.soldoutUsed = false; S.liveMsg = null; S.custom = null; }
+  go('event');
+}
+function findTables(){
+  S.recs = recommend(); S.custom = null;
+  S.sel = S.recs[0] ? S.recs[0].key : null;
+  go('suggest');
+  announce(S.recs.length ? `${S.recs.length} masa önerildi. En iyi eşleşme ${recTitle(S.recs[0])}.` : 'Uygun masa bulunamadı.');
+}
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  if (!a) {
+    const dlg = e.target.closest('dialog');
+    if (dlg && e.target === dlg && dlg.id !== 'dlgExpired') dlg.close();
+    return;
+  }
+  const act = a.dataset.act;
+  switch (act){
+    case 'home': e.preventDefault(); if (S.hold){ releaseHold(); toast('Ayırma kaldırıldı, yerler serbest bırakıldı.'); } go('home'); break;
+    case 'open': openEvent(a.dataset.id); break;
+    case 'remind': toast('Demo: hatırlatma kaydedilmedi.'); break;
+    case 'back':
+      if (S.view === 'cart'){ releaseHold(); toast('Ayırma kaldırıldı, yerler serbest bırakıldı.'); S.recs = recommend(); S.custom = null; S.sel = S.recs[0] ? S.recs[0].key : null; }
+      if (S.view === 'details' || S.view === 'pay'){ S.detailsTried = false; S.payTried = false; }
+      go(BACK[S.view]); break;
+    case 'inc': if (S.party < 20){ S.party++; render(true); announce(`${S.party} kişi`); } break;
+    case 'dec': if (S.party > 1){ S.party--; render(true); announce(`${S.party} kişi`); } break;
+    case 'find': findTables(); break;
+    case 'plan': openPlan(); break;
+    case 'pt': S.planSel = a.dataset.id; renderPlan(); break;
+    case 'planChoose': {
+      const t = T(S.planSel); if (!fits(t, S.party)) return;
+      const inRec = S.recs.find(r => r.parts.length === 1 && r.parts[0].tid === t.id);
+      if (inRec){ S.custom = null; S.sel = inRec.key; }
+      else { S.custom = mkRec([{tid:t.id, n:S.party}], 'Sizin seçiminiz'); S.sel = S.custom.key; }
+      $('#dlgPlan').close(); render(true);
+      announce(`${t.label} seçildi.`);
+      break;
+    }
+    case 'nextbest': {
+      const all = (S.custom ? [S.custom] : []).concat(S.recs);
+      const rec = all.find(r => r.key === a.dataset.key); if (!rec) return;
+      const lost = T(rec.parts.find(p => !fits(T(p.tid), p.n)).tid);
+      const nb = nextBest(lost, S.party, [...protectedIds()]);
+      if (!nb){ toast('Şu an uygun başka masa yok.'); return; }
+      const nr = mkRec([{tid:nb.id, n:S.party}], 'Yeni öneri'); nr.fresh = true;
+      if (rec === S.custom) S.custom = nr; else S.recs[S.recs.indexOf(rec)] = nr;
+      S.sel = nr.key; render(true);
+      const el = document.querySelector(`[data-fk="r-${nr.key}"]`); if (el) el.focus();
+      announce(`${nb.label} önerildi ve seçildi. ${relWhere(nb, lost)}.`);
+      break;
+    }
+    case 'reserve': reserve(); break;
+    case 'takeNb': {
+      const c = S.conflict; $('#dlgConflict').close();
+      const t = c && c.nb ? T(c.nb) : null;
+      if (!t || !fits(t, S.party)){ toast('Bu masa da az önce doldu; güncel öneriler gösteriliyor.'); render(true); return; }
+      placeHold([{tid:t.id, n:S.party}]);
+      announce(`${t.label} 10 dakika boyunca sizin için ayrıldı.`);
+      go('cart'); break;
+    }
+    case 'closeDlg': { const d = a.closest('dialog'); if (d) d.close(); break; }
+    case 'toDetails': go('details'); break;
+    case 'extend':
+      if (S.hold && S.ext < 2){ S.ext++; S.hold.expires += 5 * 60 * 1000; S.hold.dur = Math.max(S.hold.dur, S.hold.expires - Date.now()); S.warned = false; updateHold(); announce('Süre 5 dakika uzatıldı.'); toast('Ayırma süresi 5 dakika uzatıldı.'); }
+      break;
+    case 'kvkk': openKvkk(); break;
+    case 'wallet': pay(false); break;
+    case 'fillOk': case 'fillFail':
+      S.card = {name:'AYŞE DEMİR', num:act === 'fillOk' ? '4242 4242 4242 4242' : '4000 0000 0000 0002', exp:'12/28', cvc:'123'};
+      S.ct = {cname:true, cnum:true, cexp:true, ccvc:true}; S.payTried = false;
+      render(true); { const b = document.querySelector('[data-fk="payBtn"]'); if (b) b.focus(); }
+      break;
+    case 'retry': $('#dlgExpired').close(); S.view = 'event'; findTables(); break;
+    case 'toEvent': $('#dlgExpired').close(); go('event'); break;
+    case 'toast': toast(a.dataset.msg); break;
+    case 'shortHold': if (S.hold){ S.hold.expires = Date.now() + 30000; S.hold.dur = 30000; S.warned = false; updateHold(); } $('#dlgDemo').close(); break;
+    case 'replay': S.conflictUsed = false; S.soldoutUsed = false; $('#dlgDemo').close(); toast('Senaryolar yeniden gösterilecek.'); if (S.view === 'suggest') scheduleSoldout(); break;
+    case 'reset': location.reload(); break;
+    case 'demo': openDemo(); break;
+  }
+});
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.name === 'pref'){ S.pref = el.value; render(true); }
+  else if (el.name === 'rec'){ S.sel = el.value; render(true); }
+  else if (el.id === 'consent'){ S.buyer.consent = el.checked; S.bt.consent = true; const w = $('#f-consent'); w.classList.toggle('is-err', !el.checked); w.querySelector('.msg span').textContent = el.checked ? '' : 'Devam etmek için sözleşmeyi onaylayın.'; }
+  else if (el.id === 'optin'){ S.buyer.optin = el.checked; }
+  else if (el.dataset.scen){ S.scen[el.dataset.scen] = el.checked; if (el.dataset.scen === 'soldout' && el.checked && S.view === 'suggest') scheduleSoldout(); }
+});
+
+function paintField(id){
+  const f = fstate(id); const w = $('#f-' + id); if (!w) return;
+  w.classList.toggle('is-err', f.state === 'err'); w.classList.toggle('is-ok', f.state === 'ok');
+  w.querySelector('input').setAttribute('aria-invalid', f.state === 'err');
+  w.querySelector('.msg span').textContent = f.state === 'err' ? f.msg : '';
+}
+document.addEventListener('input', e => {
+  const el = e.target; const id = el.id;
+  if (id in BMAP){ S.buyer[BMAP[id]] = el.value; if (S.bt[id] && !V[id](el.value)) paintField(id); else if (S.bt[id]) paintField(id); }
+  else if (id in CMAP){
+    let v = el.value;
+    if (id === 'cnum'){ v = v.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); el.value = v; }
+    if (id === 'cexp'){ let d = v.replace(/\D/g, '').slice(0, 4); if (d.length >= 3) d = d.slice(0, 2) + '/' + d.slice(2); v = d; el.value = v; }
+    if (id === 'ccvc'){ v = v.replace(/\D/g, '').slice(0, 3); el.value = v; }
+    S.card[CMAP[id]] = v;
+    if (S.ct[id]) paintField(id);
+  }
+});
+document.addEventListener('focusout', e => {
+  const id = e.target.id;
+  if (id in BMAP){ if (S.buyer[BMAP[id]].trim() !== '' || S.bt[id]){ S.bt[id] = true; paintField(id); } }
+  else if (id in CMAP){ if (S.card[CMAP[id]].trim() !== '' || S.ct[id]){ S.ct[id] = true; paintField(id); } }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'detailsForm'){
+    ['name', 'email', 'phone'].forEach(k => { S.bt[k] = true; }); S.bt.consent = true;
+    const bad = ['name', 'email', 'phone'].filter(k => V[k](S.buyer[k]));
+    if (!S.buyer.consent) bad.push('consent');
+    if (bad.length){ S.detailsTried = true; render(true); const first = $('#' + bad[0]); if (first){ first.focus(); first.scrollIntoView({block:'center'}); } announce(`${bad.length} alan düzeltilmeli.`); return; }
+    S.detailsTried = false; go('pay');
+  } else if (e.target.id === 'payForm'){
+    ['cname', 'cnum', 'cexp', 'ccvc'].forEach(k => { S.ct[k] = true; });
+    const bad = ['cnum', 'cexp', 'ccvc', 'cname'].filter(k => V[k](S.card[CMAP[k]]));
+    if (bad.length){ S.payTried = true; S.payError = ''; render(true); const first = $('#' + bad[0]); if (first){ first.focus(); first.scrollIntoView({block:'center'}); } announce(`${bad.length} alan düzeltilmeli.`); return; }
+    S.payTried = false;
+    pay(S.card.num.replace(/\D/g, '') === '4000000000000002');
+  }
+});
+
+function bindTrack(){
+  const tr = $('#track'); if (!tr) return;
+  const dots = document.querySelectorAll('.dots i');
+  tr.addEventListener('scroll', () => {
+    const w = tr.firstElementChild ? tr.firstElementChild.getBoundingClientRect().width + 12 : 1;
+    const i = Math.round(tr.scrollLeft / w);
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  }, {passive:true});
+  tr.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const w = tr.firstElementChild.getBoundingClientRect().width + 12;
+    tr.scrollBy({left:e.key === 'ArrowRight' ? w : -w, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  });
+}
+
+render(false);
+})();
+</script>
+</body>
+</html>

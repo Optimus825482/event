@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merit Royal Etkinlik Sistemi · Sunum</title>
+<style>
+  :root {
+    --bg: #0d111c; --panel: #151b2b; --panel-2: #1b2236; --line: #2a3350;
+    --text: #eef0f7; --muted: #9aa4bf;
+    --E: #e0b25a; --F: #35c2a8; --C: #ec6a82; --S: #6aa6ff; --K: #b497ff; --Y: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  section {
+    min-height: 100vh; min-height: 100svh; scroll-snap-align: start;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 56px max(20px, env(safe-area-inset-left)) 64px; position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .in { width: 100%; max-width: 980px; margin: 0 auto; }
+  .eyebrow { color: var(--a, var(--E)); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 10px; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(34px, 8vw, 68px); line-height: 1.05; }
+  h2 { font-size: clamp(26px, 5.4vw, 42px); line-height: 1.12; }
+  .lead { color: var(--muted); font-size: clamp(16px, 2.4vw, 19px); max-width: 60ch; margin: 14px 0 0; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 26px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--line)); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; color: var(--c, var(--text)); }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+  .tag { display: inline-block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-bottom: 8px; white-space: nowrap; }
+  .tag.ok { color: var(--F); } .tag.new { color: var(--E); } .tag.part { color: var(--S); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 30px; }
+  .stat b { display: block; font: 600 clamp(30px, 7vw, 48px)/1 Georgia, serif; color: var(--E); }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  ol.flow { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: n; }
+  ol.flow li { counter-increment: n; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 10px 14px; }
+  ol.flow li::before { content: counter(n); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--c); border: 2px solid var(--c); font-size: 14px; }
+  ol.flow b { display: block; } ol.flow span { color: var(--muted); font-size: 14.5px; }
+  ol.flow small { color: var(--c); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .tree { margin-top: 26px; display: grid; gap: 8px; }
+  .tree div { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--F); border-radius: 10px; padding: 10px 14px; }
+  .tree div:nth-child(2) { margin-left: clamp(14px, 5vw, 44px); }
+  .tree div:nth-child(3) { margin-left: clamp(28px, 10vw, 88px); }
+  .tree div:nth-child(4) { margin-left: clamp(42px, 15vw, 132px); }
+  .tree span { color: var(--muted); font-size: 14.5px; }
+
+  .seats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .seat { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--S); display: grid; place-items: center; font-size: 12px; color: var(--S); }
+  .seat.sold { background: var(--S); color: #0d111c; font-weight: 700; }
+  .seat.off { border-style: dashed; border-color: var(--line); color: var(--line); }
+
+  .nav { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 7px; z-index: 5; }
+  .nav a { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: block; }
+  .nav a.on { background: var(--E); transform: scale(1.5); }
+  .count { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: var(--muted); z-index: 5; font-variant-numeric: tabular-nums; }
+  .hint { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 13px; }
+  @media (max-width: 640px) { .nav { display: none; } section { padding-top: 40px; } }
+  @media print { html { scroll-snap-type: none; } section { min-height: auto; page-break-after: always; } .nav, .count, .hint { display: none; } }
+</style>
+</head>
+<body>
+
+<section id="s1">
+  <div class="in">
+    <div class="eyebrow">Merit Royal</div>
+    <h1>Etkinlik Yönetim ve Bilet Satış Sistemi</h1>
+    <p class="lead">Entertainment, Food &amp; Beverage ve Casino'nun aynı organizasyonu tek sistem üzerinde planladığı, bilet satışının ve kapı girişinin anlık izlendiği yapı.</p>
+    <div class="stats">
+      <div class="stat"><b>2000+</b><span>misafir kapasiteli salon</span></div>
+      <div class="stat"><b>3</b><span>departman, tek plan</span></div>
+      <div class="stat"><b>1</b><span>anlık güncellenen doluluk</span></div>
+    </div>
+  </div>
+  <div class="hint">Aşağı kaydırın ↓</div>
+</section>
+
+<section id="s2">
+  <div class="in">
+    <div class="eyebrow">Neden değişiyor</div>
+    <h2>Prototipten departmanlı yapıya</h2>
+    <p class="lead">Mevcut uygulama organizasyonu tek bir ekibin planladığını varsayıyor. Yeni yapıda her departman kendi işini kendi modülünde yapıyor ve iş sırayla devrediliyor.</p>
+    <div class="grid">
+      <div class="card" style="--c:var(--Y)"><h3>Bugün</h3><ul><li>Etkinliğin tek sahibi var</li><li>Masa başına tek rezervasyon</li><li>Bilet satışı ve ödeme yok</li><li>Gider, gelir ve arşiv yok</li></ul></div>
+      <div class="card" style="--c:var(--E)"><h3>Hedef</h3><ul><li>Üç departman aynı organizasyonda</li><li>Sandalye bazında online satış</li><li>Ayrı bilet satış platformu</li><li>Tavsiye fiyat, arşiv ve raporlar</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="in">
+    <div class="eyebrow">Modüller</div>
+    <h2>Kim, hangi modülde çalışıyor?</h2>
+    <div class="grid">
+      <div class="card" style="--c:var(--E)"><h3>Entertainment</h3><p>Organizasyonu tanımlar, masaları sınıflar, fiyatı belirler, satışı yönetir, sonucu arşivler.</p></div>
+      <div class="card" style="--c:var(--F)"><h3>Food &amp; Beverage</h3><p>Alan düzenini ve hizmet ekibini kurar; etkinlik sonrası personeli değerlendirir.</p></div>
+      <div class="card" style="--c:var(--C)"><h3>Casino</h3><p>VIP misafirleri için masa ayırır, rezervasyon yapar, misafiri masasına ulaştırır.</p></div>
+      <div class="card" style="--c:var(--K)"><h3>Check-in</h3><p>Kapıda QR, PNR ya da ad soyad ile giriş yapar.</p></div>
+      <div class="card" style="--c:var(--S)"><h3>Bilet satış platformu</h3><p>Misafirin masasını seçip kişi sayısı kadar bilet aldığı ayrı site.</p></div>
+      <div class="card" style="--c:var(--Y)"><h3>Sistem Yönetimi</h3><p>Departmanlar, kullanıcılar ve yetkiler.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="in">
+    <div class="eyebrow">İş akışı</div>
+    <h2>Bir organizasyonun yolculuğu</h2>
+    <ol class="flow">
+      <li style="--c:var(--E)"><div><small>Entertainment</small><b>Tanımlar</b><span>Tarih, saat, organizasyon tipi, sanatçı.</span></div></li>
+      <li style="--c:var(--F)"><div><small>Food &amp; Beverage</small><b>Alanı ve ekibi kurar</b><span>Masa düzeni, sandalye sayıları, hizmet hiyerarşisi.</span></div></li>
+      <li style="--c:var(--E)"><div><small>Entertainment</small><b>Masaları sınıflar</b><span>VIP, Premium, Standart; gerekirse sandalye eksiltir.</span></div></li>
+      <li style="--c:var(--C)"><div><small>Casino</small><b>Masalarını ayırır</b><span>Ayrılan masalar satışa kapanır.</span></div></li>
+      <li style="--c:var(--E)"><div><small>Entertainment</small><b>Fiyatlar ve satışı açar</b><span>Tavsiye fiyat üzerinden kesin fiyat; satış açılır.</span></div></li>
+      <li style="--c:var(--S)"><div><small>Misafir</small><b>Biletini alır, salona girer</b><span>Online ödeme, e-bilet, kapıda check-in, masasını bulur.</span></div></li>
+      <li style="--c:var(--F)"><div><small>F&amp;B ve Entertainment</small><b>Değerlendirir ve arşivler</b><span>Personel değerlendirmesi, gelir-gider, raporlar.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="s5" style="--a:var(--F)">
+  <div class="in">
+    <div class="eyebrow">Food &amp; Beverage</div>
+    <h2>Alan düzeni ve hizmet hiyerarşisi</h2>
+    <p class="lead">Her masanın kimden hizmet alacağı, her personelin kime bağlı olduğu planın içinde bellidir.</p>
+    <div class="tree">
+      <div><b>Kaptan · Ekip lideri</b><br><span>Süpervizör gruplarını yönetir.</span></div>
+      <div><b>Şef · Süpervizör</b><br><span>Bir masa grubundan sorumludur.</span></div>
+      <div><b>Hizmet personeli</b><br><span>Kendisine atanan masalara bakar.</span></div>
+      <div><b>Masalar · Localar · Servis noktaları</b><br><span>Bar ve loca personeli ayrıca planlanır.</span></div>
+    </div>
+    <div class="grid">
+      <div class="card" style="--c:var(--F)"><span class="tag ok">Büyük ölçüde hazır</span><h3>Planlama</h3><p>Yerleşim düzenleyici, şablonlar, ekipler, masa grupları ve atamalar mevcut uygulamada var.</p></div>
+      <div class="card" style="--c:var(--F)"><span class="tag part">Genişleyecek</span><h3>Personel değerlendirme</h3><p>Ekip Lideri modülü F&amp;B'ye taşınıyor. Şef, süpervizör ve kaptanlar kısa değerlendirme girer; sonraki organizasyonlarda kullanılır.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="in">
+    <div class="eyebrow">Entertainment</div>
+    <h2>Sınıflandırma, sandalye ve fiyat</h2>
+    <div class="grid">
+      <div class="card" style="--c:var(--E)"><h3>Masa tipleri</h3><p>F&amp;B'nin kaydettiği düzen üzerinde istenen masalar VIP, Premium ya da Standart yapılır. Örnek: sahne önündeki ilk iki sıra VIP.</p></div>
+      <div class="card" style="--c:var(--E)"><h3>Sandalye sayısı</h3><p>Toplu ya da tek tek eksiltilebilir. Üst sınır F&amp;B'nin girdiği sayıdır.</p></div>
+      <div class="card" style="--c:var(--E)"><h3>Tavsiye fiyat</h3><p>Tahmini giderler girilir; sistem masa tipine göre sandalye fiyatı önerir. Öneri kesin değildir, Entertainment günceller.</p></div>
+      <div class="card" style="--c:var(--E)"><h3>Satış kontrolü</h3><p>Satış istenildiği an açılır ya da kapatılır. Paylaşımlı masa, tek kalan sandalye ve loca satışı organizasyon bazında ayarlanır.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s7" style="--a:var(--C)">
+  <div class="in">
+    <div class="eyebrow">Casino</div>
+    <h2>Önce ayır, sonra rezerve et</h2>
+    <ol class="flow">
+      <li style="--c:var(--C)"><div><b>Masaları ayırır</b><span>Casino VIP hizmet vereceği masaları plandan seçer. Bu masalar satışa kapanır.</span></div></li>
+      <li style="--c:var(--C)"><div><b>Rezervasyon yapar</b><span>Ayırdığı masalara misafir adına rezervasyon oluşturur.</span></div></li>
+      <li style="--c:var(--C)"><div><b>Kullanmadığını serbest bırakır</b><span>Etkinlik yaklaşırken rezerve edilmemiş masaları geri verir.</span></div></li>
+      <li style="--c:var(--E)"><div><b>Entertainment isterse satışa açar</b><span>Serbest kalan masa bilet satışına dönebilir.</span></div></li>
+    </ol>
+    <p class="lead">Casino misafir kayıtları online bilet alıcılarından ayrı tutulur.</p>
+  </div>
+</section>
+
+<section id="s8" style="--a:var(--S)">
+  <div class="in">
+    <div class="eyebrow">Bilet satış platformu</div>
+    <h2>Sandalye bazında online satış</h2>
+    <p class="lead">Ayrı bir site olarak geliştirilir ve çekirdek sisteme anlık bağlıdır. Satılan her bilet tüm departman ekranlarında hemen görünür.</p>
+    <div class="seats" aria-label="Örnek masa: 8 sandalyeden 5'i satılmış, 1'i kapatılmış">
+      <div class="seat sold">1</div><div class="seat sold">2</div><div class="seat sold">3</div><div class="seat sold">4</div><div class="seat sold">5</div><div class="seat">6</div><div class="seat">7</div><div class="seat off">8</div>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin:8px 0 0">Örnek masa: 5 sandalye satıldı, 2 boş, 1 sandalye Entertainment tarafından kapatıldı.</p>
+    <div class="grid">
+      <div class="card" style="--c:var(--S)"><h3>Seçim</h3><p>Misafir salon planından masasını seçer ve o masadan kaç kişilik alacağını belirler.</p></div>
+      <div class="card" style="--c:var(--S)"><h3>Ödeme</h3><p>İlk aşamada basit bir demo sanal POS. Gerçek sağlayıcı sonradan eklenir.</p></div>
+      <div class="card" style="--c:var(--S)"><h3>E-bilet</h3><p>Kişi başı QR kodlu bilet ve siparişe ait PNR numarası.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s9" style="--a:var(--K)">
+  <div class="in">
+    <div class="eyebrow">Etkinlik günü</div>
+    <h2>Kapıdan masaya</h2>
+    <ol class="flow">
+      <li style="--c:var(--K)"><div><small>Kapı</small><b>Check-in</b><span>QR kod, PNR ya da ad soyad ile. Her bilet ayrı okutulur.</span></div></li>
+      <li style="--c:var(--S)"><div><small>Misafir</small><b>Masamı bul</b><span>Salon girişindeki QR'ı okutur, PNR'ını girer; telefonunda salonun 3B krokisinde kendi masası gösterilir.</span></div></li>
+      <li style="--c:var(--C)"><div><small>Casino</small><b>Misafiri masasına ulaştırır</b><span>Ad soyad ya da rezervasyon numarasıyla masayı bulur.</span></div></li>
+    </ol>
+    <div class="grid">
+      <div class="card" style="--c:var(--K)"><span class="tag ok">Hazır</span><h3>Mevcut</h3><p>QR okutma, ada göre arama, çevrimdışı çalışma, giriş istatistikleri, 3B salon planı.</p></div>
+      <div class="card" style="--c:var(--K)"><span class="tag new">Yeni</span><h3>Eklenecek</h3><p>PNR ile giriş, bilet doğrulama, misafire açık "masamı bul" sayfası.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s10">
+  <div class="in">
+    <div class="eyebrow">Etkinlik sonrası</div>
+    <h2>Değerlendirme, arşiv ve raporlar</h2>
+    <p class="lead">Her organizasyon bittiğinde verileri saklanır; bir sonraki organizasyon geçmişe bakılarak planlanır.</p>
+    <div class="grid">
+      <div class="card" style="--c:var(--E)"><h3>Finans</h3><p>Tahmini ve gerçekleşen giderler, bilet satış geliri, sanatçıya ödenen ücret.</p></div>
+      <div class="card" style="--c:var(--C)"><h3>Casino</h3><p>Ayrılan ve rezerve edilen masa sayıları.</p></div>
+      <div class="card" style="--c:var(--F)"><h3>Food &amp; Beverage</h3><p>Görevlendirilen personel sayısı ve personel değerlendirmeleri.</p></div>
+      <div class="card" style="--c:var(--K)"><h3>Katılım</h3><p>Satılan bilet, giriş yapan misafir, doluluk oranı.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s11" style="--a:var(--Y)">
+  <div class="in">
+    <div class="eyebrow">Yetki modeli</div>
+    <h2>Her departmanda üç kademe</h2>
+    <p class="lead">Tüm atamalar Sistem Yönetimi modülünden yapılır.</p>
+    <div class="grid">
+      <div class="card" style="--c:var(--E)"><h3>Yönetici</h3><p>Departmanının tüm modüllerinde tam yetkili.</p></div>
+      <div class="card" style="--c:var(--F)"><h3>Yönetici Asistanı</h3><p>Yöneticiye yardımcı kademe.</p></div>
+      <div class="card" style="--c:var(--S)"><h3>Kullanıcı</h3><p>Departman modüllerinde tek tek yetkilendirilir ya da kısıtlanır.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s12">
+  <div class="in">
+    <div class="eyebrow">Kurallar</div>
+    <h2>Sistemin koruduğu sınırlar</h2>
+    <div class="grid">
+      <div class="card"><h3>Yerleşim kilidi</h3><p>Satış başladıktan sonra bileti satılmış, rezervasyonu yapılmış ya da Casino'nun ayırdığı masaların düzeni değiştirilemez.</p></div>
+      <div class="card"><h3>Çifte satış yok</h3><p>Bir sandalyeye tek bilet kesilir; bir masa aynı anda hem Casino'da hem satışta olamaz.</p></div>
+      <div class="card"><h3>Anlık görünürlük</h3><p>Satış, ayırma ve rezervasyonlar tüm modüllerde yenilemeden güncellenir.</p></div>
+      <div class="card"><h3>Şimdilik kapsam dışı</h3><p>İptal ve iade, Türkçe dışındaki diller, gerçek sanal POS.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s13">
+  <div class="in">
+    <div class="eyebrow">Yol haritası</div>
+    <h2>Geliştirme sırası</h2>
+    <ol class="flow">
+      <li style="--c:var(--Y)"><div><b>Departmanlar ve yetkiler</b><span>Yönetici, asistan, kullanıcı; yeni modül yapısı.</span></div></li>
+      <li style="--c:var(--F)"><div><b>Food &amp; Beverage</b><span>Ekip Lideri modülünün taşınması, kısa değerlendirme, loca personeli.</span></div></li>
+      <li style="--c:var(--E)"><div><b>Sınıflandırma ve Casino ayırma</b><span>Masa tipleri, sandalye, ayır / serbest bırak, yerleşim kilidi.</span></div></li>
+      <li style="--c:var(--E)"><div><b>Finans ve tavsiye fiyat</b><span>Gider kalemleri, fiyat önerisi, kesin fiyat.</span></div></li>
+      <li style="--c:var(--S)"><div><b>Bilet çekirdeği ve satış platformu</b><span>Sandalye, sipariş, PNR, demo POS, ayrı site.</span></div></li>
+      <li style="--c:var(--K)"><div><b>Check-in ve masamı bul</b><span>PNR ile giriş, misafire açık 3B kroki.</span></div></li>
+      <li style="--c:var(--E)"><div><b>Arşiv ve raporlar</b><span>Organizasyon geçmişi ve karşılaştırmalar.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="s14">
+  <div class="in">
+    <div class="eyebrow">Sırada ne var</div>
+    <h2>Kararlar tamam, geliştirme başlayabilir</h2>
+    <p class="lead">Temel kararların tamamı verildi. İlk adım departman ve yetki yapısının kurulması.</p>
+    <div class="grid">
+      <div class="card" style="--c:var(--S)"><h3>Satış</h3><p>Sandalye bazında; misafir masadan adet alır. Ayrı platform, demo sanal POS.</p></div>
+      <div class="card" style="--c:var(--C)"><h3>Casino</h3><p>Önce ayırır, sonra rezerve eder; kullanmadığını serbest bırakır.</p></div>
+      <div class="card" style="--c:var(--E)"><h3>Organizasyon bazında ayarlar</h3><p>Paylaşımlı masa, tek kalan sandalye, loca satışı, Casino maliyet payı.</p></div>
+      <div class="card" style="--c:var(--Y)"><h3>Başlangıç</h3><p>Boş veritabanı; mevcut veriden taşıma yok.</p></div>
+    </div>
+    <p class="lead" style="font-size:14px">Ayrıntılar: iş akış diyagramı (merit-is-akisi.html) ve inceleme raporu.</p>
+  </div>
+</section>
+
+<nav class="nav" id="nav" aria-label="Slaytlar"></nav>
+<div class="count" id="count"></div>
+
+<script>
+const slides = [...document.querySelectorAll("section")];
+const nav = document.getElementById("nav"), count = document.getElementById("count");
+nav.innerHTML = slides.map((s, i) => `<a href="#${s.id}" aria-label="Slayt ${i + 1}"></a>`).join("");
+const dots = [...nav.children];
+let current = 0;
+function show(i) { current = i; dots.forEach((d, n) => d.classList.toggle("on", n === i)); count.textContent = `${i + 1} / ${slides.length}`; }
+show(0);
+// Ekranın orta şeridine giren slayt etkin sayılır.
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e) => { if (e.isIntersecting) show(slides.indexOf(e.target)); });
+}, { rootMargin: "-45% 0px -45% 0px" });
+slides.forEach((s) => observer.observe(s));
+addEventListener("keydown", (e) => {
+  const step = ["ArrowDown", "ArrowRight", "PageDown", " "].includes(e.key) ? 1 : ["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key) ? -1 : 0;
+  if (!step) return;
+  e.preventDefault();
+  slides[Math.max(0, Math.min(slides.length - 1, current + step))].scrollIntoView();
+});
+</script>
+</body>
+</html>

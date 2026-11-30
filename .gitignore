@@ -96,3 +96,14 @@ ULTRA_CODEBASE_AUDIT_REPORT.md
 .claude/cache/codebase-index/
 # CocoIndex Code (ccc)
 /.cocoindex_code/
+
+# Yerel araç çıktıları ve geçici dosyalar (makineye özel; commit edilmez)
+.serena/
+.tmp-img/
+graphify-out/
+.vitest/
+web/.tmp-shots/
+# Proje npm kullanır (package-lock.json izlenir); pnpm kilidi dağıtımda paket yöneticisini karıştırır
+pnpm-lock.yaml
+# Salon referans fotoğrafları (üçüncü taraf görseller, büyük ikili dosyalar)
+salonlar/

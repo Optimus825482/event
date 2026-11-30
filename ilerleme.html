@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merit Royal Etkinlik Sistemi — İlerleme</title>
+<script>
+/* ───────── DURUM VERİSİ — yalnızca bu blok güncellenir ─────────
+   Görev durumu  s: "done" | "active" | "review" | "todo"
+   done: tamamlanan alt adım sayısı (s "done" ise hepsi sayılır)        */
+const UPDATED = "27 Kasım 2026, 10:24";
+const NOW = "Faz 4–9 ve ertelenen notlar tamamlandı; ana dalda 3763 + 306 test yeşil.";
+const PHASES = [
+  { n: 1, title: "Departman ve yetki modeli", dep: "yok", tasks: [
+    { t: "Departman sözlüğü ve tavan matrisi", s: "done", ref: "c3bcc3d", steps: [
+      "Başarısız testi yaz", "Testin kırmızı olduğunu gör", "Sözlük ve matrisi yaz", "Test ve tür denetimi yeşil", "Commit" ] },
+    { t: "Şema: üyelik tablosu ve user rolü", s: "done", ref: "24d75bb", steps: [
+      "Başarısız veritabanı testini yaz", "Testin kırmızı olduğunu gör", "Şema, roller ve migration", "Test fabrikası; tüm testler yeşil", "Commit" ] },
+    { t: "Aktör üyelik ve izin taşır; yetki kararına departman dalı", s: "done", ref: "b48f467", steps: [
+      "Başarısız politika testini yaz", "Testin kırmızı olduğunu gör", "Kapsam yardımcıları ve departman dalı", "Oturum testi (veritabanı)", "Mevcut testlerde aktör alanları", "Commit" ] },
+    { t: "Test aktör yardımcısı; testlerin yeni modele taşınması", s: "done", ref: "f8d0567 + 60fdb76", steps: [
+      "Yardımcının kendi testi", "Yardımcıyı yaz", "Testleri klasör klasör taşı", "Tür denetimi ve tüm testler yeşil", "Commit" ] },
+    { t: "Rol denetimlerini tek yerde topla; modül sınırlarını hizala", s: "done", ref: "379cb38", steps: [
+      "Başarısız testleri yaz", "Testlerin kırmızı olduğunu gör", "Personel ve yerleşim modül hizalaması", "Rol karşılaştırmalarını yardımcılara çevir", "Kalan karşılaştırmaları tara; ertelenen testler", "Commit" ] },
+    { t: "Kullanıcı servisi: üyelik ve izinle oluşturma/güncelleme", s: "done", ref: "223f849 + 4d45f82", steps: [
+      "Başarısız testleri yaz", "Testlerin kırmızı olduğunu gör", "Erişim kuralları, şemalar, servis ve eylemler", "Mevcut kullanıcı testlerini güncelle; tümü yeşil", "Commit", "Bağımsız inceleme" ] },
+    { t: "Kullanıcı yönetimi arayüzü", s: "done", ref: "c0a1f5f", steps: [
+      "Form modeli testi", "Form modelini yaz", "Bileşenleri güncelle", "Denetimler yeşil; commit", "Bağımsız inceleme (tarayıcı doğrulaması kapanışta)" ] },
+    { t: "Menü, başlatıcı ve kabuk: departman grupları", s: "done", ref: "7e1a5a9 + 4945767", steps: [
+      "Başarısız testleri yaz", "Testlerin kırmızı olduğunu gör", "Menü, kabuk, etiketler ve başlatıcı kartları", "Departmansız kullanıcı için boş durum", "F&B etkinlik listesi testi", "Tarayıcıda doğrula", "Commit" ] },
+    { t: "Bildirim hedef kitlesi ve gerçek zamanlı yayın", s: "done", ref: "d6620bf", steps: [
+      "Başarısız testleri yaz", "Testlerin kırmızı olduğunu gör", "Şema, migration, servis, yayın ve bileşenler", "Eski hedef rol taraması; denetimler yeşil", "Commit" ] },
+    { t: "Eski rolleri kaldır", s: "done", ref: "f0620e2", steps: [
+      "Politika testini yeniden yaz", "Başarısız davranış testlerini yaz", "Testlerin kırmızı olduğunu gör", "Rolleri, politikayı ve çağrı noktalarını sadeleştir; migration", "Silinen davranışların testlerini kaldır; son taramalar", "Tür, lint, test ve derleme yeşil", "Uçtan uca tarayıcı doğrulaması", "Commit" ] },
+    { t: "Kapanış: tüm dalın incelemesi ve birleştirme", s: "done", done: 4, steps: [
+      "Tarayıcı senaryoları (kullanıcı, menü, uçtan uca)", "Tüm dalın son incelemesi", "Son düzeltme dalgası", "Dalı birleştirme kararı" ] },
+  ]},
+  { n: 2, title: "Planlama aşamaları, devir teslim bildirimleri, yerleşim kilidi", dep: "Faz 1", note: "Plan yazıldı: 7 görev, 4 dalga, aynı anda en çok 3 uygulayıcı. Faz 3 ile eşzamanlı yürütülecek.", tasks: [
+    { t: "Şema ve aşama sözlüğü", s: "done", ref: "Dalga 1", steps: [] },
+    { t: "Aşama servisi ve devir teslim bildirimleri", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Yerleşim kilidi", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Etkinliğe sanatçı alanı", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Aşama paneli arayüzü", s: "done", ref: "Dalga 3", steps: [] },
+    { t: "Yerleşim editöründe kilit görünümü", s: "done", ref: "Dalga 3", steps: [] },
+    { t: "Bağlama, listeler ve uçtan uca doğrulama", s: "done", ref: "Dalga 4", steps: [] },
+  ]},
+  { n: 3, title: "F&B: ekip lideri modülü, hiyerarşik değerlendirme, kısa form, loca personeli", dep: "Faz 1", note: "Plan yazıldı: 10 görev, 4 dalga, aynı anda en çok 5 uygulayıcı. Faz 2 ile eşzamanlı yürütülecek.", tasks: [
+    { t: "Şema, sabitler ve rota sözlüğü", s: "done", ref: "Dalga 1", steps: [] },
+    { t: "Hiyerarşik değerlendirme yetkisi çekirdeği", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Kısa değerlendirme formu (saf model ve bileşen)", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Loca personeli", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Kısım sorumlusu ataması", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Personel seçicide geçmiş değerlendirme ipucu", s: "done", ref: "Dalga 2", steps: [] },
+    { t: "Değerlendirme servislerini hiyerarşiye taşı", s: "done", ref: "Dalga 3", steps: [] },
+    { t: "Kısa formu servis ve panoya bağla", s: "done", ref: "Dalga 3", steps: [] },
+    { t: "Ekip modülünü /fnb/team altına taşı", s: "done", ref: "Dalga 3", steps: [] },
+    { t: "Sihirbaz bağlantıları, geçiş temizliği ve uçtan uca doğrulama", s: "done", ref: "Dalga 4", steps: [] },
+  ]},
+  { n: 4, title: "Masa kategorisi, satılabilir sandalye, casino tahsisi", dep: "Faz 2", note: "Plan yazıldı: 11 görev. Dalga 1; tek başına yürür, öbür fazların tümü buna dayanır.", tasks: [
+    { t: "Paylaşılan kayıtlar", s: "done", ref: "d0eea90", steps: [] },
+    { t: "Şema, sözlükler ve 0018 migration'ı", s: "done", ref: "37467d8 + 1055aa2", steps: [] },
+    { t: "Satış ayarları, fiyat okuma ve sandalye yuvaları", s: "done", ref: "9023277", steps: [] },
+    { t: "Sınıflandırma servisi", s: "done", ref: "bc45ae1", steps: [] },
+    { t: "Tahsis servisleri (Casino ve satış)", s: "done", ref: "e9b2a97", steps: [] },
+    { t: "Rezervasyon yalnızca Casino masasına ve kısa rezervasyon kodu", s: "done", ref: "670e96b", steps: [] },
+    { t: "Yerleşim ve aşama bağlantıları", s: "done", ref: "9ff198c", steps: [] },
+    { t: "Okuma modeli ve etkinlik bölüm çubuğu", s: "done", ref: "93f5003", steps: [] },
+    { t: "\"Masalar ve Satış\" ekranı (Entertainment)", s: "done", ref: "2980c74 + 7de27c4", steps: [] },
+    { t: "Casino tahsis ekranı, kısa kodun arayüzü ve mevcut E2E'lerin uyarlanması", s: "done", ref: "455edda", steps: [] },
+    { t: "Uçtan uca doğrulama", s: "done", ref: "fcd2a83", steps: [] },
+  ]},
+  { n: 5, title: "Finans kalemleri, tavsiye fiyat, kesin fiyat", dep: "Faz 4", note: "Plan yazıldı: 7 görev. Dalga 2; Faz 6 ile eşzamanlı.", tasks: [
+    { t: "Şema, sabitler ve migration 0019", s: "done", ref: "d9af055 + 10aee30", steps: [] },
+    { t: "Para aritmetiği ve tavsiye hesabı (saf)", s: "done", ref: "7646308", steps: [] },
+    { t: "Kalemler, plan ve finans özeti", s: "done", ref: "da4bba1", steps: [] },
+    { t: "Sandalye sayımı, katsayı, kesin fiyat ve priced önkoşulu", s: "done", ref: "1ff6f82", steps: [] },
+    { t: "Tavsiye servisi, eylemler ve sayfa verisi", s: "done", ref: "40e1552", steps: [] },
+    { t: "Finans ekranı", s: "done", ref: "7b750b5", steps: [] },
+    { t: "Bayrak, uçtan uca doğrulama ve tam denetim", s: "done", ref: "28ff1b8", steps: [] },
+  ]},
+  { n: 6, title: "Bilet çekirdeği: sipariş, tutma, PNR, sanal POS, e-bilet", dep: "Faz 4, 5", note: "Plan yazıldı: 15 görev. Dalga 2; Faz 5 ile eşzamanlı.", tasks: [
+    { t: "Şema ve 0020 migration'ı", s: "done", ref: "418a8c6", steps: [] },
+    { t: "Saf yapı taşları: ad anahtarı, PNR, sipariş belirteci, para", s: "done", ref: "18d341f", steps: [] },
+    { t: "Satış API sözleşmesi ve satış durumu", s: "done", ref: "d27445f", steps: [] },
+    { t: "Ortam değişkenleri ve ödeme sağlayıcı kaydı (demo POS koruması)", s: "done", ref: "e5f8fe8", steps: [] },
+    { t: "Tutma çekirdeği: createHold, sipariş görünümü, eşzamanlılık", s: "done", ref: "43b8d7b", steps: [] },
+    { t: "Satış kuralları: sınırlar, tek kalan sandalye, bütün masa, loca", s: "done", ref: "b7bc45a", steps: [] },
+    { t: "Süre dolumu, bırakma ve doluluk okuması", s: "done", ref: "0c0481a", steps: [] },
+    { t: "Ödeme, PNR, bilet kesimi ve PNR ile arama", s: "done", ref: "ad0035b", steps: [] },
+    { t: "Diğer fazlar için okuma arayüzleri: bilet okuma ve satış toplamları", s: "done", ref: "3ecdeb8", steps: [] },
+    { t: "Yerleşim kilidine bilet kaynağı ve yuva azaltmanın satılanı koruması", s: "done", ref: "42d281f", steps: [] },
+    { t: "E-bilet e-postası", s: "done", ref: "59daf2b", steps: [] },
+    { t: "Satış API'si: kimlik, hata çerçevesi ve okuma uçları (1–3)", s: "done", ref: "bafa784", steps: [] },
+    { t: "Satış API'si: sipariş uçları (4–8) ve hız sınırları", s: "done", ref: "896125a", steps: [] },
+    { t: "İç \"Siparişler\" ekranı", s: "done", ref: "e5d5f13", steps: [] },
+    { t: "Hazır bayrağı, uçtan uca doğrulama", s: "done", steps: [] },
+  ]},
+  { n: 7, title: "Herkese açık satış sitesi ve canlı masa durumu", dep: "Faz 6", note: "Plan yazıldı: 12 görev ve satış sitesine 3B salon için ek görev. Dalga 3; Faz 8 ve 9 ile eşzamanlı.", tasks: [
+    { t: "İskelet, ortam, yardımcılar, sağlık ucu, güvenlik başlıkları", s: "done", ref: "ac5d992", steps: [] },
+    { t: "Sözleşme kopyası ve sahte çekirdek", s: "done", ref: "7c4f04f", steps: [] },
+    { t: "Çekirdek istemcisi, hata çevirisi, istemci IP'si", s: "done", ref: "2346ee2", steps: [] },
+    { t: "Önbellekli okuma katmanı ve GET /api/durum/[eventId]", s: "done", ref: "126e1c7", steps: [] },
+    { t: "Tema, kabuk, hukuki yer tutucular, etkinlik listesi, Playwright düzeneği", s: "done", ref: "f9ef87b", steps: [] },
+    { t: "Plan modeli, 2B SVG plan ve etkinlik sayfası (salt görüntüleme)", s: "done", ref: "1a44a59", steps: [] },
+    { t: "Masa ve adet seçimi, canlı durum, tutma", s: "done", ref: "78255f5", steps: [] },
+    { t: "Ödeme sayfası (geri sayım, alıcı formu, demo ödeme)", s: "done", steps: [] },
+    { t: "E-bilet sayfası ve \"biletimi bul\"", s: "done", steps: [] },
+    { t: "Dockerfile, compose servisi, derleme çıktısında sır taraması", s: "done", steps: [] },
+    { t: "Çapraz uygulama uçtan uca testi ve yük betiği (gerçek çekirdek)", s: "done", steps: [] },
+    { t: "Son doğrulama ve sahibi için dağıtım notu", s: "done", steps: [] },
+    { t: "Satış sitesinde 3B balo salonu (2B yedekli)", s: "done", steps: [] },
+  ]},
+  { n: 8, title: "Check-in genişletmesi ve “masamı bul” sayfası", dep: "Faz 6", note: "Plan yazıldı: 10 görev. Dalga 3; Faz 7 ve 9 ile eşzamanlı.", tasks: [
+    { t: "Şema, migration ve kapı test yardımcıları", s: "done", ref: "97ec150", steps: [] },
+    { t: "Giriş yanıtı sözleşmesi ve kapı numarası", s: "done", ref: "5344e27", steps: [] },
+    { t: "Bilet QR'ı ile bilet bazında giriş", s: "done", ref: "b4be350", steps: [] },
+    { t: "Kapıda rezervasyon kodu ve PNR araması", s: "done", ref: "38ba580", steps: [] },
+    { t: "İstatistiklerde ve geçmişte bilet", s: "done", steps: [] },
+    { t: "Çevrimdışı kuyrukta bilet ve kapı; toplu gönderim", s: "done", steps: [] },
+    { t: "Kapı konsolu arayüzü: kapı seçimi, PNR paneli, bilet sonucu", s: "done", steps: [] },
+    { t: "\"Masamı bul\" çekirdeği: belirteç, hız sınırı, arama, herkese açık görünüm", s: "done", ref: "b694ffb", steps: [] },
+    { t: "/masam sayfaları ve 2B öncelikli plan sarmalayıcısı", s: "done", steps: [] },
+    { t: "Uçtan uca doğrulama", s: "done", steps: [] },
+  ]},
+  { n: 9, title: "Arşiv, sanatçı kaydı, raporlar", dep: "Faz 5, 6", note: "Plan yazıldı: 10 görev. Dalga 3; Faz 7 ve 8 ile eşzamanlı.", tasks: [
+    { t: "Şema, migration ve test yardımcıları", s: "done", ref: "a3b7a32", steps: [] },
+    { t: "Sanatçı kaydı servisi ve eylemleri", s: "done", ref: "40ad272", steps: [] },
+    { t: "Arşiv anlık görüntüsü", s: "done", ref: "2dad523", steps: [] },
+    { t: "Tamamlanınca arşivleme ve arşivi yeniden oluşturma", s: "done", steps: [] },
+    { t: "Etkinliğe sanatçı kaydı bağlama", s: "done", steps: [] },
+    { t: "Arşiv okuma, oranlar ve para yardımcıları", s: "done", steps: [] },
+    { t: "Dönem raporu ve sanatçı karşılaştırması", s: "done", steps: [] },
+    { t: "Excel dışa aktarım", s: "done", steps: [] },
+    { t: "Arşiv, sanatçı ve rapor sayfaları", s: "done", steps: [] },
+    { t: "Menüyü açma ve uçtan uca doğrulama", s: "done", steps: [] },
+  ]},
+];
+/* ───────── VERİ SONU ───────── */
+</script>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fffdf9; --ink: #1d1b16; --muted: #6f6a5e; --line: #e4dfd3;
+    --done: #2f7d57; --done-bg: #e3f1e8; --active: #b4690e; --active-bg: #fbeed8;
+    --review: #2a5fa8; --review-bg: #e2ecf9; --todo: #8d887b; --todo-bg: #efece4; --track: #e7e2d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15140f; --card: #1e1c16; --ink: #efeadd; --muted: #a39d8d; --line: #34312a;
+      --done: #6cc596; --done-bg: #1d3528; --active: #f0b35a; --active-bg: #3a2b12;
+      --review: #8fb6ee; --review-bg: #1b2a40; --todo: #8e8878; --todo-bg: #2a2821; --track: #34312a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 56px; }
+  header h1 { font-size: clamp(1.35rem, 4.5vw, 1.9rem); line-height: 1.2; margin: 8px 0 4px; text-wrap: balance; }
+  .eyebrow { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .updated { color: var(--muted); font-size: .9rem; margin: 0; }
+  .now { margin: 16px 0; padding: 12px 14px; border-left: 4px solid var(--active);
+    background: var(--active-bg); border-radius: 0 8px 8px 0; }
+  .now b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--active); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 8px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .stat .num { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat .lbl { font-size: .8rem; color: var(--muted); }
+  .bar { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--done); border-radius: 99px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; color: var(--muted); margin: 14px 0 20px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: baseline; }
+  section.phase { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  .phase > details > summary { padding: 14px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: start; }
+  .phase h2 { font-size: 1.02rem; margin: 0; line-height: 1.3; }
+  .phase .meta { font-size: .82rem; color: var(--muted); }
+  .phase .bar { grid-column: 1 / -1; margin-top: 4px; }
+  .pill { font-size: .74rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+  .s-done { color: var(--done); background: var(--done-bg); }
+  .s-active { color: var(--active); background: var(--active-bg); }
+  .s-review { color: var(--review); background: var(--review-bg); }
+  .s-todo { color: var(--todo); background: var(--todo-bg); }
+  .tasks { border-top: 1px solid var(--line); }
+  .task { border-bottom: 1px solid var(--line); }
+  .task:last-child { border-bottom: 0; }
+  .task > details > summary { padding: 12px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; min-height: 48px; }
+  .task .no { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .86rem; padding-top: 1px; min-width: 2.2ch; }
+  .task .name { font-weight: 600; font-size: .95rem; line-height: 1.35; }
+  .task .sub { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); margin-top: 2px; }
+  ol.steps { list-style: none; margin: 0; padding: 0 14px 12px 46px; }
+  ol.steps li { position: relative; padding: 4px 0 4px 24px; font-size: .9rem; color: var(--muted); }
+  ol.steps li::before { content: ""; position: absolute; left: 0; top: .62em; width: 13px; height: 13px;
+    border-radius: 50%; border: 2px solid var(--todo); }
+  ol.steps li.done { color: var(--ink); }
+  ol.steps li.done::before { background: var(--done); border-color: var(--done); }
+  ol.steps li.cur { color: var(--ink); font-weight: 600; }
+  ol.steps li.cur::before { border-color: var(--active); background: var(--active-bg); }
+  .empty { padding: 0 14px 14px; font-size: .88rem; color: var(--muted); }
+  summary:focus-visible { outline: 2px solid var(--review); outline-offset: -2px; }
+  code { font: .82em ui-monospace, Consolas, monospace; }
+  @media (max-width: 480px) { .stats { grid-template-columns: 1fr 1fr; } .stat:last-child { grid-column: 1 / -1; } ol.steps { padding-left: 38px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Merit Royal Etkinlik Sistemi</div>
+    <h1>Yeniden yapılandırma ilerlemesi</h1>
+    <p class="updated">Son güncelleme: <span id="updated"></span></p>
+  </header>
+  <div class="now"><b>Şu an</b><span id="now"></span></div>
+  <div class="stats" id="stats"></div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--done)"></i>Tamamlandı</span>
+    <span><i class="dot" style="background:var(--active)"></i>Sürüyor</span>
+    <span><i class="dot" style="background:var(--review)"></i>İncelemede</span>
+    <span><i class="dot" style="background:var(--todo)"></i>Bekliyor</span>
+  </div>
+  <div id="phases"></div>
+</main>
+<script>
+const LABEL = { done: "Tamamlandı", active: "Sürüyor", review: "İncelemede", todo: "Bekliyor" };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const doneSteps = t => t.s === "done" ? t.steps.length : t.s === "review" ? t.steps.length - 1 : (t.done || 0);
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const phaseState = p => !p.tasks.length ? "todo"
+  : p.tasks.every(t => t.s === "done") ? "done"
+  : p.tasks.some(t => t.s !== "todo") ? "active" : "todo";
+
+let allTasks = 0, allDone = 0, allSteps = 0, stepsDone = 0;
+PHASES.forEach(p => p.tasks.forEach(t => {
+  allTasks++; if (t.s === "done") allDone++;
+  allSteps += t.steps.length; stepsDone += doneSteps(t);
+}));
+const phasesDone = PHASES.filter(p => phaseState(p) === "done").length;
+
+document.getElementById("updated").textContent = UPDATED;
+document.getElementById("now").textContent = NOW;
+document.getElementById("stats").innerHTML = [
+  [`${phasesDone} / ${PHASES.length}`, "faz tamamlandı"],
+  [`${allDone} / ${allTasks}`, "görev tamamlandı (planı yazılan fazlar)"],
+  [`%${pct(stepsDone, allSteps)}`, `Faz 1 alt adımı: ${stepsDone} / ${allSteps}`],
+].map(([n, l]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+
+document.getElementById("phases").innerHTML = PHASES.map(p => {
+  const st = phaseState(p);
+  const total = p.tasks.reduce((a, t) => a + t.steps.length, 0);
+  const done = p.tasks.reduce((a, t) => a + doneSteps(t), 0);
+  const tasks = p.tasks.length ? `<div class="tasks">` + p.tasks.map((t, i) => {
+    const d = doneSteps(t);
+    const steps = t.steps.map((s, k) =>
+      `<li class="${k < d ? "done" : (k === d && t.s !== "todo" ? "cur" : "")}">${esc(s)}</li>`).join("");
+    const sub = t.steps.length ? `${d} / ${t.steps.length} adım` + (t.ref ? ` · <code>${esc(t.ref)}</code>` : "") : esc(t.ref || "");
+    return `<div class="task"><details${t.s === "active" || t.s === "review" ? " open" : ""}>
+      <summary><span class="no">${p.n}.${i + 1}</span>
+        <span class="name">${esc(t.t)}<span class="sub">${sub}</span></span>
+        <span class="pill s-${t.s}">${LABEL[t.s]}</span></summary>
+      ${t.steps.length ? `<ol class="steps">${steps}</ol>` : ""}</details></div>`;
+  }).join("") + `</div>` : `<div class="empty">Uygulama planı henüz yazılmadı; görevler faz başlarken eklenecek.</div>`;
+  return `<section class="phase"><details${st === "active" ? " open" : ""}>
+    <summary><div><h2>Faz ${p.n}: ${esc(p.title)}</h2>
+      <div class="meta">${p.tasks.length ? `${p.tasks.filter(t => t.s === "done").length} / ${p.tasks.length} görev · ` : ""}Bağımlılık: ${esc(p.dep)}${p.note ? `<br>${esc(p.note)}` : ""}</div></div>
+      <span class="pill s-${st}">${LABEL[st]}</span>
+      ${p.tasks.length ? `<div class="bar"><i style="width:${pct(done, total)}%"></i></div>` : ""}</summary>
+    ${tasks}</details></section>`;
+}).join("");
+</script>
+</body>
+</html>

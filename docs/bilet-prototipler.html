@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilet satış sitesi — üç prototip karşılaştırması</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1b16; --muted: #6a655a; --line: #e4dfd3;
+    --gold: #8a6a1f; --gold-bg: #f5ecd6; --ok: #1f6b45; --ok-bg: #e3f2ea; --warn: #8a4b12; --warn-bg: #fbeeda;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 clamp(1.5rem, 4vw, 2.1rem)/1.2 Georgia, "Times New Roman", serif; margin: 0 0 8px; }
+  h2 { font: 600 1.25rem/1.3 Georgia, serif; margin: 40px 0 12px; }
+  h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); max-width: 70ch; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; }
+  .card.pick { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-bg); }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); background: var(--gold-bg); border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; align-self: flex-start; }
+  .sub { color: var(--muted); font-size: .92rem; margin-bottom: 12px; }
+  .card h4 { margin: 12px 0 4px; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 4px; font-size: .94rem; }
+  .plus li::marker { color: var(--ok); } .minus li::marker { color: var(--warn); }
+  .btn { margin-top: auto; display: block; text-align: center; text-decoration: none; background: var(--ink); color: #fff; font-weight: 600; border-radius: 10px; padding: 12px 14px; min-height: 44px; }
+  .btn:hover, .btn:focus-visible { background: #3a352a; outline: 3px solid var(--gold-bg); }
+  .card > ul:last-of-type { margin-bottom: 16px; }
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .93rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: #faf8f3; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  tbody th { font-weight: 600; width: 24%; }
+  .good { color: var(--ok); font-weight: 600; } .mid { color: var(--muted); } .weak { color: var(--warn); font-weight: 600; }
+  .reco { background: var(--ok-bg); border: 1px solid #bfe0cf; border-radius: 14px; padding: 18px; }
+  .reco h2 { margin-top: 0; }
+  .note { background: var(--warn-bg); border: 1px solid #f0d7ae; border-radius: 14px; padding: 14px 18px; font-size: .93rem; }
+  footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bilet satış sitesi: üç prototip</h1>
+  <p class="lead">Aynı etkinlik (Yeni Yıl Galası 2027, 32 masa ve 6 loca), aynı fiyatlar ve aynı demo ödeme adımıyla üç farklı satın alma yaklaşımı. Fark, misafirin masasına <em>nasıl</em> ulaştığında. Her biri telefonda ve masaüstünde denenebilir; ödeme ve bilet sahtedir.</p>
+
+  <div class="grid">
+    <section class="card">
+      <span class="tag">A</span>
+      <h3>Salon planı önce</h3>
+      <p class="sub">Misafir planı görür, masasını kendi seçer.</p>
+      <h4>Esin kaynağı</h4>
+      <ul>
+        <li>SeatGeek: plan ile liste eşzamanlı, “değer” rozeti</li>
+        <li>Ticketmaster: kişi sayısı ve fiyat süzgeci, her şey dahil fiyat</li>
+        <li>Eventim: tek boş koltuk bırakmama kuralı</li>
+        <li>AXS: sahneye uzaklığı gösteren küçük görüş planı</li>
+      </ul>
+      <h4>Güçlü yanı</h4>
+      <ul class="plus">
+        <li>Belirli masayı isteyen misafire tam denetim</li>
+        <li>Doluluk açıkça görünür; loca satışı için en iyisi</li>
+        <li>Plan okuyamayanlar için tam metin listesi var</li>
+      </ul>
+      <h4>Bedeli</h4>
+      <ul class="minus">
+        <li>Telefonda masalar küçük (yaklaşık 40 px); yakınlaştırmaya dayanır</li>
+        <li>Alt panel telefon ekranının çoğunu kaplar</li>
+        <li>Satış sisteminden masa koordinatı gerekir</li>
+      </ul>
+      <a class="btn" href="bilet-prototip-a.html">A prototipini aç</a>
+    </section>
+
+    <section class="card">
+      <span class="tag">B</span>
+      <h3>Deneyim vitrini</h3>
+      <p class="sub">Önce kategori ve içerik, sonra masa.</p>
+      <h4>Esin kaynağı</h4>
+      <ul>
+        <li>Tock: önce kişi sayısı, kişi başı fiyat</li>
+        <li>SevenRooms ve Tablelist: içeriği yazan paket kartları</li>
+        <li>DICE: her şey dahil fiyat, sakin bekleme listesi</li>
+        <li>Wiener Staatsoper: kategorileri görüş kalitesine göre kıyaslama</li>
+      </ul>
+      <h4>Güçlü yanı</h4>
+      <ul class="plus">
+        <li>Otelin lüks tonuna en uygun sunum</li>
+        <li>Misafir ne satın aldığını (menü, içecek, konum) anlar</li>
+        <li>Telefonda plan olmadan rahat ilerler</li>
+      </ul>
+      <h4>Bedeli</h4>
+      <ul class="minus">
+        <li>Belirli masayı isteyen için fazladan adım</li>
+        <li>Her etkinlik için paket metni yazılmalı</li>
+        <li>Grup iki masaya bölünecekse yönlendirme zayıf</li>
+      </ul>
+      <a class="btn" href="bilet-prototip-b.html">B prototipini aç</a>
+    </section>
+
+    <section class="card pick">
+      <span class="tag">C · önerilen omurga</span>
+      <h3>Hızlı satın alma</h3>
+      <p class="sub">İki soru, üç masa önerisi, ödeme.</p>
+      <h4>Esin kaynağı</h4>
+      <ul>
+        <li>Ticketmaster “en iyi uygun”: önce öneri, plan ikinci planda</li>
+        <li>OpenTable ve Resy: önce kişi sayısı</li>
+        <li>Baymard: üyeliksiz ödeme, satır içi doğrulama</li>
+        <li>WCAG 2.2.1: süre dolmadan uyarı ve uzatma</li>
+      </ul>
+      <h4>Güçlü yanı</h4>
+      <ul class="plus">
+        <li>Telefonda en az dokunuşla biter</li>
+        <li>Plan okuyamayan misafir de doğru masayı bulur</li>
+        <li>Masa kapılırsa çıkmaz yok; yeni öneri gelir</li>
+      </ul>
+      <h4>Bedeli</h4>
+      <ul class="minus">
+        <li>Öneri kuralları Entertainment ile ayarlanmalı</li>
+        <li>Belirli masayı isteyen VIP için bir dokunuş fazla</li>
+        <li>Bütçe yalnızca “en uygun fiyat” önceliğiyle seçilir</li>
+      </ul>
+      <a class="btn" href="bilet-prototip-c.html">C prototipini aç</a>
+    </section>
+  </div>
+
+  <h2>Yan yana</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Ölçüt</th><th>A · Plan önce</th><th>B · Vitrin</th><th>C · Hızlı</th></tr></thead>
+      <tbody>
+        <tr><th>İlk karar</th><td>Plandan masa</td><td>Kişi sayısı, sonra kategori</td><td>Kişi sayısı ve öncelik</td></tr>
+        <tr><th>Telefonda kolaylık</th><td class="weak">Zayıf</td><td class="good">İyi</td><td class="good">En iyi</td></tr>
+        <tr><th>Belirli masayı seçme</th><td class="good">En iyi</td><td class="mid">Orta</td><td class="mid">Orta (plan bağlantıyla)</td></tr>
+        <tr><th>Lüks sunum</th><td class="mid">Orta</td><td class="good">En iyi</td><td class="mid">Orta</td></tr>
+        <tr><th>İçerik yükü (her etkinlik)</th><td class="good">Düşük</td><td class="weak">Yüksek</td><td class="good">Düşük</td></tr>
+        <tr><th>Satış sistemine bağımlılık</th><td class="weak">Koordinat ve canlı doluluk</td><td class="good">Kategori stoku yeter</td><td class="mid">Doluluk ve öneri kuralları</td></tr>
+        <tr><th>En büyük risk</th><td>Küçük ekranda yanlış masa</td><td>Metin bakımı aksarsa boş vitrin</td><td>Kötü ayarlanmış öneri</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Öneri</h2>
+  <div class="reco">
+    <h2>C omurga, A’nın planı ikinci yol, B’nin kartları içerik</h2>
+    <p>Alıcıların çoğu telefondan gelecek ve “kaç kişiyiz, nereye oturalım” sorusunun yanıtını isteyecek; bu yüzden varsayılan akış C olsun. “Kendi masamı seçeceğim” diyen misafir ve loca alıcısı için A’daki salon planı tam ekran ikinci yol olarak eklensin. B’nin paket kartlarındaki “bu fiyata ne dahil” anlatımı, C’nin öneri kartlarına taşınsın.</p>
+    <p>Böylece üçünün en güçlü yanı birleşir; bedeli, öneri kurallarını Entertainment ile birlikte belirlemek için bir çalışma oturumu gerekmesidir.</p>
+  </div>
+
+  <h2>Bilinmesi gerekenler</h2>
+  <div class="note">
+    <ul>
+      <li>Üç prototip de tek dosyalık, sahte veriyle çalışan taslaklardır; gerçek satış sistemine bağlı değildir.</li>
+      <li>Ödeme adımı ve QR kod göstermeliktir.</li>
+      <li>DICE, Fever, Resy ve Tablelist akışları ikincil kaynaklardan incelendi; kendi satın alma ekranları tek tek denenmedi.</li>
+      <li>Sağ alt köşedeki “prototip” etiketi inceleme denetimlerini açar (doluluğu değiştirme, süreyi kısaltma).</li>
+    </ul>
+  </div>
+
+  <footer>Merit Royal etkinlik sistemi · bilet satış sitesi ön çalışması · 25 Kasım 2026</footer>
+</main>
+</body>
+</html>
