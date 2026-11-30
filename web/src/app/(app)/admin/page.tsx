@@ -1,8 +1,7 @@
-import { Bell, Building2, Calendar, CheckCircle2, Clock, Settings, Shield, Ticket, UserCog, Users } from "lucide-react";
+import { Bell, Building2, Calendar, CheckCircle2, Clock, Settings, Ticket, UserCog, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ModuleHero } from "@/components/layout/module-hero";
 import { SummaryTile } from "@/components/layout/summary-tile";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -62,8 +61,6 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <ModuleHero title="SİSTEM YÖNETİMİ" accent="amber" icon={<Shield aria-hidden="true" className="size-6" />} />
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryTile
           label="Toplam Kullanıcı"

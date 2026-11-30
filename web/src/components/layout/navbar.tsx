@@ -25,20 +25,20 @@ export function Navbar({ username, avatarUrl = null, roleLabel, isAdmin, nav, un
   return (
     <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-sm">
       <div className="relative border-b border-slate-800">
-        <div className="container mx-auto flex h-14 items-center justify-between gap-4 px-4">
+        <div className="flex h-[4.5rem] items-center justify-between gap-3 px-3 sm:h-[6rem] sm:gap-4 sm:px-5 lg:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2">
             {/* Logo görseli beyaz zeminli ve geniştir: yalnızca sol baştaki işaret kırpılarak gösterilir. */}
-            <span className="h-9 w-9 overflow-hidden rounded-lg bg-white">
+            <span className="h-10 w-11 overflow-hidden rounded-lg bg-white">
               <Image
                 src="/eventflowprologo.png"
                 alt=""
                 width={96}
                 height={36}
                 unoptimized
-                className="-ml-[3px] h-9 max-w-none"
+                className="-ml-[2px] h-10 max-w-none"
               />
             </span>
-            <span className="hidden bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-xl font-bold text-transparent sm:inline">
+            <span className="hidden bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-xl font-bold text-transparent xl:inline">
               EventFlow PRO
             </span>
           </Link>
@@ -69,7 +69,7 @@ export function Navbar({ username, avatarUrl = null, roleLabel, isAdmin, nav, un
         </div>
       </div>
       <div className="border-b border-slate-800/60">
-        <div className="container mx-auto px-4">
+        <div className="px-3 sm:px-5 lg:px-6">
           <Breadcrumbs modules={nav.modules} linkable={linkable} />
         </div>
       </div>

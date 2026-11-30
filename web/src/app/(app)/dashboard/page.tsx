@@ -7,7 +7,6 @@ import {
   Clock,
   MapPin,
   Plus,
-  Sparkles,
   Table,
   Timer,
   Users,
@@ -17,7 +16,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Countdown } from "@/components/dashboard/countdown";
 import { EmptyState } from "@/components/layout/empty-state";
-import { ModuleHero } from "@/components/layout/module-hero";
 import { SummaryTile } from "@/components/layout/summary-tile";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -54,19 +52,6 @@ export default async function EventsDashboardPage() {
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <AutoRefresh />
 
-      <ModuleHero
-        title="ENTERTAINMENT"
-        accent="amber"
-        icon={<Sparkles aria-hidden="true" className="size-6" />}
-        action={
-          canCreate ? (
-            <Link href="/events/new" className={cn(buttonVariants(), "gap-2 shadow-lg shadow-slate-950/40 active:scale-[0.97]")}>
-              <Plus aria-hidden="true" className="size-4" />
-              Yeni Etkinlik
-            </Link>
-          ) : undefined
-        }
-      />
 
       <section aria-label="Genel bakış" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SummaryTile
@@ -98,9 +83,17 @@ export default async function EventsDashboardPage() {
             <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
             Yaklaşan Etkinlikler
           </h2>
-          <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-0.5 text-xs text-slate-300 tabular-nums">
-            {data.upcoming.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-0.5 text-xs text-slate-300 tabular-nums">
+              {data.upcoming.length}
+            </span>
+            {canCreate && (
+              <Link href="/events/new" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 active:scale-[0.97]")}>
+                <Plus aria-hidden="true" className="size-3.5" />
+                Yeni Etkinlik
+              </Link>
+            )}
+          </div>
         </div>
 
         {data.upcoming.length === 0 ? (

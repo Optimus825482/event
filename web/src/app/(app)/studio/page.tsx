@@ -1,9 +1,8 @@
-import { ArrowRight, ImageIcon, LayoutTemplate, Mail, Palette, PenLine } from "lucide-react";
+import { ArrowRight, ImageIcon, LayoutTemplate, Mail, PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, notInArray, sql } from "drizzle-orm";
-import { ModuleHero } from "@/components/layout/module-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { events } from "@/db/schema";
@@ -61,8 +60,6 @@ export default async function StudioPage({ searchParams }: { searchParams: Searc
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <ModuleHero title="STÜDYO" accent="amber" icon={<Palette aria-hidden="true" className="size-6" />} />
-
       <nav aria-label="Stüdyo bölümleri" className="flex flex-wrap gap-2">
         {TABS.filter((item) => item.key !== "gorsel" || canEvents).map((item) => {
           const Icon = item.icon;

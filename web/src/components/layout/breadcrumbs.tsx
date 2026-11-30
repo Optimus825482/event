@@ -18,7 +18,7 @@ export function Breadcrumbs({ modules, linkable }: { modules: readonly ShellGrou
   const accent = ACCENT_CLASSES[group.accent];
 
   return (
-    <nav aria-label="Sayfa yolu" className="hidden h-10 items-center md:flex">
+    <nav aria-label="Sayfa yolu" className="flex h-10 items-center">
       <ol className="flex min-w-0 items-center gap-2 overflow-x-auto text-sm">
         <li>
           <span className={cn("flex max-w-[12rem] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium", accent.badge)}>

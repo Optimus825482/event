@@ -1,8 +1,7 @@
-import { CalendarDays, ChevronRight, ScanLine } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
-import { ModuleHero } from "@/components/layout/module-hero";
 import { loadCheckInEvents } from "@/features/check-in/queries";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
@@ -20,8 +19,6 @@ export default async function CheckInEventsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <ModuleHero title="CHECK-IN" accent="emerald" icon={<ScanLine aria-hidden="true" className="size-6" />} />
-
       {events.length === 0 ? (
         <EmptyState
           icon={<CalendarDays aria-hidden="true" />}

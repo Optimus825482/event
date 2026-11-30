@@ -1,9 +1,8 @@
-import { ArrowRight, CalendarDays, FileDown, Layout, LayoutGrid, MapPin, Star, Users, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarDays, FileDown, Layout, LayoutGrid, MapPin, Users, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { ModuleHero } from "@/components/layout/module-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -73,7 +72,6 @@ export default async function FnbEventsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <AutoRefresh />
-      <ModuleHero title="FOOD & BEVERAGE" accent="cyan" icon={<Star aria-hidden="true" className="size-6" />} />
       {(canStaff || canVenues) && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {canStaff && (

@@ -1,8 +1,7 @@
-import { ArrowRight, Coins, Wallet } from "lucide-react";
+import { ArrowRight, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
-import { ModuleHero } from "@/components/layout/module-hero";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -28,18 +27,6 @@ export default async function FinanceHubPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <ModuleHero
-        title="FİNANS"
-        accent="emerald"
-        icon={<Wallet aria-hidden="true" className="size-6" />}
-        action={
-          <span className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-xs text-slate-400">
-            <Coins aria-hidden className="size-4 text-emerald-300" />
-            {rows.length} etkinlik
-          </span>
-        }
-      />
-
       {rows.length === 0 ? (
         <EmptyState
           icon={<Wallet aria-hidden />}
@@ -48,9 +35,14 @@ export default async function FinanceHubPage() {
         />
       ) : (
         <section aria-labelledby="finance-events-heading" className="space-y-3">
-          <h2 id="finance-events-heading" className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
-            Etkinlik finansmanı
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="finance-events-heading" className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
+              Etkinlik finansmanı
+            </h2>
+            <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-0.5 text-xs text-slate-300 tabular-nums">
+              {rows.length} etkinlik
+            </span>
+          </div>
           <ul className="space-y-2">
             {rows.map((row) => (
               <li
