@@ -15,6 +15,7 @@ import {
   updateFinanceItemAction,
   updateFnbCostAction,
 } from "../actions";
+import { artistTaxes, parseRateInput } from "../artist-tax";
 import {
   CATEGORIES_BY_DIRECTION,
   FINANCE_BASES,
@@ -28,7 +29,7 @@ import {
   type FinanceDirection,
   type FnbCostCategory,
 } from "../constants";
-import { multiplyMoney, parseMoneyInput } from "../money";
+import { addMoney, multiplyMoney, parseMoneyInput } from "../money";
 import type { FinanceOverview } from "../overview";
 import { itemFormToInput, type ItemForm } from "../view-model";
 import { firstFieldErrors, useFinanceAction } from "./use-finance-action";
@@ -50,10 +51,17 @@ export type DialogItem = Pick<
   | "dueDate"
   | "paidAt"
   | "note"
->;
+> & {
+  /** Sanatçı ücretinin oranları; F&B kalemlerinde yoktur. */
+  vatRate?: string | null;
+  withholdingRate?: string | null;
+};
 
 type Errors = Partial<
-  Record<"label" | "category" | "estimated" | "actual" | "unit" | "vendor" | "dueDate" | "note", string>
+  Record<
+    "label" | "category" | "estimated" | "actual" | "unit" | "vendor" | "dueDate" | "note" | "vatRate" | "withholdingRate",
+    string
+  >
 >;
 
 const SERVER_FIELDS: Record<string, keyof Errors> = {
@@ -65,6 +73,8 @@ const SERVER_FIELDS: Record<string, keyof Errors> = {
   vendor: "vendor",
   dueDate: "dueDate",
   note: "note",
+  vatRate: "vatRate",
+  withholdingRate: "withholdingRate",
 };
 
 function amountText(amount: string | null): string {
@@ -106,6 +116,8 @@ export function ItemDialog({
     paid: item ? item.paidAt !== null : false,
     // Düzenleme tam değiştirmedir: mevcut not her zaman geri gönderilir.
     note: item?.note ?? "",
+    vatRate: amountText(item?.vatRate ?? null),
+    withholdingRate: amountText(item?.withholdingRate ?? null),
   });
   const [errors, setErrors] = useState<Errors>({});
 
@@ -117,6 +129,16 @@ export function ItemDialog({
   // Kişi başı önizleme: birim geçerliyse birim × beklenen kişi.
   const unitParsed = perGuest ? parseMoneyInput(form.unit) : null;
   const preview = unitParsed === null ? null : multiplyMoney(unitParsed, expectedPeople);
+
+  // Sanatçı ücreti: girilen tutar sanatçının eline geçen nettir; stopaj ve KDV ayrı gider satırı olur.
+  const taxable = !fnb && expense && form.category === "artist_fee";
+  const netPreview = perGuest ? preview : parseMoneyInput(form.estimated);
+  const vatParsed = parseRateInput(form.vatRate);
+  const withholdingParsed = parseRateInput(form.withholdingRate);
+  const taxPreview =
+    taxable && netPreview !== null && vatParsed !== undefined && withholdingParsed !== undefined && (vatParsed ?? withholdingParsed) !== null
+      ? artistTaxes(netPreview, { vatRate: vatParsed, withholdingRate: withholdingParsed })
+      : null;
 
   function patch(next: Partial<ItemForm>, field?: keyof Errors) {
     setForm((prev) => ({ ...prev, ...next }));
@@ -139,7 +161,15 @@ export function ItemDialog({
     if (!parsed.ok) {
       setErrors(parsed.errors);
       setError(null);
-      const first = parsed.errors.unit ? "item-unit" : parsed.errors.estimated ? "item-estimated" : "item-actual";
+      const first = parsed.errors.unit
+        ? "item-unit"
+        : parsed.errors.estimated
+          ? "item-estimated"
+          : parsed.errors.actual
+            ? "item-actual"
+            : parsed.errors.withholdingRate
+              ? "item-withholding"
+              : "item-vat";
       document.getElementById(first)?.focus();
       return;
     }
@@ -317,6 +347,60 @@ export function ItemDialog({
               ) : null}
             </div>
           </div>
+
+          {taxable ? (
+            <fieldset className="space-y-3 rounded-lg border border-border p-3">
+              <legend className="px-1 text-sm font-medium">Vergiler</legend>
+              <p id="item-tax-hint" className="text-xs text-muted-foreground">
+                Girilen tutar sanatçının eline geçen net ücrettir. Stopaj brüt ödemeden kesilir (brüt = net ÷ (1 −
+                stopaj)); KDV brüt üzerinden hesaplanır. İkisi de ayrı gider satırı olarak eklenir.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="item-withholding">Stopaj oranı (%)</Label>
+                  <Input
+                    id="item-withholding"
+                    className="h-11"
+                    inputMode="decimal"
+                    placeholder="Yok"
+                    value={form.withholdingRate}
+                    onChange={(e) => patch({ withholdingRate: e.target.value }, "withholdingRate")}
+                    aria-invalid={errors.withholdingRate ? true : undefined}
+                    aria-describedby={errors.withholdingRate ? "item-withholdingRate-error" : "item-tax-hint"}
+                  />
+                  {fieldError("withholdingRate")}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="item-vat">KDV oranı (%)</Label>
+                  <Input
+                    id="item-vat"
+                    className="h-11"
+                    inputMode="decimal"
+                    placeholder="Yok"
+                    value={form.vatRate}
+                    onChange={(e) => patch({ vatRate: e.target.value }, "vatRate")}
+                    aria-invalid={errors.vatRate ? true : undefined}
+                    aria-describedby={errors.vatRate ? "item-vatRate-error" : "item-tax-hint"}
+                  />
+                  {fieldError("vatRate")}
+                </div>
+              </div>
+              {taxPreview && netPreview !== null ? (
+                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums" aria-live="polite">
+                  <dt className="text-muted-foreground">Brüt ücret</dt>
+                  <dd className="text-right">{formatSignedMoney(taxPreview.gross, currency)}</dd>
+                  <dt className="text-muted-foreground">Stopaj</dt>
+                  <dd className="text-right">{formatSignedMoney(taxPreview.withholding, currency)}</dd>
+                  <dt className="text-muted-foreground">KDV</dt>
+                  <dd className="text-right">{formatSignedMoney(taxPreview.vat, currency)}</dd>
+                  <dt className="font-medium">Toplam maliyet</dt>
+                  <dd className="text-right font-medium">
+                    {formatSignedMoney(addMoney(netPreview, taxPreview.withholding, taxPreview.vat), currency)}
+                  </dd>
+                </dl>
+              ) : null}
+            </fieldset>
+          ) : null}
 
           {expense ? (
             <>

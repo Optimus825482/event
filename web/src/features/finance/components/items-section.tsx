@@ -9,6 +9,7 @@ import { formatMoney as formatSignedMoney, isNegativeAmount } from "@/features/a
 import { addMoney as addSigned, subMoney } from "@/features/archive/money";
 import { cn } from "@/lib/utils";
 import { deleteFinanceItemAction, deleteFnbCostAction } from "../actions";
+import type { ArtistTaxKind } from "../artist-tax";
 import {
   FINANCE_CATEGORY_LABELS,
   FINANCE_DIRECTION_LABELS,
@@ -23,6 +24,8 @@ export type ItemRow = DialogItem & {
   actualAmount: string | null;
   actualIsAuto: boolean;
   source: FinanceSource;
+  /** Sanatçı ücretinden türetilen vergi satırı; düzenlenmez, ana kalemle birlikte değişir. */
+  tax?: ArtistTaxKind | null;
 };
 
 type DialogState = { kind: "create" } | { kind: "edit"; item: ItemRow } | null;
@@ -192,7 +195,12 @@ export function ItemsSection({
                             F&amp;B girdi
                           </span>
                         ) : null}
-                        {item.vendor ? <span className="break-words">{item.vendor}</span> : null}
+                        {item.tax ? (
+                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                            Otomatik · net ücretten hesaplanır
+                          </span>
+                        ) : null}
+                        {item.vendor && !item.tax ? <span className="break-words">{item.vendor}</span> : null}
                       </div>
                       {item.note ? <p className="mt-1 text-xs break-words text-muted-foreground">{item.note}</p> : null}
                     </TableCell>
@@ -223,6 +231,7 @@ export function ItemsSection({
                     </TableCell>
                     {showActions ? (
                       <TableCell>
+                        {item.tax ? null : (
                         <div className="flex gap-2">
                           {permissions.edit ? (
                             <Button
@@ -250,6 +259,7 @@ export function ItemsSection({
                             </Button>
                           ) : null}
                         </div>
+                        )}
                       </TableCell>
                     ) : null}
                   </TableRow>

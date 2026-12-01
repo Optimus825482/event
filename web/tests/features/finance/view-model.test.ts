@@ -26,6 +26,8 @@ const baseForm: ItemForm = {
   dueDate: "",
   paid: false,
   note: "Not",
+  vatRate: "",
+  withholdingRate: "",
 };
 
 function view(partial: Partial<RecommendationView> & { distributable?: string }): RecommendationView {
@@ -128,6 +130,8 @@ describe("itemFormToInput", () => {
         dueDate: null,
         paid: false,
         note: "Not",
+        vatRate: null,
+        withholdingRate: null,
       },
     });
   });

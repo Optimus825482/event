@@ -8,6 +8,7 @@ import {
   FINANCE_DIRECTIONS,
   FNB_COST_CATEGORIES,
 } from "./constants";
+import { canonicalRate, RATE_PATTERN } from "./artist-tax";
 import { fromMinor, MONEY_PATTERN, toMinor } from "./money";
 
 const CATEGORY_MISMATCH = "Bu kategori seçilen yön için geçerli değil";
@@ -50,6 +51,17 @@ const itemExtras = {
   paid: z.boolean().default(false),
 };
 
+const taxRate = z
+  .string()
+  .trim()
+  .regex(RATE_PATTERN, "Oran 0 ile 99,99 arasında olmalı")
+  .transform(canonicalRate)
+  .nullable()
+  .default(null);
+
+/** Sanatçı ücretinin KDV ve stopaj oranları (yüzde); başka kategoride yok sayılır. */
+const artistTaxExtras = { vatRate: taxRate, withholdingRate: taxRate };
+
 function requireUnit(value: { basis: string; unitAmount: string | null }, ctx: z.RefinementCtx) {
   if (value.basis === "per_guest" && value.unitAmount === null) {
     ctx.addIssue({ code: "custom", message: UNIT_REQUIRED, path: ["unitAmount"] });
@@ -66,6 +78,7 @@ export const createFinanceItemSchema = z
     actualAmount: moneyAmount.nullable(),
     note,
     ...itemExtras,
+    ...artistTaxExtras,
   })
   .superRefine((value, ctx) => {
     requireUnit(value, ctx);
@@ -73,7 +86,7 @@ export const createFinanceItemSchema = z
       ctx.addIssue({ code: "custom", message: CATEGORY_MISMATCH, path: ["category"] });
     }
   });
-type ItemExtraKey = keyof typeof itemExtras;
+type ItemExtraKey = keyof typeof itemExtras | keyof typeof artistTaxExtras;
 /** Servis girdisi: ek alanlar isteğe bağlıdır (verilmeyen alan eklemede varsayılan, güncellemede değişmez). */
 type WithOptionalExtras<T> = Omit<T, ItemExtraKey> & Partial<Pick<T, Extract<keyof T, ItemExtraKey>>>;
 export type CreateFinanceItemInput = WithOptionalExtras<z.infer<typeof createFinanceItemSchema>>;
@@ -87,6 +100,7 @@ export const updateFinanceItemSchema = z
     actualAmount: moneyAmount.nullable(),
     note,
     ...itemExtras,
+    ...artistTaxExtras,
   })
   .superRefine(requireUnit);
 export type UpdateFinanceItemInput = WithOptionalExtras<z.infer<typeof updateFinanceItemSchema>>;

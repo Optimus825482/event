@@ -4,6 +4,7 @@ import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory } from "@/doma
 // Net negatif olabildiği için işaretli arşiv para/biçim yardımcıları kullanılır.
 import { formatMoney as formatSignedMoney, isNegativeAmount } from "@/features/archive/format";
 import { subMoney } from "@/features/archive/money";
+import { parseRateInput } from "./artist-tax";
 import type { FinanceBasis, FinanceCategory, FinanceDirection } from "./constants";
 import { formatMoney, parseMoneyInput, toMilli } from "./money";
 import type { FinanceOverview } from "./overview";
@@ -161,6 +162,9 @@ export type ItemForm = {
   dueDate: string;
   paid: boolean;
   note: string;
+  /** Sanatçı ücretinde yüzde oranlar; boş metin oran yok demektir. */
+  vatRate: string;
+  withholdingRate: string;
 };
 
 export type ItemInput = {
@@ -175,9 +179,13 @@ export type ItemInput = {
   dueDate: string | null;
   paid: boolean;
   note: string;
+  vatRate: string | null;
+  withholdingRate: string | null;
 };
 
-type ItemFormErrors = Partial<Record<"estimated" | "actual" | "unit", string>>;
+type ItemFormErrors = Partial<Record<"estimated" | "actual" | "unit" | "vatRate" | "withholdingRate", string>>;
+
+const RATE_INPUT_ERROR = "Oran 0 ile 99,99 arasında olmalı";
 
 /**
  * Form → eylem girdisi. Kişi başı kalemde tahmini tutar girilmez (birim × kişi olarak hesaplanır),
@@ -195,7 +203,15 @@ export function itemFormToInput(form: ItemForm): { ok: true; value: ItemInput } 
     actualAmount = parseMoneyInput(form.actual);
     if (actualAmount === null) errors.actual = AMOUNT_INPUT_ERROR;
   }
-  if (estimatedAmount === null || Object.keys(errors).length > 0) return { ok: false, errors };
+  // Oranlar yalnızca sanatçı ücreti giderinde gönderilir; başka kategoride alanlar gizlidir.
+  const taxable = form.direction === "expense" && form.category === "artist_fee";
+  const vatRate = taxable ? parseRateInput(form.vatRate) : null;
+  if (vatRate === undefined) errors.vatRate = RATE_INPUT_ERROR;
+  const withholdingRate = taxable ? parseRateInput(form.withholdingRate) : null;
+  if (withholdingRate === undefined) errors.withholdingRate = RATE_INPUT_ERROR;
+  if (estimatedAmount === null || vatRate === undefined || withholdingRate === undefined || Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
   return {
     ok: true,
     value: {
@@ -210,6 +226,8 @@ export function itemFormToInput(form: ItemForm): { ok: true; value: ItemInput } 
       dueDate: form.dueDate.trim() === "" ? null : form.dueDate,
       paid: form.paid,
       note: form.note,
+      vatRate,
+      withholdingRate,
     },
   };
 }

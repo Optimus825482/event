@@ -4,7 +4,7 @@ import { eventFinanceItems, events } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { DomainError } from "@/lib/action";
-import { CASINO_COST_ITEM_NOTE, CATEGORIES_BY_DIRECTION, type FinanceBasis, type FinanceSource } from "./constants";
+import { CASINO_COST_ITEM_NOTE, CATEGORIES_BY_DIRECTION, type FinanceBasis, type FinanceCategory, type FinanceSource } from "./constants";
 import type { CreateFinanceItemInput, UpdateFinanceItemInput } from "./schemas";
 
 export type FinanceItemRow = typeof eventFinanceItems.$inferSelect;
@@ -30,13 +30,20 @@ type ItemExtras = {
   vendor?: string | null;
   dueDate?: string | null;
   paid?: boolean;
+  vatRate?: string | null;
+  withholdingRate?: string | null;
 };
 
 /**
  * Ek alanların yazılacak değerleri. Verilmeyen alan `current` değerini korur (eklemede varsayılanı alır).
  * Kişi başı kalemde saklanan tahmini tutar 0'dır; etkin tutar okurken birim × kişi olarak hesaplanır.
  */
-function extraValues(input: ItemExtras & { estimatedAmount: string }, current?: FinanceItemRow) {
+function extraValues(
+  input: ItemExtras & { estimatedAmount: string; category: FinanceCategory },
+  current?: FinanceItemRow,
+) {
+  // Vergi oranları yalnızca sanatçı ücretinde anlamlıdır; kategori değişirse oranlar düşer.
+  const taxable = input.category === "artist_fee";
   const basis = input.basis ?? current?.basis ?? "fixed";
   const unitAmount =
     basis === "per_guest" ? (input.unitAmount !== undefined ? input.unitAmount : (current?.unitAmount ?? null)) : null;
@@ -50,6 +57,12 @@ function extraValues(input: ItemExtras & { estimatedAmount: string }, current?: 
     dueDate: input.dueDate !== undefined ? input.dueDate : (current?.dueDate ?? null),
     // Ödeme anı ilk işaretlendiği zamandır; yeniden kaydetmek tarihi değiştirmez.
     paidAt: input.paid === undefined ? currentPaidAt : input.paid ? (currentPaidAt ?? new Date()) : null,
+    vatRate: taxable ? (input.vatRate !== undefined ? input.vatRate : (current?.vatRate ?? null)) : null,
+    withholdingRate: taxable
+      ? input.withholdingRate !== undefined
+        ? input.withholdingRate
+        : (current?.withholdingRate ?? null)
+      : null,
   };
 }
 

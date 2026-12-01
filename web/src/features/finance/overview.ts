@@ -11,6 +11,7 @@ import { getEventOrThrow } from "@/features/events/service";
 import type { SeatPrice } from "@/features/seating/prices";
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
+import type { ArtistTaxKind } from "./artist-tax";
 import {
   type CasinoCostMode,
   type FinanceBasis,
@@ -59,6 +60,11 @@ export type FinanceOverview = {
     paidAt: string | null;
     /** Plandan otomatik oluşan Casino payı kalemi; elle düzenlenmez. */
     auto: boolean;
+    /** Sanatçı ücretinin oranları (yüzde); yalnızca ana kalemde doludur. */
+    vatRate: string | null;
+    withholdingRate: string | null;
+    /** Sanatçı ücretinden türetilen vergi satırı; ana kalem düzenlenince kendiliğinden değişir. */
+    tax: ArtistTaxKind | null;
   }[];
   plan: {
     targetProfit: string;
@@ -109,6 +115,9 @@ async function readOverview(tx: Db | Tx, actor: Actor, eventId: string): Promise
       dueDate: row.dueDate,
       paidAt: row.paidAt ? row.paidAt.toISOString() : null,
       auto: summary.casinoCostMode === "transfer" && isCasinoCostItem(row),
+      vatRate: row.vatRate,
+      withholdingRate: row.withholdingRate,
+      tax: row.tax?.kind ?? null,
     })),
     plan: {
       targetProfit: plan.targetProfit,
