@@ -130,12 +130,50 @@ export const lookupBodySchema = z.strictObject({
 export type LookupBody = z.infer<typeof lookupBodySchema>;
 
 // --- Ziyaret ve ilgi ölçümü ---
-export const ANALYTICS_EVENT_KINDS = ["page_view", "event_view", "plan_open", "seat_select", "checkout_start"] as const;
+export const ANALYTICS_EVENT_KINDS = [
+  "page_view",
+  "event_view",
+  "plan_open",
+  "seat_select",
+  "checkout_start",
+  "page_engage",
+  "zone_click",
+  "table_view",
+  "table_select",
+  "table_deselect",
+  "purchase",
+] as const;
+export type AnalyticsEventKind = (typeof ANALYTICS_EVENT_KINDS)[number];
+/** Satır yazmayan tür: `pageviewId` ile eşleşen sayfa görüntüleme kaydını günceller. */
+export const ANALYTICS_ENGAGE_KIND = "page_engage";
+/** `eventId` gerektirmeyen türler; diğer bütün türlerde `eventId` zorunludur. */
+export const ANALYTICS_EVENTLESS_KINDS = ["page_view", "page_engage", "zone_click"] as const;
+/** `tableId` zorunlu olan türler; başka türde `tableId` gönderilemez. */
+export const ANALYTICS_TABLE_KINDS = ["table_view", "table_select", "table_deselect"] as const;
+export const ANALYTICS_CLICK_KIND = "zone_click";
+export const ANALYTICS_CLICK_FLAGS = ["dead", "rage"] as const;
+export type AnalyticsClickFlag = (typeof ANALYTICS_CLICK_FLAGS)[number];
+/** İstemcinin bot şüphesi işaretleri; çekirdek bunlardan puan üretir, olay yine kaydedilir. */
+export const ANALYTICS_BOT_SIGNALS = [
+  "ua_bot",
+  "headless",
+  "webdriver",
+  "no_accept_language",
+  "zero_viewport",
+  "no_languages",
+] as const;
+export type AnalyticsBotSignal = (typeof ANALYTICS_BOT_SIGNALS)[number];
 export const ANALYTICS_DEVICES = ["mobile", "tablet", "desktop"] as const;
 export const ANALYTICS_MAX_EVENTS = 20;
+export const ANALYTICS_MAX_SIGNALS = 8;
+export const ANALYTICS_MAX_REL = 1000;
+export const ANALYTICS_MAX_ENGAGED_MS = 3_600_000;
+export const ANALYTICS_ZONE_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 /** Tarayıcıda üretilen rastgele kimlik; çekirdek ham değeri saklamaz. */
 const analyticsId = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+const analyticsRel = () => z.number().int().min(0).max(ANALYTICS_MAX_REL);
+const analyticsKindIn = (kinds: readonly AnalyticsEventKind[], kind: AnalyticsEventKind) => kinds.includes(kind);
 
 const analyticsEventSchema = z
   .strictObject({
@@ -143,11 +181,43 @@ const analyticsEventSchema = z
     eventId: uuid().optional(),
     /** Sorgu dizesi içermeyen yol; çekirdek değişken parçaları ayrıca normalize eder. */
     path: z.string().min(1).max(200).startsWith("/"),
+    /** İstemci olay kimliği: yinelenen gönderim ikinci kez yazılmaz. `page_engage` dışında her olayda gönderilir. */
+    id: analyticsId.optional(),
+    /** Olayın ait olduğu sayfa görüntülemenin `id` değeri. */
+    pageviewId: analyticsId.optional(),
+    tableId: uuid().optional(),
+    /** Tıklanan `data-hm` bölgesi. */
+    zone: z.string().regex(ANALYTICS_ZONE_PATTERN).optional(),
+    /** Bölge öğesi içindeki konum, binde. */
+    x: analyticsRel().optional(),
+    y: analyticsRel().optional(),
+    flag: z.enum(ANALYTICS_CLICK_FLAGS).optional(),
+    /** `page_engage`: görünür sürenin toplamı; `table_view`: masanın incelendiği süre (ms). */
+    engagedMs: z.number().int().min(0).max(ANALYTICS_MAX_ENGAGED_MS).optional(),
+    scrollPct: z.number().int().min(0).max(100).optional(),
+    interacted: z.boolean().optional(),
   })
-  .refine((event) => event.kind === "page_view" || event.eventId !== undefined, {
+  .refine((event) => analyticsKindIn(ANALYTICS_EVENTLESS_KINDS, event.kind) || event.eventId !== undefined, {
     path: ["eventId"],
     message: "Bu olay türünde eventId zorunludur",
+  })
+  .refine((event) => analyticsKindIn(ANALYTICS_TABLE_KINDS, event.kind) === (event.tableId !== undefined), {
+    path: ["tableId"],
+    message: "tableId yalnızca masa olaylarında gönderilir ve bu türlerde zorunludur",
+  })
+  .refine((event) => event.kind !== ANALYTICS_CLICK_KIND || event.zone !== undefined, {
+    path: ["zone"],
+    message: "zone_click için zone zorunludur",
+  })
+  .refine((event) => event.kind !== ANALYTICS_ENGAGE_KIND || event.pageviewId !== undefined, {
+    path: ["pageviewId"],
+    message: "page_engage için pageviewId zorunludur",
+  })
+  .refine((event) => event.kind !== ANALYTICS_ENGAGE_KIND || event.id === undefined, {
+    path: ["id"],
+    message: "page_engage olayı id taşımaz",
   });
+export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;
 
 export const analyticsBodySchema = z.strictObject({
   visitorId: analyticsId,
@@ -159,6 +229,11 @@ export const analyticsBodySchema = z.strictObject({
     .max(100)
     .regex(/^[a-z0-9.-]+$/)
     .nullable(),
+  signals: z
+    .array(z.enum(ANALYTICS_BOT_SIGNALS))
+    .max(ANALYTICS_MAX_SIGNALS)
+    .refine((signals) => new Set(signals).size === signals.length, "signals tekrar içeremez")
+    .optional(),
   events: z.array(analyticsEventSchema).min(1).max(ANALYTICS_MAX_EVENTS),
 });
 export type AnalyticsBody = z.infer<typeof analyticsBodySchema>;

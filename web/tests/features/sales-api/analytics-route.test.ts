@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { siteAnalyticsEvents } from "@/db/schema";
+import { siteAnalyticsEvents, siteAnalyticsVisitors } from "@/db/schema";
 import { analyticsResponseSchema, errorBodySchema } from "@/features/sales-api/contract";
 import { createSalesLimiters } from "@/features/sales-api/rate-limits";
 import { hashAnalyticsId, normalizeAnalyticsPath } from "@/features/site-analytics/ingest";
 import { truncateAll } from "../../helpers/db";
-import { createEvent } from "../../helpers/factories";
+import { createEvent, createTable } from "../../helpers/factories";
 import { allowAllLimiters, countingLimiter, denyLimiter, makeApi, req, TEST_ANALYTICS_SALT } from "./fixtures";
 
 const PATH = "/api/sales/v1/analytics";
@@ -67,6 +67,7 @@ describe("satış API ölçüm ucu", () => {
       body({ referrerHost: undefined }),
       body({ events: [] }),
       body({ events: Array.from({ length: 21 }, () => ({ kind: "page_view", path: "/" })) }),
+      body({ events: [{ kind: "refund", path: "/" }] }),
       body({ events: [{ kind: "purchase", path: "/" }] }),
       body({ events: [{ kind: "page_view", path: "etkinlikler" }] }),
       body({ events: [{ kind: "page_view", path: `/${"a".repeat(200)}` }] }),
@@ -158,7 +159,30 @@ describe("satış API ölçüm ucu", () => {
     expect(row!.visitorHash).toMatch(/^[0-9a-f]{32}$/);
     expect(row!.visitorHash).not.toBe(hashAnalyticsId("baska-tuz", VISITOR));
     expect(Object.keys(row!).sort()).toEqual(
-      ["device", "eventId", "id", "kind", "occurredAt", "path", "referrerHost", "sessionHash", "visitorHash"].sort(),
+      [
+        "botReasons",
+        "botScore",
+        "clientEventId",
+        "device",
+        "engagedMs",
+        "eventId",
+        "flag",
+        "id",
+        "interacted",
+        "kind",
+        "occurredAt",
+        "pageviewId",
+        "path",
+        "referrerHost",
+        "relX",
+        "relY",
+        "scrollPct",
+        "sessionHash",
+        "tableId",
+        "tableLabel",
+        "visitorHash",
+        "zone",
+      ].sort(),
     );
     const dump = JSON.stringify(row);
     for (const secret of [VISITOR, SESSION, IP]) expect(dump).not.toContain(secret);
@@ -192,6 +216,128 @@ describe("satış API ölçüm ucu", () => {
     const saved = await rows();
     expect(saved.map((r) => r.path)).toEqual(["/bilet/:id", "/odeme/:id"]);
     expect(JSON.stringify(saved)).not.toContain(token);
+  });
+
+  it("ölçüm v2: alan kuralları tutmayan gövdeler 400 invalid döner", async () => {
+    const event = await createEvent(db);
+    const table = await createTable(db, event.id);
+    const api = makeApi();
+    const id = "ev_0000000000000001";
+    const one = (o: Record<string, unknown>) => body({ events: [{ path: "/", ...o }] });
+    const bad: unknown[] = [
+      // Etkinlik gerektiren yeni türler
+      one({ kind: "purchase" }),
+      one({ kind: "table_view", tableId: table.id }),
+      // Masa kimliği: masa türlerinde zorunlu, başka türde yasak
+      one({ kind: "table_view", eventId: event.id }),
+      one({ kind: "table_select", eventId: event.id }),
+      one({ kind: "table_deselect", eventId: event.id, tableId: "masa-12" }),
+      one({ kind: "seat_select", eventId: event.id, tableId: table.id }),
+      one({ kind: "page_view", tableId: table.id }),
+      // Bölge tıklaması
+      one({ kind: "zone_click" }),
+      one({ kind: "zone_click", zone: "Hero" }),
+      one({ kind: "zone_click", zone: "-nav" }),
+      one({ kind: "zone_click", zone: "a".repeat(41) }),
+      one({ kind: "zone_click", zone: "nav", x: 1001 }),
+      one({ kind: "zone_click", zone: "nav", y: -1 }),
+      one({ kind: "zone_click", zone: "nav", x: 1.5 }),
+      one({ kind: "zone_click", zone: "nav", flag: "double" }),
+      // Sayfa etkileşimi
+      one({ kind: "page_engage" }),
+      one({ kind: "page_engage", pageviewId: id, id }),
+      one({ kind: "page_engage", pageviewId: "kisa" }),
+      one({ kind: "page_engage", pageviewId: id, engagedMs: 3_600_001 }),
+      one({ kind: "page_engage", pageviewId: id, engagedMs: -1 }),
+      one({ kind: "page_engage", pageviewId: id, scrollPct: 101 }),
+      one({ kind: "page_engage", pageviewId: id, interacted: "evet" }),
+      // Olay kimliği kalıbı
+      one({ kind: "page_view", id: "kisa" }),
+      one({ kind: "page_view", id: "bosluk var bosluk var" }),
+      // İşaretler
+      body({ signals: ["robot"] }),
+      body({ signals: ["ua_bot", "ua_bot"] }),
+      body({ signals: "ua_bot" }),
+      body({ signals: Array.from({ length: 9 }, () => "headless") }),
+    ];
+    for (const item of bad) {
+      const res = await api.recordAnalytics(req("POST", PATH, { body: item }));
+      expect(res.status, JSON.stringify(item)).toBe(400);
+      expect(await errorCode(res)).toBe("invalid");
+    }
+    expect(await rows()).toEqual([]);
+  });
+
+  it("ölçüm v2: yeni türler ve alanlar uçtan uca kaydedilir", async () => {
+    const event = await createEvent(db);
+    const table = await createTable(db, event.id, { label: "A-7" });
+    const pv = "pv_0000000000000001";
+    const path = `/etkinlik/${event.id}`;
+    const api = makeApi();
+    const res = await api.recordAnalytics(
+      req("POST", PATH, {
+        body: body({
+          signals: ["no_languages"],
+          events: [
+            { kind: "page_view", path, id: pv, pageviewId: pv },
+            { kind: "zone_click", path, id: "zc_0000000000000001", pageviewId: pv, zone: "venue-map", x: 250, y: 990, flag: "dead" },
+            { kind: "table_view", eventId: event.id, path, id: "tv_0000000000000001", pageviewId: pv, tableId: table.id, engagedMs: 900 },
+            { kind: "table_select", eventId: event.id, path, id: "ts_0000000000000001", tableId: table.id.toUpperCase() },
+            { kind: "table_deselect", eventId: event.id, path, id: "td_0000000000000001", tableId: table.id },
+            { kind: "purchase", eventId: event.id, path: "/bilet/abc", id: "pu_0000000000000001" },
+            { kind: "page_engage", path, pageviewId: pv, engagedMs: 12_000, scrollPct: 75, interacted: true },
+          ],
+        }),
+      }),
+    );
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ accepted: 6 });
+
+    const saved = await rows();
+    expect(saved.map((r) => r.kind)).toEqual([
+      "page_view",
+      "zone_click",
+      "table_view",
+      "table_select",
+      "table_deselect",
+      "purchase",
+    ]);
+    expect(saved[0]).toMatchObject({ clientEventId: pv, pageviewId: pv, engagedMs: 12_000, scrollPct: 75, interacted: true });
+    expect(saved[1]).toMatchObject({ zone: "venue-map", relX: 250, relY: 990, flag: "dead", pageviewId: pv });
+    expect(saved[2]).toMatchObject({ tableId: table.id, tableLabel: "A-7", engagedMs: 900 });
+    expect(saved[3]).toMatchObject({ tableId: table.id, tableLabel: "A-7" });
+    for (const row of saved) expect(row).toMatchObject({ botScore: 20, botReasons: ["no_languages"] });
+
+    // Yeniden deneme: aynı gövde hiçbir satır eklemez, etkileşim değerleri bozulmaz.
+    const retry = await api.recordAnalytics(req("POST", PATH, { body: body({ events: [{ kind: "page_view", path, id: pv }] }) }));
+    expect(await retry.json()).toEqual({ accepted: 0 });
+    expect(await rows()).toHaveLength(6);
+
+    const visitorRows = await db.select().from(siteAnalyticsVisitors);
+    expect(visitorRows.map((r) => r.visitorHash)).toEqual([hashAnalyticsId(TEST_ANALYTICS_SALT, VISITOR)]);
+  });
+
+  it("ölçüm v2: başka etkinliğin ya da bilinmeyen masanın olayı atlanır; bot gönderimi ziyaretçi yaratmaz", async () => {
+    const event = await createEvent(db);
+    const other = await createEvent(db);
+    const foreign = await createTable(db, other.id);
+    const res = await makeApi().recordAnalytics(
+      req("POST", PATH, {
+        body: body({
+          signals: ["webdriver", "headless"],
+          events: [
+            { kind: "table_select", eventId: event.id, path: "/", tableId: foreign.id },
+            { kind: "table_view", eventId: event.id, path: "/", tableId: randomUUID() },
+            { kind: "page_view", path: "/" },
+          ],
+        }),
+      }),
+    );
+    expect(await res.json()).toEqual({ accepted: 1 });
+    expect(await rows()).toEqual([
+      expect.objectContaining({ kind: "page_view", botScore: 100, botReasons: ["webdriver", "headless"] }),
+    ]);
+    expect(await db.select().from(siteAnalyticsVisitors)).toEqual([]);
   });
 
   it("hız sınırı IP anahtarıyla denetlenir; aşılınca 429 ve Retry-After, kayıt yazılmaz", async () => {

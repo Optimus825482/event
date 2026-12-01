@@ -64,6 +64,16 @@ describe("activePrefixes", () => {
   const templates: ShellItem = { href: "/fnb/templates", label: "Şablonlar", icon: "layout-template", activePrefixes: ["/venues"] };
   const fnb: ShellGroup = { key: "fnb", label: "F&B", accent: "cyan", icon: "star", extraPrefixes: [], items: [team, templates] };
 
+  it("sekme öneki, o yolun altında kendi öğesi olan kardeşe yol verir", () => {
+    const sales: ShellItem = { href: "/ticket-sales", label: "Bilet Satış", icon: "ticket", activePrefixes: ["/sales-site"] };
+    const traffic: ShellItem = { href: "/sales-site/insights", label: "Site Trafik", icon: "activity" };
+    const items = [sales, traffic];
+    expect(isItemActive("/sales-site", sales, items)).toBe(true);
+    expect(isItemActive("/sales-site/abc", sales, items)).toBe(true);
+    expect(isItemActive("/sales-site/insights", sales, items)).toBe(false);
+    expect(isItemActive("/sales-site/insights", traffic, items)).toBe(true);
+  });
+
   it("sekme yolu, öğesi olmasa da öğeyi ve modülü etkin kılar", () => {
     expect(isItemActive("/staff", team, fnb.items)).toBe(true);
     expect(isItemActive("/staff/abc", team, fnb.items)).toBe(true);

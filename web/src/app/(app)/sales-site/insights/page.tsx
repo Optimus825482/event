@@ -1,27 +1,69 @@
-import { ArrowLeft, BarChart3, CreditCard, Eye, MousePointerClick, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SummaryTile } from "@/components/layout/summary-tile";
+import type { ReactNode } from "react";
 import { db } from "@/db/client";
+import type { PolicyActor } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
-import {
-  DailyTrend,
-  DeviceShare,
-  EventFunnel,
-  PeriodLinks,
-  periodLabel,
-  ReferrerShare,
-} from "@/features/site-analytics/components/insights-view";
-import { getSiteInsights, INSIGHT_PERIODS, type InsightDays } from "@/features/site-analytics/queries";
+import { DaysOutPanel, EventFunnel } from "@/features/site-analytics/components/funnel-view";
+import { InsightsTabs, OverviewTab, PeriodLinks } from "@/features/site-analytics/components/insights-view";
+import { PageTable, ZoneHeatmap, ZoneTable } from "@/features/site-analytics/components/pages-view";
+import { SalonTab } from "@/features/site-analytics/components/salon-view";
+import { TrafficTab } from "@/features/site-analytics/components/traffic-view";
+import { getDaysOutCurve, getEventFunnels, listReportEvents } from "@/features/site-analytics/funnel";
+import { getSiteOverview } from "@/features/site-analytics/overview";
+import { getPageReport, getZoneHeatmap, getZoneReport } from "@/features/site-analytics/pages";
+import { readSiteReport } from "@/features/site-analytics/report-core";
+import { getTableHeatReport } from "@/features/site-analytics/tables";
+import { getTrafficQuality } from "@/features/site-analytics/traffic";
+import { parseInsightsState, type InsightsState } from "@/features/site-analytics/view-params";
 
 export const metadata: Metadata = { title: "Ziyaretçi ve İlgi | EventFlow" };
 
-const DEFAULT_DAYS: InsightDays = 7;
-const numberFormat = new Intl.NumberFormat("tr-TR");
-
-function parseDays(raw: string | string[] | undefined): InsightDays {
-  const value = Number(Array.isArray(raw) ? raw[0] : raw);
-  return INSIGHT_PERIODS.find((days) => days === value) ?? DEFAULT_DAYS;
+/** Yalnız etkin sekmenin verisi okunur; her sekme tek anlık görüntüden (repeatable read, salt okunur) beslenir. */
+function renderTab(actor: PolicyActor, state: InsightsState): Promise<ReactNode> {
+  const { days } = state;
+  return readSiteReport(db, async (tx) => {
+    switch (state.tab) {
+      case "genel":
+        return <OverviewTab overview={await getSiteOverview(tx, actor, { days })} state={state} />;
+      case "huni": {
+        const funnels = await getEventFunnels(tx, actor, { days });
+        const options = await listReportEvents(tx, actor);
+        const curve = state.eventId ? await getDaysOutCurve(tx, actor, { eventId: state.eventId }) : null;
+        const compare =
+          curve && state.compareId && state.compareId !== curve.eventId
+            ? await getDaysOutCurve(tx, actor, { eventId: state.compareId })
+            : null;
+        return (
+          <div className="space-y-6">
+            <EventFunnel events={funnels} />
+            <DaysOutPanel state={state} options={options} curve={curve} compare={compare} />
+          </div>
+        );
+      }
+      case "salon": {
+        const options = await listReportEvents(tx, actor);
+        const report = state.eventId ? await getTableHeatReport(tx, actor, { eventId: state.eventId, days }) : null;
+        return <SalonTab state={state} options={options} report={report} />;
+      }
+      case "sayfalar": {
+        const pages = await getPageReport(tx, actor, { days });
+        const { path, zone } = state;
+        const zones = path ? await getZoneReport(tx, actor, { days, path }) : null;
+        const grid = path && zone ? await getZoneHeatmap(tx, actor, { days, path, zone, device: state.device }) : null;
+        return (
+          <div className="space-y-6">
+            <PageTable pages={pages} state={state} />
+            {zones && <ZoneTable report={zones} state={state} />}
+            {grid && <ZoneHeatmap grid={grid} state={state} />}
+          </div>
+        );
+      }
+      case "trafik":
+        return <TrafficTab traffic={await getTrafficQuality(tx, actor, { days })} />;
+    }
+  });
 }
 
 export default async function SalesSiteInsightsPage({
@@ -30,10 +72,8 @@ export default async function SalesSiteInsightsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [actor, query] = await Promise.all([requirePolicyActor(), searchParams]);
-  const days = parseDays(query.gun);
-  const insights = await getSiteInsights(db, actor, { days });
-  const { totals } = insights;
-  const period = periodLabel(days);
+  const state = parseInsightsState(query);
+  const content = await renderTab(actor, state);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
@@ -57,64 +97,16 @@ export default async function SalesSiteInsightsPage({
               <p className="text-sm text-muted-foreground">Satış sitesine gelenler, baktıkları etkinlikler ve satışa dönüşüm</p>
             </div>
           </div>
-          <PeriodLinks active={days} />
+          <PeriodLinks state={state} />
         </section>
       </div>
 
-      <section aria-label={`${period} özeti`} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <SummaryTile
-          label="Ziyaretçi"
-          value={numberFormat.format(totals.visitors)}
-          hint={`${numberFormat.format(totals.sessions)} oturum`}
-          tone="blue"
-          icon={<Users aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Görüntüleme"
-          value={numberFormat.format(totals.pageViews)}
-          hint="Tüm sayfalar"
-          tone="cyan"
-          icon={<Eye aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Etkinlik görüntüleme"
-          value={numberFormat.format(totals.eventViews)}
-          hint={`${numberFormat.format(totals.planOpens)} plan açıldı`}
-          tone="purple"
-          icon={<BarChart3 aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Koltuk seçimi"
-          value={numberFormat.format(totals.seatSelects)}
-          hint="Planda yapılan seçimler"
-          tone="amber"
-          icon={<MousePointerClick aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Ödemeye başlayan"
-          value={numberFormat.format(totals.checkoutStarts)}
-          hint="Ödeme adımına geçiş"
-          tone="amber"
-          icon={<CreditCard aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Satış"
-          value={numberFormat.format(totals.paidOrders)}
-          hint="Ödenen sipariş"
-          tone="emerald"
-          icon={<ShoppingBag aria-hidden="true" className="size-5" />}
-        />
-      </section>
+      <InsightsTabs state={state} />
+      {content}
 
-      <DailyTrend daily={insights.daily} />
-      <EventFunnel events={insights.events} />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <DeviceShare devices={insights.devices} />
-        <ReferrerShare referrers={insights.referrers} />
-      </div>
-
-      <p className="text-xs text-slate-500">IP ve kişisel veri saklanmaz; ziyaretçiler anonim bir kimlikle sayılır.</p>
+      <p className="text-xs text-slate-500">
+        IP ve kişisel veri saklanmaz; ziyaretçiler anonim bir kimlikle sayılır. Sayılar yalnız insan sayılan kayıtları içerir.
+      </p>
     </div>
   );
 }

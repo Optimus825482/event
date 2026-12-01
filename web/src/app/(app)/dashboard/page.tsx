@@ -2,32 +2,24 @@ import {
   Archive,
   ArrowRight,
   Calendar,
-  CalendarCheck,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
-  Clock,
+  ClipboardList,
   FileDown,
   Globe,
-  MapPin,
   Plus,
-  Receipt,
-  Table,
   Tags,
   Timer,
-  Users,
   Wallet,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Countdown } from "@/components/dashboard/countdown";
 import { EmptyState } from "@/components/layout/empty-state";
-import { SummaryTile } from "@/components/layout/summary-tile";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db/client";
 import type { EventStatus } from "@/domain/event-status";
-import { STAGE_LABELS } from "@/domain/planning-stage";
 import { cn } from "@/lib/utils";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -53,15 +45,49 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   timeZone: APP_TIME_ZONE,
 });
 
-const dayFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", timeZone: APP_TIME_ZONE });
-const monthFormat = new Intl.DateTimeFormat("tr-TR", { month: "short", timeZone: APP_TIME_ZONE });
-
 const linkClass = cn(buttonVariants({ variant: "outline", size: "sm" }), "border-slate-600 bg-transparent");
 const badgeClass = "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap";
 const sectionTitleClass = "flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-200 uppercase";
-const countClass = "rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-0.5 text-xs text-slate-300 tabular-nums";
-const textLinkClass =
-  "rounded-sm text-blue-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
+
+/** Zeminden ayrılan bölüm paneli: üst kenarda ince ışık çizgisi, altta yumuşak gölge. */
+const panelClass =
+  "rounded-2xl border border-slate-700/60 bg-slate-900/55 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_18px_40px_-24px_rgb(0_0_0/0.9)] sm:p-5";
+/** Modül seçim kartlarıyla aynı dil: renkli degrade yüzey, kenar ışığı ve derinlik veren gölge. */
+const cardClass =
+  "group relative block h-full overflow-hidden rounded-xl border bg-linear-to-br p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_14px_28px_-18px_rgb(0_0_0/0.95)] sm:rounded-2xl sm:p-5";
+const cardMotionClass =
+  "transition-[transform,box-shadow,border-color] duration-200 ease-out-quint hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_22px_36px_-18px_rgb(0_0_0/1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98] motion-reduce:transform-none";
+
+type Tone = "blue" | "purple" | "amber" | "emerald" | "cyan";
+
+// Tailwind sınıfları taranabilsin diye tam metin.
+const TONES: Record<Tone, { surface: string; hover: string; iconBox: string }> = {
+  blue: {
+    surface: "from-blue-500/20 via-blue-600/10 to-slate-900/40 border-blue-500/30",
+    hover: "hover:border-blue-400/60",
+    iconBox: "bg-blue-600/25 text-blue-300",
+  },
+  purple: {
+    surface: "from-purple-500/20 via-purple-600/10 to-slate-900/40 border-purple-500/30",
+    hover: "hover:border-purple-400/60",
+    iconBox: "bg-purple-600/25 text-purple-300",
+  },
+  amber: {
+    surface: "from-amber-500/20 via-amber-600/10 to-slate-900/40 border-amber-500/30",
+    hover: "hover:border-amber-400/60",
+    iconBox: "bg-amber-600/25 text-amber-300",
+  },
+  emerald: {
+    surface: "from-emerald-500/20 via-emerald-600/10 to-slate-900/40 border-emerald-500/30",
+    hover: "hover:border-emerald-400/60",
+    iconBox: "bg-emerald-600/25 text-emerald-300",
+  },
+  cyan: {
+    surface: "from-cyan-500/20 via-cyan-600/10 to-slate-900/40 border-cyan-500/30",
+    hover: "hover:border-cyan-400/60",
+    iconBox: "bg-cyan-600/25 text-cyan-300",
+  },
+};
 
 const STATUS_BADGE: Record<EventStatus, string> = {
   draft: "border-slate-600 bg-slate-800/60 text-slate-300",
@@ -71,61 +97,92 @@ const STATUS_BADGE: Record<EventStatus, string> = {
   cancelled: "border-red-500/30 bg-red-500/10 text-red-300",
 };
 
-type FlowStep = { title: string; description: string; href: string; icon: ReactNode; allowed: boolean };
+type FlowStep = { title: string; description: string; href: string; icon: ReactNode; allowed: boolean; tone: Tone };
+type Stat = { label: string; value: number; hint: string; href: string; icon: ReactNode; tone: Tone };
 
 export default async function EventsDashboardPage() {
   const actor = await requirePolicyActor();
   // Satış sitesi ölçümü Entertainment'ın alanıdır; diğer görüntüleyenlere kart çizilmez.
   const canSiteAnalytics = can(actor, "events", "view") && (isAdmin(actor) || inDepartment(actor, "entertainment"));
-  const [data, upcoming, past, siteLive] = await Promise.all([
+  const [data, past, siteLive] = await Promise.all([
     loadEventsDashboard(),
-    listDepartmentEvents(db, actor, { scope: "upcoming" }),
     listDepartmentEvents(db, actor, { scope: "past", limit: PAST_LIMIT }),
     canSiteAnalytics ? getSiteLiveSummary(db, actor) : null,
   ]);
-  // Masa sınıflandırma/satış ve gider-fiyat işleri etkinlik bazında yürür.
   const canTicketing = can(actor, "ticketing", "view");
   const canFinance = can(actor, "finance", "view");
   const canCreate = can(actor, "events", "create");
   const canArchive = can(actor, "archive", "view");
   const completedRatio = data.totalEvents > 0 ? Math.round((data.completedEvents / data.totalEvents) * 100) : 0;
-  const emptySystem = upcoming.rows.length === 0 && past.rows.length === 0;
+  const emptySystem = data.totalEvents === 0 && past.rows.length === 0;
 
   const flow: FlowStep[] = [
     {
       title: "Tanımla",
       description: "Etkinliği, tarihini ve sanatçısını oluştur.",
       href: "/events/new",
-      icon: <Plus aria-hidden="true" className="size-4" />,
+      icon: <Plus aria-hidden="true" className="size-5" />,
       allowed: canCreate,
+      tone: "blue",
     },
     {
       title: "Sınıfla",
       description: "Masaları kategorilere ayır, satışa açılacakları seç.",
       href: "/events",
-      icon: <Tags aria-hidden="true" className="size-4" />,
+      icon: <Tags aria-hidden="true" className="size-5" />,
       allowed: true,
+      tone: "purple",
     },
     {
       title: "Fiyatla",
       description: "Giderleri gir, kesin bilet fiyatlarını belirle.",
       href: "/finance",
-      icon: <Wallet aria-hidden="true" className="size-4" />,
+      icon: <Wallet aria-hidden="true" className="size-5" />,
       allowed: canFinance,
+      tone: "amber",
     },
     {
       title: "Sat",
       description: "Satış sitesinde yayınla, siparişleri izle.",
       href: "/sales-site",
-      icon: <Globe aria-hidden="true" className="size-4" />,
+      icon: <Globe aria-hidden="true" className="size-5" />,
       allowed: canTicketing,
+      tone: "emerald",
     },
     {
       title: "Arşivle",
       description: "Tamamlanan etkinliğin sonuçlarını ve raporunu incele.",
       href: "/archive",
-      icon: <Archive aria-hidden="true" className="size-4" />,
+      icon: <Archive aria-hidden="true" className="size-5" />,
       allowed: canArchive,
+      tone: "cyan",
+    },
+  ];
+
+  const stats: Stat[] = [
+    {
+      label: "Toplam Etkinlik",
+      value: data.totalEvents,
+      hint: "Tüm zamanlar",
+      href: "/events",
+      icon: <Calendar aria-hidden="true" className="size-5" />,
+      tone: "blue",
+    },
+    {
+      label: "Tamamlanan",
+      value: data.completedEvents,
+      hint: `%${completedRatio} tamamlandı`,
+      href: "/events?tab=completed",
+      icon: <CheckCircle2 aria-hidden="true" className="size-5" />,
+      tone: "emerald",
+    },
+    {
+      label: "Planlama Aşamasında",
+      value: data.planningEvents,
+      hint: "Alan düzeni ya da ekibi eksik",
+      href: "/events?tab=planning",
+      icon: <ClipboardList aria-hidden="true" className="size-5" />,
+      tone: "amber",
     },
   ];
 
@@ -137,68 +194,46 @@ export default async function EventsDashboardPage() {
   ) : undefined;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-5">
       <AutoRefresh />
 
-      <section aria-label="Genel bakış" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <SummaryTile
-          label="Toplam Etkinlik"
-          value={data.totalEvents}
-          hint="Tüm zamanlar"
-          tone="blue"
-          icon={<Calendar aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Tamamlanan"
-          value={data.completedEvents}
-          hint={`${completedRatio}% tamamlandı`}
-          tone="emerald"
-          icon={<CheckCircle2 aria-hidden="true" className="size-5" />}
-        />
-        <SummaryTile
-          label="Yaklaşan"
-          value={data.upcomingEvents}
-          hint="Planlanan etkinlikler"
-          tone="amber"
-          icon={<CalendarCheck aria-hidden="true" className="size-5" />}
-        />
-      </section>
-
-      {siteLive && <LiveVisitorsCard initial={siteLive} />}
-
-      <section aria-labelledby="flow-heading" className="space-y-3">
-        <h2 id="flow-heading" className={sectionTitleClass}>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-blue-400" />
-          Departman Akışı
-        </h2>
+      <section aria-labelledby="flow-heading" className={cn(panelClass, "space-y-4")}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="flow-heading" className={sectionTitleClass}>
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-blue-400" />
+            Departman Akışı
+          </h2>
+          {newEventButton}
+        </div>
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {flow.map((step, index) => {
+            const tone = TONES[step.tone];
             const content = (
               <>
-                <span className="flex items-center gap-2">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300 ring-1 ring-blue-400/25">
-                    {step.icon}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">
-                    <span className="mr-1 text-slate-500 tabular-nums">{index + 1}.</span>
-                    {step.title}
-                  </span>
-                  {step.allowed ? <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-500" /> : null}
+                <span className="flex items-start justify-between gap-2">
+                  <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", tone.iconBox)}>{step.icon}</span>
+                  {step.allowed ? (
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-slate-500 transition-transform duration-200 ease-out-quint group-hover:translate-x-0.5 motion-reduce:transform-none"
+                    />
+                  ) : null}
                 </span>
-                <span className="mt-2 block text-xs leading-relaxed text-slate-400">{step.description}</span>
+                <span className="mt-3 block text-base font-semibold text-white">
+                  <span className="mr-1.5 text-slate-400 tabular-nums">{index + 1}.</span>
+                  {step.title}
+                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-slate-400">{step.description}</span>
               </>
             );
             return (
               <li key={step.title} className="min-w-0">
                 {step.allowed ? (
-                  <Link
-                    href={step.href}
-                    className="block h-full rounded-xl border border-slate-700/70 bg-slate-900/60 p-3.5 transition-colors duration-200 ease-out-quint hover:border-blue-400/50 focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:outline-none"
-                  >
+                  <Link href={step.href} className={cn(cardClass, cardMotionClass, tone.surface, tone.hover)}>
                     {content}
                   </Link>
                 ) : (
-                  <div className="h-full rounded-xl border border-slate-800 bg-slate-900/30 p-3.5 opacity-70">{content}</div>
+                  <div className={cn(cardClass, "border-slate-800 from-slate-800/30 via-slate-900/30 to-slate-900/30 opacity-60")}>{content}</div>
                 )}
               </li>
             );
@@ -206,190 +241,106 @@ export default async function EventsDashboardPage() {
         </ol>
       </section>
 
+      <section aria-label="Genel bakış" className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        {stats.map((stat) => {
+          const tone = TONES[stat.tone];
+          return (
+            <Link
+              key={stat.label}
+              href={stat.href}
+              aria-label={`${stat.label}: ${stat.value}`}
+              className={cn(cardClass, cardMotionClass, tone.surface, tone.hover)}
+            >
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block text-4xl font-semibold tracking-tight text-white tabular-nums">{stat.value}</span>
+                  <span className="mt-1 block truncate text-xs font-medium tracking-wide text-slate-300 uppercase">{stat.label}</span>
+                </span>
+                <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", tone.iconBox)}>{stat.icon}</span>
+              </span>
+              <span className="mt-3 block text-xs text-slate-400">{stat.hint}</span>
+            </Link>
+          );
+        })}
+      </section>
+
+      {siteLive && <LiveVisitorsCard initial={siteLive} />}
+
       {emptySystem ? (
         <EmptyState
           icon={<CalendarDays aria-hidden />}
           title="Henüz etkinlik yok"
-          description="Akış ilk etkinliği tanımlamakla başlar. Etkinlik oluşturulduğunda planlama aşamasıyla birlikte burada görünür."
+          description="Akış ilk etkinliği tanımlamakla başlar. Etkinlik oluşturulduğunda planlama aşamasıyla birlikte etkinlik listesinde görünür."
           action={newEventButton}
         />
       ) : (
-        <>
-          <section aria-labelledby="upcoming-heading" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="upcoming-heading" className={sectionTitleClass}>
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
-                Yaklaşan Etkinlikler
-              </h2>
-              <div className="flex items-center gap-2">
-                <span className={countClass}>
-                  {upcoming.rows.length}
-                  {upcoming.truncated ? "+" : ""}
-                </span>
-                {newEventButton}
-              </div>
-            </div>
-
-            {upcoming.rows.length === 0 ? (
-              <EmptyState
-                icon={<CalendarDays aria-hidden />}
-                title="Yaklaşan etkinlik yok"
-                description="Bugün ve sonrasına tarihlenen etkinlikler, yerleşimi ya da ekibi hazır olmasa da burada listelenir."
-                action={newEventButton}
-              />
-            ) : (
-              upcoming.rows.map((event) => (
-                <article
-                  key={event.id}
-                  className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-emerald-500/25 bg-linear-to-r from-emerald-600/10 via-teal-600/5 to-transparent px-4 py-3.5 transition-colors duration-200 ease-out-quint hover:border-emerald-400/40"
-                >
-                  <div className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg bg-emerald-500/15 ring-1 ring-emerald-400/25">
-                    <span className="text-lg leading-none font-bold text-emerald-300 tabular-nums">{dayFormat.format(event.startsAt)}</span>
-                    <span className="mt-0.5 text-[10px] font-medium tracking-wider text-emerald-400/80 uppercase">
-                      {monthFormat.format(event.startsAt)}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1 basis-40">
-                    <h3 className="truncate text-sm font-semibold text-white" title={event.name}>{event.name}</h3>
-                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-400">
-                      <Clock aria-hidden="true" className="size-3 shrink-0" />
-                      {dateFormat.format(event.startsAt)}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className={cn(badgeClass, STATUS_BADGE[event.status])}>{EVENT_STATUS_LABELS[event.status]}</span>
-                      <span className={cn(badgeClass, "border-blue-500/30 bg-blue-500/10 text-blue-300")}>
-                        {STAGE_LABELS[event.planningStage]}
-                      </span>
-                      <span
-                        className={cn(
-                          badgeClass,
-                          event.tableCount > 0
-                            ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-300",
-                        )}
-                      >
-                        <MapPin aria-hidden="true" className="size-3" />
-                        {event.tableCount > 0 ? `Yerleşim · ${event.tableCount} masa` : "Yerleşim eksik"}
-                      </span>
-                      <span
-                        className={cn(
-                          badgeClass,
-                          event.teamCount > 0
-                            ? "border-purple-500/25 bg-purple-500/10 text-purple-300"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-300",
-                        )}
-                      >
-                        <Users aria-hidden="true" className="size-3" />
-                        {event.teamCount > 0 ? `Ekip · ${event.teamCount}` : "Ekip eksik"}
-                      </span>
-                    </div>
-                  </div>
-                  <Countdown target={event.startsAt.toISOString()} />
-                  <div className="flex flex-wrap items-center gap-2">
-                    {canTicketing && (
-                      <Link href={`/events/${event.id}/tables`} aria-label={`${event.name} masalar ve satış`} className={linkClass}>
-                        <Table aria-hidden="true" className="mr-1 size-3" />
-                        Masalar ve Satış
-                      </Link>
-                    )}
-                    {canFinance && (
-                      <Link href={`/events/${event.id}/finance`} aria-label={`${event.name} finans`} className={linkClass}>
-                        <Wallet aria-hidden="true" className="mr-1 size-3" />
-                        Finans
-                      </Link>
-                    )}
-                    {canTicketing && (
-                      <Link href={`/events/${event.id}/orders`} aria-label={`${event.name} siparişler`} className={linkClass}>
-                        <Receipt aria-hidden="true" className="mr-1 size-3" />
-                        Siparişler
-                      </Link>
-                    )}
-                    <Link href={`/events/${event.id}`} aria-label={`${event.name} detayları`} className={buttonVariants({ size: "sm" })}>
-                      Detaylar
-                      <ArrowRight aria-hidden="true" className="ml-1 size-3" />
-                    </Link>
-                  </div>
-                </article>
-              ))
-            )}
-            {upcoming.truncated ? (
-              <p className="text-xs text-slate-400">
-                Liste ilk {upcoming.rows.length} etkinlikle sınırlı.{" "}
-                <Link href="/events" className={textLinkClass}>
-                  Tüm etkinlikler
-                </Link>
-              </p>
+        <section aria-labelledby="past-heading" className={cn(panelClass, "space-y-3")}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="past-heading" className={sectionTitleClass}>
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-slate-400" />
+              Tamamlanan Etkinlikler
+            </h2>
+            {canArchive ? (
+              <Link href="/archive" className={linkClass}>
+                <Archive aria-hidden="true" className="mr-1 size-3" />
+                Tüm arşiv
+              </Link>
             ) : null}
-          </section>
+          </div>
 
-          <section aria-labelledby="past-heading" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="past-heading" className={sectionTitleClass}>
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-slate-400" />
-                Tamamlanan Etkinlikler
-              </h2>
-              {canArchive ? (
-                <Link href="/archive" className={linkClass}>
-                  <Archive aria-hidden="true" className="mr-1 size-3" />
-                  Tüm arşiv
-                </Link>
-              ) : null}
-            </div>
-
-            {past.rows.length === 0 ? (
-              <EmptyState
-                icon={<Archive aria-hidden />}
-                title="Geçmiş etkinlik yok"
-                description="Tarihi geçen etkinlikler burada listelenir; tamamlananların arşivi ve raporu buradan açılır."
-              />
-            ) : (
-              <ul className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900/60">
-                {past.rows.map((event) => {
-                  // Arşiv kaydı tamamlanma ile aynı işlemde yazılır; yalnızca tamamlanan etkinlikte vardır.
-                  const archived = canArchive && event.status === "completed";
-                  return (
-                    <li key={event.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                      <div className="min-w-0 flex-1 basis-40">
-                        <p className="truncate text-sm font-medium text-white" title={event.name}>{event.name}</p>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                          <span>{dateFormat.format(event.startsAt)}</span>
-                          <span className={cn(badgeClass, STATUS_BADGE[event.status])}>{EVENT_STATUS_LABELS[event.status]}</span>
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {archived ? (
-                          <>
-                            <Link href={`/archive/${event.id}`} aria-label={`${event.name} arşiv kaydı`} className={linkClass}>
-                              <Archive aria-hidden="true" className="mr-1 size-3" />
-                              Arşiv
-                            </Link>
-                            <a
-                              href={`/api/reports/organization/${event.id}/pdf?departman=entertainment`}
-                              aria-label={`${event.name} raporunu PDF indir`}
-                              className={linkClass}
-                            >
-                              <FileDown aria-hidden="true" className="mr-1 size-3" />
-                              Rapor (PDF)
-                            </a>
-                          </>
-                        ) : null}
-                        <Link href={`/events/${event.id}`} aria-label={`${event.name} detayları`} className={linkClass}>
-                          Detaylar
-                          <ArrowRight aria-hidden="true" className="ml-1 size-3" />
-                        </Link>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </>
+          {past.rows.length === 0 ? (
+            <EmptyState
+              icon={<Archive aria-hidden />}
+              title="Geçmiş etkinlik yok"
+              description="Tarihi geçen etkinlikler burada listelenir; tamamlananların arşivi ve raporu buradan açılır."
+            />
+          ) : (
+            <ul className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-700/60 bg-slate-950/40">
+              {past.rows.map((event) => {
+                // Arşiv kaydı tamamlanma ile aynı işlemde yazılır; yalnızca tamamlanan etkinlikte vardır.
+                const archived = canArchive && event.status === "completed";
+                return (
+                  <li key={event.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="truncate text-sm font-medium text-white" title={event.name}>{event.name}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                        <span>{dateFormat.format(event.startsAt)}</span>
+                        <span className={cn(badgeClass, STATUS_BADGE[event.status])}>{EVENT_STATUS_LABELS[event.status]}</span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {archived ? (
+                        <>
+                          <Link href={`/archive/${event.id}`} aria-label={`${event.name} arşiv kaydı`} className={linkClass}>
+                            <Archive aria-hidden="true" className="mr-1 size-3" />
+                            Arşiv
+                          </Link>
+                          <a
+                            href={`/api/reports/organization/${event.id}/pdf?departman=entertainment`}
+                            aria-label={`${event.name} raporunu PDF indir`}
+                            className={linkClass}
+                          >
+                            <FileDown aria-hidden="true" className="mr-1 size-3" />
+                            Rapor (PDF)
+                          </a>
+                        </>
+                      ) : null}
+                      <Link href={`/events/${event.id}`} aria-label={`${event.name} detayları`} className={linkClass}>
+                        Detaylar
+                        <ArrowRight aria-hidden="true" className="ml-1 size-3" />
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       )}
 
       <p className="flex items-center justify-center gap-2 pt-2 text-xs text-slate-500">
         <Timer aria-hidden="true" className="size-3.5" />
-        Liste ve sayılar otomatik yenilenir
+        Sayılar otomatik yenilenir
       </p>
     </div>
   );

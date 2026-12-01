@@ -1,3 +1,4 @@
+import { visibleInPanels } from "@/features/demo/flag";
 import { and, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
@@ -44,7 +45,7 @@ function searchCondition(term: string): SQL | undefined {
 /**
  * Satış sitesinden bilet alan kişiler: ödenmiş siparişler alıcı e-postasına (küçük harf) göre toplanır,
  * son siparişi en yeni olan önce gelir. Arama alıcının herhangi bir siparişiyle eşleşirse alıcı tüm
- * siparişleriyle listelenir. Demo etkinliklerin siparişleri hariçtir. `ticketing:view` ister.
+ * siparişleriyle listelenir. Demo etkinliklerin siparişleri yalnızca demo anahtarı açıkken listelenir. `ticketing:view` ister.
  * Casino'nun `customers` tablosuyla ilgisi yoktur.
  */
 export async function listBuyers(
@@ -60,7 +61,7 @@ export async function listBuyers(
   const newest = sql`${orders.paidAt} desc, ${orders.id} desc`;
   const lastPaidAt = sql<Date>`max(${orders.paidAt})`.mapWith(orders.paidAt);
   const ticketCount = sql<number>`coalesce(sum((select count(*) from ${tickets} where ${tickets.orderId} = "orders"."id" and ${tickets.status} = 'issued')), 0)::int`;
-  const paid = and(eq(orders.status, "paid"), isNotNull(orders.buyerEmail), isNotNull(orders.paidAt), eq(events.isDemo, false));
+  const paid = and(eq(orders.status, "paid"), isNotNull(orders.buyerEmail), isNotNull(orders.paidAt), visibleInPanels());
   const match = term === "" ? undefined : searchCondition(term);
 
   const grouped = await db

@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { visibleInPanels } from "@/features/demo/flag";
+import { and, asc, desc, inArray, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { foldedLike } from "@/db/folded-like";
 import { events } from "@/db/schema";
@@ -76,7 +77,7 @@ const TOTAL_KEYS = [
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
 
 /**
- * Finans menüsü: etkinlik başına gelir (bilet dahil), gider, net ve doluluk. İptal ve demo etkinlikler
+ * Finans menüsü: etkinlik başına gelir (bilet dahil), gider, net ve doluluk. İptal etkinlikler ve (demo anahtarı kapalıyken) demo etkinlikler
  * listelenmez. Her etkinlik detay ekranıyla aynı çekirdek hesabı kullanır.
  */
 export async function listFinanceHub(
@@ -87,7 +88,7 @@ export async function listFinanceHub(
   authorize(actor, "finance", "view");
   const scope = filter.scope ?? "upcoming";
 
-  const conditions: SQL[] = [inArray(events.status, SCOPE_STATUSES[scope]), eq(events.isDemo, false)];
+  const conditions: SQL[] = [inArray(events.status, SCOPE_STATUSES[scope]), visibleInPanels()];
   const search = filter.search?.trim();
   if (search) conditions.push(foldedLike(events.name, likePattern(search)));
 

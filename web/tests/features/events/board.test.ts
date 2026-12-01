@@ -60,6 +60,16 @@ describe("boardTabOf gün sınırı (Kıbrıs saati)", () => {
   });
 });
 
+describe("boardTabOf satış aşaması", () => {
+  it("satışa açılmış etkinlik, ekip ataması eksik olsa da gelecek etkinliklerdedir", () => {
+    expect(boardTabOf(ev({ planningStage: "defined" }), NOW)).toBe("planning");
+    expect(boardTabOf(ev({ planningStage: "on_sale" }), NOW)).toBe("upcoming");
+    expect(boardTabOf(ev({ planningStage: "sales_closed" }), NOW)).toBe("upcoming");
+    // İptal ve tarihi geçmiş etkinlik aşamadan bağımsız olarak tamamlananlardadır.
+    expect(boardTabOf(ev({ planningStage: "on_sale", status: "cancelled" }), NOW)).toBe("completed");
+  });
+});
+
 describe("boardTabOf / groupBoard", () => {
   it("hazırlığı eksik gelecek etkinlik planlamadadır", () => {
     expect(boardTabOf(ev({ tableCount: 3 }), NOW)).toBe("planning");

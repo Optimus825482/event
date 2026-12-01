@@ -19,6 +19,16 @@ describe("dashboard service", () => {
   });
 
   describe("getEventsDashboard", () => {
+    it("planlama aşamasındakiler: yaklaşan, bitmemiş ve satışa açılmamış etkinlikler sayılır", async () => {
+      const mine = await makeActor();
+      await f.createEvent(db, { organizerId: mine.id, startsAt: inDays(3) });
+      await f.createEvent(db, { organizerId: mine.id, startsAt: inDays(4), status: "published", planningStage: "on_sale" });
+      await f.createEvent(db, { organizerId: mine.id, startsAt: inDays(5), status: "cancelled" });
+      await f.createEvent(db, { organizerId: mine.id, startsAt: inDays(-3), status: "completed" });
+
+      expect((await getEventsDashboard(db, mine)).planningEvents).toBe(1);
+    });
+
     it("Entertainment yöneticisi kimin oluşturduğuna bakılmaksızın tüm etkinlikleri sayar", async () => {
       const mine = await makeActor();
       const other = await makeActor(adminActor());

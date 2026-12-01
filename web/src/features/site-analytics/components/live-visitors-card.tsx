@@ -103,7 +103,7 @@ export function LiveVisitorsCard({ initial }: { initial: SiteLiveSummary }) {
   return (
     <section
       aria-labelledby="live-visitors-heading"
-      className="relative overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 sm:p-5"
+      className="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/55 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_18px_40px_-24px_rgb(0_0_0/0.9)] sm:p-5"
     >
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-blue-400/70 to-transparent" />
 

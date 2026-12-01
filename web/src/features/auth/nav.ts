@@ -26,7 +26,8 @@ export type NavIconName =
   | "archive"
   | "music"
   | "image"
-  | "wallet";
+  | "wallet"
+  | "activity";
 
 export type NavItem = {
   href: string;
@@ -94,6 +95,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: "ticket",
     activePrefixes: ["/buyers", "/sales-site", "/studio", "/templates"],
   },
+  // Site Trafik: satış sitesinin ziyaretçi ilgisi raporu (Bilet Satış › Satış Sitesi altındaki sayfanın kısayolu).
+  { href: "/sales-site/insights", label: "Site Trafik", module: "events", group: "entertainment", icon: "activity" },
   { href: "/archive", label: "Arşiv", module: "archive", group: "entertainment", icon: "archive", ready: ARCHIVE_READY },
   { href: "/reports", label: "Raporlar", module: "archive", group: "entertainment", icon: "bar-chart", ready: ARCHIVE_READY },
   // Food & Beverage: yerleşim → ekip/hiyerarşi → değerlendirme → rapor sırasıyla.

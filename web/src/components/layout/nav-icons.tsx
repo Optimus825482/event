@@ -1,4 +1,5 @@
 import {
+  Activity,
   Archive,
   BarChart3,
   Bell,
@@ -42,6 +43,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   music: Music,
   image: Image,
   wallet: Wallet,
+  activity: Activity,
 };
 
 export function NavIcon({ name, className }: { name: NavIconName; className?: string }) {

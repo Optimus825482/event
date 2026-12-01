@@ -15,3 +15,12 @@ export async function salesDemoEnabled(ex: Db | Tx): Promise<boolean> {
 export function matchesDemoMode(): SQL {
   return sql`${events.isDemo} = coalesce((select sales_demo_enabled from system_settings limit 1), false)`;
 }
+
+/**
+ * Panel listeleri ve raporları için SQL koşulu: gerçek etkinlikler her zaman, demo etkinlikler yalnızca
+ * demo anahtarı açıkken (yani satış sitesinde göründükleri sürece) listelenir. Böylece sitede satışta
+ * görünen her etkinlik panelin bütün bölümlerinde de görünür.
+ */
+export function visibleInPanels(): SQL {
+  return sql`(not ${events.isDemo} or coalesce((select sales_demo_enabled from system_settings limit 1), false))`;
+}

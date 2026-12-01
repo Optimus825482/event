@@ -17,6 +17,7 @@ describe("NAV_ITEMS", () => {
       ["/artists", "Sanatçılar", "archive", "entertainment"],
       ["/finance", "Finans", "finance", "entertainment"],
       ["/ticket-sales", "Bilet Satış", "ticketing", "entertainment"],
+      ["/sales-site/insights", "Site Trafik", "events", "entertainment"],
       ["/archive", "Arşiv", "archive", "entertainment"],
       ["/reports", "Raporlar", "archive", "entertainment"],
       ["/fnb", "Pano", "venues", "fnb"],
@@ -36,7 +37,7 @@ describe("NAV_ITEMS", () => {
       ["/admin/settings", "Sistem Ayarları", "settings", "admin"],
       ["/notifications", "Bildirimler", "notifications", "general"],
     ]);
-    expect(NAV_ITEMS).toHaveLength(23);
+    expect(NAV_ITEMS).toHaveLength(24);
   });
 
   it("Bilet Satış öğesi müşteriler, satış sitesi ve stüdyo yollarında etkin sayılır", () => {

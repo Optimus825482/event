@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { visibleInPanels } from "@/features/demo/flag";
+import { and, asc, desc, gte, lt, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { eventTables, events, teams } from "@/db/schema";
 import type { EventStatus } from "@/domain/event-status";
@@ -33,7 +34,7 @@ export type DepartmentEventList = { rows: DepartmentEventRow[]; truncated: boole
 /**
  * Departman panoları, etkinlik listeleri ve rapor sayfalarının ORTAK etkinlik sorgusu.
  * Hazırlık durumuna göre süzmez: yerleşimi ya da ekibi olmayan etkinlik de listelenir, eksik adım
- * `tableCount` / `teamCount` ile okunur. Demo etkinlikler hariçtir. `events:view` ister.
+ * `tableCount` / `teamCount` ile okunur. Demo etkinlikler yalnızca demo anahtarı açıkken listelenir. `events:view` ister.
  */
 export async function listDepartmentEvents(
   db: Executor,
@@ -61,7 +62,7 @@ export async function listDepartmentEvents(
       teamCount,
     })
     .from(events)
-    .where(and(eq(events.isDemo, false), upcoming ? gte(events.startsAt, dayStart) : lt(events.startsAt, dayStart)))
+    .where(and(visibleInPanels(), upcoming ? gte(events.startsAt, dayStart) : lt(events.startsAt, dayStart)))
     .orderBy(upcoming ? asc(events.startsAt) : desc(events.startsAt), asc(events.id))
     .limit(limit + 1);
 

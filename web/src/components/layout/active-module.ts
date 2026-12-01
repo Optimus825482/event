@@ -27,10 +27,12 @@ export function findActiveGroup(groups: readonly ShellGroup[], pathname: string)
  * (ör. /fnb/team ve /fnb/team/events) yola uymuyorsa etkindir.
  */
 export function isItemActive(pathname: string, item: ShellItem, siblings: readonly ShellItem[] = []): boolean {
-  if (item.activePrefixes?.some((prefix) => pathMatches(pathname, prefix))) return true;
-  if (!pathMatches(pathname, item.href)) return false;
   if (pathname === item.href) return true;
-  return !siblings.some((other) => other.href.length > item.href.length && pathMatches(pathname, other.href));
+  const matched = [item.href, ...(item.activePrefixes ?? [])].filter((prefix) => pathMatches(pathname, prefix));
+  if (matched.length === 0) return false;
+  // Kendi sekme öneki de daha uzun bir kardeş öğeye yol verir (ör. /sales-site öneki ve /sales-site/insights öğesi).
+  const longest = Math.max(...matched.map((prefix) => prefix.length));
+  return !siblings.some((other) => other !== item && other.href.length > longest && pathMatches(pathname, other.href));
 }
 
 const ID_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)$/i;
@@ -55,6 +57,7 @@ const ROUTE_LABELS: Record<string, string> = {
   studio: "Stüdyo",
   "sales-site": "Satış Sitesi",
   "ticket-sales": "Bilet Satış",
+  insights: "Site Trafik",
   "check-in": "Check-in",
   staff: "Ekip",
   venues: "Yerleşim Şablonları",

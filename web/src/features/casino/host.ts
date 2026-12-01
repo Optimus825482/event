@@ -1,3 +1,4 @@
+import { visibleInPanels } from "@/features/demo/flag";
 import { and, asc, eq, gte, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { customers, eventTables, events, reservations } from "@/db/schema";
@@ -20,7 +21,7 @@ export type HostEvent = { id: string; name: string; startsAt: Date; status: Even
 
 /**
  * Karşılama için seçilebilir etkinlikler: bugünden (iş saat dilimi) itibaren başlayanlar ve gece
- * yarısını aşıp hâlâ süren (`active`) etkinlikler; en yakın önce. İptal, tamamlanmış ve demo hariç.
+ * yarısını aşıp hâlâ süren (`active`) etkinlikler; en yakın önce. İptal ve tamamlanmış hariç; demo etkinlikler yalnızca demo anahtarı açıkken.
  * İlk satır varsayılan etkinliktir. `reservations:view` ister.
  */
 export async function listHostEvents(db: Executor, actor: Actor): Promise<HostEvent[]> {
@@ -31,7 +32,7 @@ export async function listHostEvents(db: Executor, actor: Actor): Promise<HostEv
     .from(events)
     .where(
       and(
-        eq(events.isDemo, false),
+        visibleInPanels(),
         ne(events.status, "cancelled"),
         ne(events.status, "completed"),
         or(gte(events.startsAt, dayStart), eq(events.status, "active")),

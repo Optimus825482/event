@@ -16,7 +16,7 @@ export const BOARD_TAB_CONFIG: Record<BoardTab, { label: string; description: st
   },
   upcoming: {
     label: "Gelecek Etkinlikler",
-    description: "Alan düzeni ve ekibi hazır, yaklaşan etkinlikler",
+    description: "Satışa açılmış ya da alan düzeni ve ekibi hazır, yaklaşan etkinlikler",
     emptyText: "Hazırlığı tamamlanmış gelecek etkinlik yok",
   },
   completed: {
@@ -70,6 +70,8 @@ export const hasInvitation = (e: Pick<BoardEvent, "invitationReady">) => e.invit
 export function boardTabOf(event: BoardEvent, now: Date): BoardTab {
   if (event.status === "completed" || event.status === "cancelled") return "completed";
   if (event.startsAt.getTime() < zonedDayStart(now).getTime()) return "completed";
+  // Satışa açılmış etkinlik planlama aşamasını geçmiştir: ekip ataması eksik olsa da "gelecek"te listelenir.
+  if (event.planningStage === "on_sale" || event.planningStage === "sales_closed") return "upcoming";
   return hasVenue(event) && hasTeam(event) ? "upcoming" : "planning";
 }
 

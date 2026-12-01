@@ -1,3 +1,4 @@
+import { visibleInPanels } from "@/features/demo/flag";
 import { and, asc, count, eq, gte, inArray, notInArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import {
@@ -33,6 +34,8 @@ export type EventsDashboard = {
   totalEvents: number;
   completedEvents: number;
   upcomingEvents: number;
+  /** Etkinlik panosunun "Planlama Aşamasında" sekmesindeki etkinlik sayısı. */
+  planningEvents: number;
   draftEvents: number;
   totalStaff: number;
   totalTeams: number;
@@ -55,22 +58,26 @@ const OPEN_STATUSES = ["draft", "published", "active"] as const;
 export async function getEventsDashboard(db: Executor, actor: Actor): Promise<EventsDashboard> {
   authorize(actor, "events", "view");
 
+  const hasTables = sql<boolean>`exists (select 1 from ${eventTables} where ${eventTables.eventId} = ${events.id})`;
+  const hasTeam = sql<boolean>`exists (select 1 from ${eventStaffAssignments} where ${eventStaffAssignments.eventId} = ${events.id})`;
+  // Etkinlik panosundaki "Planlama Aşamasında" sekmesiyle aynı kural (bkz. `boardTabOf`): bugünden itibaren,
+  // bitmemiş, satışa açılmamış ve alan düzeni ya da ekibi eksik.
+  const dayStart = sql`(date_trunc('day', now() at time zone ${APP_TIME_ZONE}::text) at time zone ${APP_TIME_ZONE}::text)`;
   const [stats] = await db
     .select({
       total: count(),
       completed: sql<number>`count(*) filter (where ${events.status} = 'completed' or (${events.startsAt} < now() and ${events.status} <> 'cancelled'))::int`,
       upcoming: sql<number>`count(*) filter (where ${events.startsAt} >= now() and ${events.status} in ('draft','published','active'))::int`,
       draft: sql<number>`count(*) filter (where ${events.status} = 'draft')::int`,
+      planning: sql<number>`count(*) filter (where ${events.status} in ('draft','published','active') and ${events.startsAt} >= ${dayStart} and ${events.planningStage} not in ('on_sale','sales_closed') and not (${hasTables} and ${hasTeam}))::int`,
     })
     .from(events)
-    .where(eq(events.isDemo, false));
+    .where(visibleInPanels());
 
-  const hasTables = sql<boolean>`exists (select 1 from ${eventTables} where ${eventTables.eventId} = ${events.id})`;
-  const hasTeam = sql<boolean>`exists (select 1 from ${eventStaffAssignments} where ${eventStaffAssignments.eventId} = ${events.id})`;
   const upcoming = await db
     .select({ id: events.id, name: events.name, startsAt: events.startsAt, hasVenueLayout: hasTables, hasTeamAssignment: hasTeam })
     .from(events)
-    .where(and(eq(events.isDemo, false), gte(events.startsAt, sql`now()`), inArray(events.status, [...OPEN_STATUSES]), hasTables, hasTeam))
+    .where(and(visibleInPanels(), gte(events.startsAt, sql`now()`), inArray(events.status, [...OPEN_STATUSES]), hasTables, hasTeam))
     .orderBy(asc(events.startsAt))
     .limit(UPCOMING_LIMIT);
 
@@ -90,6 +97,7 @@ export async function getEventsDashboard(db: Executor, actor: Actor): Promise<Ev
     totalEvents: stats?.total ?? 0,
     completedEvents: stats?.completed ?? 0,
     upcomingEvents: stats?.upcoming ?? 0,
+    planningEvents: stats?.planning ?? 0,
     draftEvents: stats?.draft ?? 0,
     totalStaff: staffRow?.n ?? 0,
     totalTeams: teamRow?.n ?? 0,
@@ -125,7 +133,7 @@ export async function getAdminDashboard(db: Executor, actor: Actor): Promise<Adm
       today: sql<number>`count(*) filter (where ${local(events.createdAt)} >= ${dayStart})::int`,
     })
     .from(events)
-    .where(eq(events.isDemo, false));
+    .where(visibleInPanels());
 
   const [resRow] = await db
     .select({

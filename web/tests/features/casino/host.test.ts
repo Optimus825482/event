@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
+import { systemSettings } from "@/db/schema";
 import { ForbiddenError } from "@/features/auth/errors";
 import { HOST_RESULT_LIMIT, listHostEvents, searchHostGuests } from "@/features/casino/host";
 import { managerActor, memberActor, noAccessActor } from "../../helpers/actors";
@@ -165,6 +166,15 @@ describe("listHostEvents", () => {
     const rows = await listHostEvents(db, CASINO);
 
     expect(rows.map((r) => r.name)).toEqual(["Süren", "Yarın", "Haftaya"]);
+  });
+
+  it("demo anahtarı açıkken satış sitesinde görünen demo etkinlik de listelenir", async () => {
+    await f.createEvent(db, { name: "Gerçek", status: "published", startsAt: inDays(1) });
+    await f.createEvent(db, { name: "Demo", status: "published", startsAt: inDays(2), isDemo: true });
+    expect((await listHostEvents(db, CASINO)).map((r) => r.name)).toEqual(["Gerçek"]);
+
+    await db.insert(systemSettings).values({ salesDemoEnabled: true });
+    expect((await listHostEvents(db, CASINO)).map((r) => r.name)).toEqual(["Gerçek", "Demo"]);
   });
 
   it("rezervasyon görüntüleme yetkisi olmayanı reddeder", async () => {
