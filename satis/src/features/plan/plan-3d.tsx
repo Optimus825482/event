@@ -1,7 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { masaIncelemeBaslat } from "@/features/olcum/izle";
 import type { PlanModel } from "./model";
 import type { TablePick } from "./picks";
 import type { CameraCommand, HoverInfo, SeatView } from "./three/scene";
@@ -48,6 +59,8 @@ export type Plan3DProps = {
   fallback?: ReactNode;
   /** Tuvalin altındaki yönerge. */
   hint?: string;
+  /** Verilirse fareyle üzerinde kalınan masa anonim ölçüme (`table_view`) bildirilir. */
+  eventId?: string;
 };
 
 const CAMERA_BUTTONS: { type: CameraCommand["type"]; label: string; symbol?: string }[] = [
@@ -79,6 +92,7 @@ export function Plan3D({
   seatView,
   fallback,
   hint = DEFAULT_3D_HINT,
+  eventId,
 }: Plan3DProps) {
   const scene = useMemo(
     () => buildScene({ model, picks, activeTableId, dimmedIds }),
@@ -95,6 +109,12 @@ export function Plan3D({
   const [tooltipWidth, setTooltipWidth] = useState(0);
   const helpId = useId();
   const hoveredId = hovered?.table.key ?? null;
+
+  // Ölçüm: fareyle üzerinde kalınan masa (mevcut tooltip kancası) ≥300 ms sürerse `table_view` olur.
+  useEffect(() => {
+    if (!eventId || hoveredId === null) return;
+    return masaIncelemeBaslat(eventId, hoveredId, "hover");
+  }, [eventId, hoveredId]);
 
   /** Tooltip yalnız fareyle gösterilir; dokunmatikte takılı kalmasın. */
   const handleHoverTable = useCallback((info: HoverInfo | null) => {
@@ -121,6 +141,7 @@ export function Plan3D({
       <div
         role="group"
         aria-label="Kamera"
+        data-hm="plan-toolbar"
         className="flex flex-wrap items-center gap-1.5 [&_button]:min-h-10 [&_button]:min-w-10"
       >
         {CAMERA_BUTTONS.map((b) => {
@@ -147,6 +168,7 @@ export function Plan3D({
       <div
         ref={containerRef}
         data-testid="plan-3d-scene"
+        data-hm="plan-canvas"
         data-ready={ready ? "true" : "false"}
         data-camera={cameraTag}
         onPointerDownCapture={(event) => {

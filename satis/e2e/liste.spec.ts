@@ -123,7 +123,7 @@ test("/etkinlikler dört etkinliği tarih sırasıyla listeler", async ({ page }
 
 test("/takvim: arama, ay filtresi ve satış durumu filtresi kartları daraltır", async ({ page }) => {
   await page.goto("/takvim");
-  await expect(page.getByRole("heading", { level: 1, name: "2026 Konser & Gala Takvimi" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^\d{4} Konser & Gala Takvimi$/ })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(4);
 
   const search = page.getByRole("searchbox", { name: "Sanatçı ara" });

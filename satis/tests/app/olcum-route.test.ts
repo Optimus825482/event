@@ -15,6 +15,9 @@ import { POST } from "@/app/api/olcum/route";
 
 const ID = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
 const SITE = "http://localhost:3370";
+const TABLO = "11111111-1111-4111-8111-111111111111";
+const TARAYICI_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const govde = (ek: Record<string, unknown> = {}) => ({
   visitorId: "v".repeat(22),
   sessionId: "s".repeat(22),
@@ -37,6 +40,8 @@ const istek = (body: unknown, headers: Record<string, string> = {}) =>
         "sec-fetch-site": "same-origin",
         "content-type": "application/json",
         "x-real-ip": `198.51.100.${++ipSayaci % 250}`,
+        "user-agent": TARAYICI_UA,
+        "accept-language": "tr-TR,tr;q=0.9",
         ...headers,
       },
       body: typeof body === "string" ? body : JSON.stringify(body),
@@ -106,7 +111,13 @@ describe("POST /api/olcum", () => {
     ["kısa kimlik", govde({ visitorId: "kisa" })],
     ["geçersiz kimlik karakteri", govde({ sessionId: "a".repeat(20) + "<>" })],
     ["bilinmeyen cihaz", govde({ device: "tv" })],
-    ["bilinmeyen olay türü", govde({ events: [{ kind: "purchase", path: "/" }] })],
+    ["bilinmeyen olay türü", govde({ events: [{ kind: "teleport", path: "/" }] })],
+    ["eventId olmayan purchase", govde({ events: [{ kind: "purchase", path: "/bilet/:id" }] })],
+    ["zone olmayan zone_click", govde({ events: [{ kind: "zone_click", path: "/", x: 1, y: 1 }] })],
+    ["tableId olmayan table_select", govde({ events: [{ kind: "table_select", eventId: ID, path: "/" }] })],
+    ["id taşıyan page_engage", govde({ events: [{ kind: "page_engage", path: "/", pageviewId: "p".repeat(22), id: "k".repeat(22) }] })],
+    ["bilinmeyen bot işareti", govde({ signals: ["robot"] })],
+    ["yinelenen bot işareti", govde({ signals: ["webdriver", "webdriver"] })],
     ["eventId olmayan ilgi olayı", govde({ events: [{ kind: "plan_open", path: "/" }] })],
     ["uuid olmayan eventId", govde({ events: [{ kind: "event_view", eventId: "1", path: "/" }] })],
     ["sorgu dizeli yol", govde({ events: [{ kind: "page_view", path: "/takvim?ay=1" }] })],
@@ -123,8 +134,22 @@ describe("POST /api/olcum", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("8 KB üstü gövde reddedilir", async () => {
-    const res = await istek(govde({ dolgu: "x".repeat(9000) }));
+  it("16 KB üstü gövde reddedilir; 20 dolu olay sınırın altında kalır", async () => {
+    const dolu = govde({
+      events: Array.from({ length: 20 }, () => ({
+        kind: "table_view",
+        eventId: ID,
+        path: `/etkinlik/${ID}/${"a".repeat(140)}`,
+        id: "k".repeat(64),
+        pageviewId: "p".repeat(64),
+        tableId: TABLO,
+        engagedMs: 3_600_000,
+      })),
+    });
+    expect((await istek(dolu)).status).toBe(204);
+    await bitir();
+    fetchMock.mockClear();
+    const res = await istek(govde({ dolgu: "x".repeat(17_000) }));
     expect(res.status).toBe(413);
     await bitir();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -159,6 +184,152 @@ describe("POST /api/olcum", () => {
     expect(res.status).toBe(204);
     await expect(bitir()).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("v2 alanlarını (kimlikler, masa, bölge, ilgi) çekirdeğe olduğu gibi iletir", async () => {
+    const K = "k".repeat(22);
+    const P = "p".repeat(22);
+    const events = [
+      { kind: "page_view", path: "/", id: P, pageviewId: P },
+      { kind: "page_engage", path: "/", pageviewId: P, engagedMs: 4200, scrollPct: 60, interacted: true },
+      { kind: "zone_click", path: "/", id: K, pageviewId: P, zone: "hero-cta", x: 512, y: 40, flag: "dead" },
+      { kind: "table_view", eventId: ID, path: `/etkinlik/${ID}/salon`, id: K, pageviewId: P, tableId: TABLO, engagedMs: 900 },
+      { kind: "table_select", eventId: ID, path: `/etkinlik/${ID}/salon`, id: K, tableId: TABLO },
+      { kind: "table_deselect", eventId: ID, path: `/etkinlik/${ID}/salon`, id: K, tableId: TABLO },
+      { kind: "purchase", eventId: ID, path: "/bilet/abc.def", id: K },
+    ];
+    expect((await istek(govde({ events }))).status).toBe(204);
+    await bitir();
+    expect(iletilen().events).toEqual([...events.slice(0, 6), { ...events[6], path: "/bilet/:id" }]);
+    expect(iletilen().signals).toBeUndefined();
+  });
+
+  describe("bot işaretleri", () => {
+    it("olağan tarayıcı isteğinde signals iletilmez", async () => {
+      await istek(govde());
+      await bitir();
+      expect(iletilen()).not.toHaveProperty("signals");
+    });
+
+    it("istemci işaretleri sunucu işaretleriyle tekrarsız birleşir", async () => {
+      await istek(govde({ signals: ["webdriver", "no_languages"] }), {
+        "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/131.0.0.0 Safari/537.36",
+      });
+      await bitir();
+      expect(iletilen().signals).toEqual(["headless", "webdriver", "no_languages"]);
+    });
+
+    it.each([
+      ["Googlebot", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"],
+      ["GPTBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)"],
+      ["curl", "curl/8.5.0"],
+    ])("bot User-Agent ua_bot olarak işaretlenir, olay yine iletilir: %s", async (_ad, ua) => {
+      const res = await istek(govde(), { "user-agent": ua });
+      expect(res.status).toBe(204);
+      await bitir();
+      expect(iletilen().signals).toEqual(["ua_bot"]);
+      expect(iletilen().events).toHaveLength(2);
+    });
+
+    it("Accept-Language yoksa no_accept_language; User-Agent yoksa ua_bot", async () => {
+      const res = await POST(
+        new Request(`${SITE}/api/olcum`, {
+          method: "POST",
+          headers: { origin: SITE, "sec-fetch-site": "same-origin", "x-real-ip": "198.51.100.251" },
+          body: JSON.stringify(govde({ signals: ["ua_bot"] })),
+        }),
+      );
+      expect(res.status).toBe(204);
+      await bitir();
+      expect(iletilen().signals).toEqual(["ua_bot", "no_accept_language"]);
+    });
+
+    it("User-Agent değeri çekirdeğe hiçbir biçimde iletilmez", async () => {
+      await istek(govde(), { "user-agent": "OzelIzBirakan-Bot/9.9 (gizli-deger)" });
+      await bitir();
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const giden = JSON.stringify({ body: init.body, headers: init.headers });
+      expect(giden).not.toContain("OzelIzBirakan");
+      expect(giden).not.toContain("gizli-deger");
+      expect(giden.toLowerCase()).not.toContain("user-agent");
+    });
+  });
+
+  describe("ön yükleme / ön işleme", () => {
+    it.each([
+      ["sec-purpose: prefetch", { "sec-purpose": "prefetch" }],
+      ["sec-purpose: prefetch;prerender", { "sec-purpose": "prefetch;prerender" }],
+      ["sec-purpose: prerender", { "sec-purpose": "Prerender" }],
+    ] as [string, Record<string, string>][])("204 döner ve hiçbir şey iletmez: %s", async (_ad, headers) => {
+      const res = await istek(govde(), headers);
+      expect(res.status).toBe(204);
+      expect(res.headers.get("set-cookie")).toBeNull();
+      await bitir();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("ziyaretçi çerezi (mr_z)", () => {
+    const CEREZ = "c".repeat(22);
+
+    it("çerez yoksa gövdedeki kimliği benimser ve HttpOnly çerez yazar", async () => {
+      const res = await istek(govde());
+      const cerez = res.headers.get("set-cookie") ?? "";
+      expect(cerez).toContain(`mr_z=${"v".repeat(22)}`);
+      expect(cerez).toContain("HttpOnly");
+      expect(cerez).toContain("SameSite=Lax");
+      expect(cerez).toContain("Path=/");
+      expect(cerez).toContain(`Max-Age=${395 * 24 * 60 * 60}`);
+      expect(cerez).not.toContain("Secure");
+      await bitir();
+      expect(iletilen().visitorId).toBe("v".repeat(22));
+    });
+
+    it("https isteğinde çerez Secure olur", async () => {
+      const res = await POST(
+        new Request("https://bilet.example/api/olcum", {
+          method: "POST",
+          headers: {
+            origin: "https://bilet.example",
+            host: "bilet.example",
+            "sec-fetch-site": "same-origin",
+            "user-agent": TARAYICI_UA,
+            "accept-language": "tr",
+            "x-real-ip": "198.51.100.252",
+          },
+          body: JSON.stringify(govde()),
+        }),
+      );
+      expect(res.status).toBe(204);
+      expect(res.headers.get("set-cookie")).toMatch(/; Secure$/);
+    });
+
+    it("geçerli çerez gövdedeki kimliğin yerine geçer ve yenilenmez", async () => {
+      const res = await istek(govde(), { cookie: `tema=koyu; mr_z=${CEREZ}; baska=1` });
+      expect(res.status).toBe(204);
+      expect(res.headers.get("set-cookie")).toBeNull();
+      await bitir();
+      expect(iletilen().visitorId).toBe(CEREZ);
+      expect(iletilen().sessionId).toBe("s".repeat(22));
+    });
+
+    it.each([
+      ["kısa", "mr_z=kisa"],
+      ["geçersiz karakter", `mr_z=${"a".repeat(20)}<>`],
+      ["boş", "mr_z="],
+      ["benzer adlı başka çerez", `xmr_z=${CEREZ}`],
+    ])("kalıba uymayan çerez yok sayılır ve yeniden yazılır: %s", async (_ad, cookie) => {
+      const res = await istek(govde(), { cookie });
+      expect(res.headers.get("set-cookie")).toContain(`mr_z=${"v".repeat(22)}`);
+      await bitir();
+      expect(iletilen().visitorId).toBe("v".repeat(22));
+    });
+
+    it("reddedilen istekte çerez yazılmaz", async () => {
+      const res = await istek(govde({ device: "tv" }));
+      expect(res.status).toBe(400);
+      expect(res.headers.get("set-cookie")).toBeNull();
+    });
   });
 
   it("aynı IP dakikada 120 isteği aşınca iletilmez", async () => {

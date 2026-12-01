@@ -45,7 +45,7 @@ export function SalonBrowser({ event, model, view, artworkUrl }: SalonBrowserPro
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div data-hm="plan-toolbar" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <label htmlFor={selectId} className="text-xs font-semibold text-muted">
             Masa veya loca
@@ -86,6 +86,7 @@ export function SalonBrowser({ event, model, view, artworkUrl }: SalonBrowserPro
           title={event.name}
           seatView={seatView}
           onTable={openTable}
+          eventId={event.id}
         />
         <div className="border-t border-line pt-3">
           <PlanLegend prices={event.prices} currency={event.currency} />
@@ -110,6 +111,7 @@ export function SalonBrowser({ event, model, view, artworkUrl }: SalonBrowserPro
         }}
         onClose={() => setDialogOpen(false)}
         sale={null}
+        eventId={event.id}
         closedLabel={saleStateLabel(event.sale.state)}
       />
     </div>

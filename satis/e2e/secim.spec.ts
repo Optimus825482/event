@@ -28,7 +28,7 @@ test("masa penceresinde numaralı düğmelerle iki masadan dört sandalye seçil
   await expect(a1).toBeHidden();
 
   // İkinci masa arama sonuçlarından açılır; kalan kişi sayısı kadar sandalye önseçilir.
-  await page.getByRole("searchbox", { name: "Masa numarası ara" }).fill("a2");
+  await page.getByRole("combobox", { name: "Masa numarası ara" }).fill("a2");
   const results = page.getByRole("region", { name: "Masa arama sonuçları" });
   await results.getByRole("button", { name: /^Masa A2/ }).click();
   const a2 = page.getByRole("dialog", { name: "Masa A2" });
@@ -113,7 +113,7 @@ test("masa bazlı etkinlikte masa bütün seçilir", async ({ page }) => {
 test("loca süzgeci ve masa numarası araması sonuç listesini daraltır", async ({ page }) => {
   await page.goto(`/etkinlik/${gala.id}/salon?kisi=2`);
   const filter = page.getByRole("group", { name: "Alan filtresi" });
-  const search = page.getByRole("searchbox", { name: "Masa numarası ara" });
+  const search = page.getByRole("combobox", { name: "Masa numarası ara" });
   const results = page.getByRole("region", { name: "Masa arama sonuçları" });
 
   // Loca süzgeci: aramada yalnızca loca listelenir; plandaki masalar sönükleşir.
@@ -176,7 +176,7 @@ test("tarayıcı çekirdeğe hiç istek atmaz ve hiçbir yanıtta sır geçmez",
     }
   });
   await page.goto(`/etkinlik/${gala.id}/salon?kisi=1`);
-  await page.getByRole("searchbox", { name: "Masa numarası ara" }).fill("a3");
+  await page.getByRole("combobox", { name: "Masa numarası ara" }).fill("a3");
   await page.getByRole("region", { name: "Masa arama sonuçları" }).getByRole("button", { name: /^Masa A3/ }).click();
   const dialog = page.getByRole("dialog", { name: "Masa A3" });
   await expect(dialog.getByText("Masa A3 · 1 Kişi · Sandalye 1")).toBeVisible();

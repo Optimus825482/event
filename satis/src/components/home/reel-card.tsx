@@ -14,7 +14,7 @@ export function ReelCard({ event }: { event: EventCardData }): React.JSX.Element
   const timeLabel = formatEventTime(event.startsAt);
 
   return (
-    <article className="group relative aspect-[9/14] overflow-hidden rounded-[16px] border border-line bg-bg transition-[transform,border-color,background-color] duration-150 hover:-translate-y-[3px] hover:border-gold motion-reduce:transform-none motion-reduce:translate-y-0">
+    <article data-hm="event-card" className="group relative aspect-[9/14] overflow-hidden rounded-[16px] border border-line bg-bg transition-[transform,border-color,background-color] duration-150 hover:-translate-y-[3px] hover:border-gold motion-reduce:transform-none motion-reduce:translate-y-0">
       <EventImage
         src={src}
         alt={event.artistName ?? event.name}

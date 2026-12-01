@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Yaklaşan Etkinlikler",
+  description: "Merit Royal Diamond sahnesindeki yaklaşan konser ve gala geceleri: tarihleri inceleyin, masanızı seçin.",
+  alternates: { canonical: "/etkinlikler" },
 };
 
 export default async function UpcomingEventsPage() {

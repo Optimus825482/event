@@ -102,3 +102,54 @@ describe("ölçüm kuyruğu", () => {
     expect(gonderilen.flat().length).toBeLessThanOrEqual(100);
   });
 });
+
+describe("ölçüm kuyruğu: masa ve bölge olayları", () => {
+  const T1 = "11111111-1111-4111-8111-111111111111";
+  const T2 = "22222222-2222-4222-8222-222222222222";
+
+  it("farklı masaların table_view olayları birbirini yutmaz; aynı masanınki 2 sn içinde tekilleşir", () => {
+    kuyruk.ekle({ kind: "table_view", eventId: ID, path: "/x", tableId: T1, id: "a".repeat(22) });
+    kuyruk.ekle({ kind: "table_view", eventId: ID, path: "/x", tableId: T2, id: "b".repeat(22) });
+    kuyruk.ekle({ kind: "table_view", eventId: ID, path: "/x", tableId: T1, id: "c".repeat(22) });
+    kuyruk.bosalt();
+    expect(gonderilen[0]?.map((o) => o.tableId)).toEqual([T1, T2]);
+  });
+
+  it("seç → bırak → yeniden seç hızlı da olsa üç ayrı olaydır", () => {
+    kuyruk.ekle({ kind: "table_select", eventId: ID, path: "/x", tableId: T1, id: "a".repeat(22) });
+    saat += 300;
+    kuyruk.ekle({ kind: "table_deselect", eventId: ID, path: "/x", tableId: T1, id: "b".repeat(22) });
+    saat += 300;
+    kuyruk.ekle({ kind: "table_select", eventId: ID, path: "/x", tableId: T1, id: "c".repeat(22) });
+    kuyruk.bosalt();
+    expect(gonderilen[0]?.map((o) => o.kind)).toEqual(["table_select", "table_deselect", "table_select"]);
+  });
+
+  it("aynı bölgeye art arda tıklamalar (öfke tıklaması dahil) atılmaz", () => {
+    for (let i = 0; i < 4; i++) {
+      kuyruk.ekle({ kind: "zone_click", path: "/", zone: "hero-cta", x: 500, y: 500, id: `${i}`.repeat(22) });
+      saat += 100;
+    }
+    kuyruk.ekle({ kind: "zone_click", path: "/", zone: "nav", x: 1, y: 1, id: "n".repeat(22) });
+    kuyruk.bosalt();
+    expect(gonderilen[0]?.map((o) => o.zone)).toEqual(["hero-cta", "hero-cta", "hero-cta", "hero-cta", "nav"]);
+  });
+
+  it("sayfa görüntüleme ve ilgi özeti kaynağında tekilleştiği için kuyrukta süzülmez", () => {
+    kuyruk.ekle({ kind: "page_view", path: "/", id: "a".repeat(22), pageviewId: "a".repeat(22) });
+    kuyruk.ekle({ kind: "page_engage", path: "/", pageviewId: "a".repeat(22), engagedMs: 100 });
+    kuyruk.ekle({ kind: "page_engage", path: "/", pageviewId: "a".repeat(22), engagedMs: 900 });
+    kuyruk.ekle({ kind: "page_view", path: "/", id: "b".repeat(22), pageviewId: "b".repeat(22) });
+    kuyruk.bosalt();
+    expect(gonderilen[0]).toHaveLength(4);
+  });
+
+  it("huni adımları (plan_open, seat_select, checkout_start) kimlikleri farklı olsa da 2 sn içinde tekilleşir", () => {
+    for (const kind of ["plan_open", "seat_select", "checkout_start"] as const) {
+      kuyruk.ekle({ kind, eventId: ID, path: "/x", id: "a".repeat(22) });
+      kuyruk.ekle({ kind, eventId: ID, path: "/x", id: "b".repeat(22) });
+    }
+    kuyruk.bosalt();
+    expect(gonderilen[0]?.map((o) => o.kind)).toEqual(["plan_open", "seat_select", "checkout_start"]);
+  });
+});

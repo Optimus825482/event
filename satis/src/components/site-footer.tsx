@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { BrandLogoLink } from "@/components/brand-logo";
 import { SocialIcon } from "@/components/social-icon";
-import { CONTACT, COPYRIGHT, FOOTER_DESCRIPTION, FOOTER_EXPLORE, FOOTER_LEGAL } from "@/content/site";
+import { CONTACT, copyrightNotice, FOOTER_DESCRIPTION, FOOTER_EXPLORE, FOOTER_LEGAL } from "@/content/site";
 import { activeSocialLinks } from "@/content/social";
+import { todayKey } from "@/lib/time-zone";
 
 const HEADING = "font-sans text-xs font-bold uppercase tracking-[0.18em] text-gold-bright";
 const LINK = "inline-flex min-h-10 items-center py-1 text-[13.5px] text-muted no-underline transition-colors hover:text-ivory";
 
 export function SiteFooter() {
   const socials = activeSocialLinks();
+  const year = Number(todayKey().slice(0, 4));
   return (
-    <footer className="no-print mt-16 border-t border-line-gold bg-footer">
+    <footer data-hm="footer" className="no-print mt-16 border-t border-line-gold bg-footer">
       <div className="page-gutter mx-auto max-w-[1320px] pt-14 pb-7">
         <div className="grid grid-cols-1 gap-8 border-b border-line pb-9 min-[520px]:grid-cols-2 min-[860px]:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="space-y-3">
@@ -73,7 +75,7 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-5">
-          <p className="text-xs text-muted">{COPYRIGHT}</p>
+          <p className="text-xs text-muted">{copyrightNotice(year)}</p>
           <nav aria-label="Hukuki">
             <ul className="flex flex-wrap gap-x-5">
               {FOOTER_LEGAL.map((item) => (

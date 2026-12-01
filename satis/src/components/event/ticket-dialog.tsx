@@ -97,7 +97,7 @@ export function TicketDialog({ eventId, eyebrow, maxSeatsPerOrder, selected, hid
             <span aria-hidden="true">×</span>
           </button>
         </div>
-          <form method="get" action={salonPath(eventId)} className="flex flex-col gap-3 px-6 py-6">
+          <form data-hm="ticket-dialog" method="get" action={salonPath(eventId)} className="flex flex-col gap-3 px-6 py-6">
             <label htmlFor={selectId} className="text-sm font-semibold text-ivory">
               Kişi sayısı
             </label>

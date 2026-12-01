@@ -1,7 +1,8 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { masaIncelemeBaslat } from "@/features/olcum/izle";
 import { cn } from "@/lib/cn";
 import type { ColorName } from "@/lib/theme";
 import { decorCenter, type PlanDecor } from "./decor";
@@ -18,7 +19,11 @@ export type PlanSvgProps = {
   selectedId?: string | null;
   onSelect?: (tableId: string) => void;
   height?: number;
+  /** Verilirse masa üzerinde/odakta kalma anonim ölçüme (`table_view`) bildirilir. */
+  eventId?: string;
 };
+
+type InspectSource = "pointer" | "focus";
 
 // Tailwind sınıf adlarını kaynaktan taradığı için her sınıf düz yazı olarak bulunmalıdır.
 export const FILL: Record<ColorName, string> = {
@@ -141,6 +146,7 @@ function TableNode({
   active,
   dimmed,
   onSelect,
+  onInspect,
 }: {
   table: PlanTableModel;
   scale: number;
@@ -148,6 +154,7 @@ function TableNode({
   active: boolean;
   dimmed: boolean;
   onSelect?: (id: string) => void;
+  onInspect?: (id: string, source: InspectSource, inspecting: boolean) => void;
 }) {
   const available = table.status === "available";
   const mark = active ? "active" : picked ? "picked" : "none";
@@ -177,6 +184,11 @@ function TableNode({
       tabIndex={interactive ? (available ? 0 : -1) : undefined}
       onClick={interactive ? choose : undefined}
       onKeyDown={interactive ? onKeyDown : undefined}
+      // Ölçüm: dokunmada "üzerinde kalma" yoktur (kaydırma hareketi sayılmasın); yalnız fare/kalem ve klavye odağı.
+      onPointerEnter={onInspect ? (e) => e.pointerType !== "touch" && onInspect(table.id, "pointer", true) : undefined}
+      onPointerLeave={onInspect ? () => onInspect(table.id, "pointer", false) : undefined}
+      onFocus={onInspect ? () => onInspect(table.id, "focus", true) : undefined}
+      onBlur={onInspect ? () => onInspect(table.id, "focus", false) : undefined}
       className={cn(
         "group outline-none transition-opacity",
         interactive && available ? "cursor-pointer" : "cursor-default",
@@ -217,12 +229,33 @@ function TableNode({
 }
 
 /** 2B masa yerleşim planı: yakınlaştırma/kaydırma ve erişilebilir masa seçimi. */
-export function PlanSvg({ model, pickedIds, activeId, dimmedIds, selectedId, onSelect, height }: PlanSvgProps) {
+export function PlanSvg({ model, pickedIds, activeId, dimmedIds, selectedId, onSelect, height, eventId }: PlanSvgProps) {
   const { ref, view, zoomIn, zoomOut, fit } = usePanZoom(model.canvas);
   const resolvedActive = activeId ?? selectedId ?? null;
 
+  // Açık masa incelemeleri (kaynak:masa → bitirme işlevi); ≥300 ms sürenler `table_view` olur.
+  const inspections = useRef(new Map<string, () => void>());
+  const inspect = useCallback(
+    (tableId: string, source: InspectSource, inspecting: boolean) => {
+      if (!eventId) return;
+      const key = `${source}:${tableId}`;
+      const open = inspections.current;
+      open.get(key)?.();
+      open.delete(key);
+      if (inspecting) open.set(key, masaIncelemeBaslat(eventId, tableId, "hover"));
+    },
+    [eventId],
+  );
+  useEffect(() => {
+    const open = inspections.current;
+    return () => {
+      for (const finish of open.values()) finish();
+      open.clear();
+    };
+  }, []);
+
   return (
-    <div className="relative w-full overflow-hidden rounded-xl border border-line bg-bg">
+    <div data-hm="plan-canvas" className="relative w-full overflow-hidden rounded-xl border border-line bg-bg">
       <div
         ref={ref}
         className={cn("w-full touch-pan-y select-none", height === undefined && "h-[340px] sm:h-[420px]")}
@@ -255,12 +288,13 @@ export function PlanSvg({ model, pickedIds, activeId, dimmedIds, selectedId, onS
                 active={resolvedActive === table.id}
                 dimmed={dimmedIds?.has(table.id) ?? false}
                 onSelect={onSelect}
+                onInspect={eventId ? inspect : undefined}
               />
             ))}
           </g>
         </svg>
       </div>
-      <div className="absolute right-2 top-2 flex gap-2">
+      <div data-hm="plan-toolbar" className="absolute right-2 top-2 flex gap-2">
         <Button variant="glass" aria-label="Yakınlaştır" onClick={zoomIn}>
           +
         </Button>

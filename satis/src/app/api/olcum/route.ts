@@ -1,5 +1,7 @@
 import { after } from "next/server";
+import { isaretleriBirlestir, onYuklemeMi, sunucuIsaretleri } from "@/features/olcum/botlar";
 import { createHizSiniri } from "@/features/olcum/hiz-siniri";
+import { KIMLIK_KALIBI } from "@/features/olcum/kimlik";
 import { olcumGovdesi } from "@/features/olcum/sema";
 import { temizYol } from "@/features/olcum/yol";
 import { clientIp } from "@/lib/client-ip";
@@ -9,13 +11,55 @@ import { env } from "@/lib/env";
 /**
  * Anonim ziyaret/ilgi ölçümü ucu: tarayıcıdan gelen olayları doğrular ve çekirdeğe sunucudan iletir.
  * Yanıt çekirdeği beklemez (`after`); çekirdek hatası kullanıcıya yansımaz.
+ *
+ * Kalıcı ziyaretçi kimliği birinci taraf, HttpOnly `mr_z` çerezidir: varsa gövdedeki kimliğin yerine geçer,
+ * yoksa gövdedeki kimlik benimsenip çereze yazılır. Bot şüphesi istek başlıklarından işaretlenir;
+ * User-Agent değeri iletilmez ve saklanmaz.
  */
 export const dynamic = "force-dynamic";
 
-const AZAMI_GOVDE_BAYT = 8 * 1024;
+/** 20 olay × (yol + kimlikler) en kötü durumda ~10 KB tutar. */
+const AZAMI_GOVDE_BAYT = 16 * 1024;
+const ZIYARETCI_CEREZI = "mr_z";
+/** 13 ay (395 gün); sonraki ziyaretlerde yenilenmez. */
+const ZIYARETCI_CEREZ_OMRU_SN = 395 * 24 * 60 * 60;
 const sinir = createHizSiniri({ limit: 120, pencereMs: 60_000 });
 
-const bos = (status: number) => new Response(null, { status, headers: { "cache-control": "no-store" } });
+const bos = (status: number, ek?: Record<string, string>) =>
+  new Response(null, { status, headers: { "cache-control": "no-store", ...ek } });
+
+/** `Cookie` başlığından geçerli ziyaretçi kimliği; yoksa ya da kalıba uymuyorsa `null`. */
+function cerezKimligi(request: Request): string | null {
+  const baslik = request.headers.get("cookie");
+  if (!baslik) return null;
+  for (const parca of baslik.split(";")) {
+    const esit = parca.indexOf("=");
+    if (esit === -1 || parca.slice(0, esit).trim() !== ZIYARETCI_CEREZI) continue;
+    const deger = parca.slice(esit + 1).trim();
+    if (KIMLIK_KALIBI.test(deger)) return deger;
+  }
+  return null;
+}
+
+/** İstek tarayıcıdan https ile mi geldi? (`Origin` tarayıcının gerçek şemasını taşır; vekil arkasında da doğrudur.) */
+function httpsMi(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (origin !== null) return origin.startsWith("https://");
+  const iletilen = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (iletilen) return iletilen === "https";
+  return request.url.startsWith("https://");
+}
+
+function ziyaretciCerezi(kimlik: string, guvenli: boolean): string {
+  return [
+    `${ZIYARETCI_CEREZI}=${kimlik}`,
+    "Path=/",
+    `Max-Age=${ZIYARETCI_CEREZ_OMRU_SN}`,
+    "HttpOnly",
+    "SameSite=Lax",
+    ...(guvenli ? ["Secure"] : []),
+  ].join("; ");
+}
 
 function hostOf(url: string): string | null {
   try {
@@ -72,6 +116,8 @@ async function sinirliOku(request: Request): Promise<string | null> {
 
 export async function POST(request: Request): Promise<Response> {
   if (!ayniKoken(request)) return bos(403);
+  // Ön yükleme/ön işleme istekleri gerçek ziyaret değildir: kabul edilmiş gibi yanıtlanır, hiçbir şey iletilmez.
+  if (onYuklemeMi(request.headers)) return bos(204);
 
   const ip = clientIp(request.headers, env.TRUSTED_IP_HEADER);
   if (!sinir.izinVer(ip ?? "bilinmeyen", Date.now())) return bos(429);
@@ -94,8 +140,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!sonuc.success) return bos(400);
 
   const kendiAlani = new URL(env.SITE_URL).hostname.toLowerCase();
+  const cerezdeki = cerezKimligi(request);
+  const signals = isaretleriBirlestir(sonuc.data.signals, sunucuIsaretleri(request.headers));
+  const { signals: _istemciIsaretleri, ...veri } = sonuc.data;
+  void _istemciIsaretleri;
   const govde = {
-    ...sonuc.data,
+    ...veri,
+    visitorId: cerezdeki ?? veri.visitorId,
+    ...(signals.length > 0 ? { signals } : {}),
     referrerHost: sonuc.data.referrerHost === kendiAlani ? null : sonuc.data.referrerHost,
     // Tarayıcı zaten maskeler; sipariş belirteci çekirdeğe hiçbir koşulda gitmesin diye burada da uygulanır.
     events: sonuc.data.events.map((olay) => ({ ...olay, path: temizYol(olay.path) })),
@@ -109,5 +161,7 @@ export async function POST(request: Request): Promise<Response> {
     }
   });
 
-  return bos(204);
+  // Çerez yalnız ilk kez yazılır (yenilenmez); gövdedeki kimlik benimsenir ki eski yerel kimlikler sürsün.
+  if (cerezdeki !== null) return bos(204);
+  return bos(204, { "set-cookie": ziyaretciCerezi(veri.visitorId, httpsMi(request)) });
 }

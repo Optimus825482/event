@@ -181,6 +181,9 @@ test("Konum: Google Haritalar gömülü haritası, mekân adresi ve yol tarifi b
   const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Etkinlik Konumu & Ulaşım" }) });
   const query = encodeURIComponent(`${CONTACT.venue}, ${CONTACT.address}`);
   const frame = section.locator("iframe");
+  // Harita üçüncü taraf isteğidir: ziyaretçi istemeden yüklenmez.
+  await expect(frame).toHaveCount(0);
+  await section.getByRole("button", { name: "Haritayı göster" }).click();
   await expect(frame).toHaveAttribute("src", `https://www.google.com/maps?q=${query}&output=embed`);
   await expect(frame).toHaveAttribute("title", `${CONTACT.venue} haritası`);
   await expect(frame).toHaveAttribute("loading", "lazy");

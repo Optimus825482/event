@@ -6,6 +6,7 @@ import { POLICY_DRAFT_NOTICE, REFUND_CLAUSES, REFUND_INTRO } from "@/content/ref
 
 export const metadata: Metadata = {
   title: "İade Koşulları",
+  alternates: { canonical: "/iade" },
 };
 
 export default function RefundPage() {

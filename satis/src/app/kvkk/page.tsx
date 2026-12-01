@@ -3,7 +3,7 @@ import { ContentPage } from "@/components/content-page";
 import { Notice } from "@/components/ui/notice";
 import { LEGAL_PAGES, LEGAL_PLACEHOLDER_NOTICE, VISIT_MEASUREMENT } from "@/content/legal";
 
-export const metadata: Metadata = { title: LEGAL_PAGES.kvkk.title };
+export const metadata: Metadata = { title: LEGAL_PAGES.kvkk.title, alternates: { canonical: "/kvkk" } };
 
 export default function KvkkPage() {
   return (

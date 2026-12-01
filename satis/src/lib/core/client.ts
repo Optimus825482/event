@@ -3,6 +3,7 @@ import {
   HERO_VIDEO_PATH_PATTERN,
   IMAGE_PATH_PATTERN,
   SALES_ERROR_CODES,
+  type AnalyticsBody,
   type Availability,
   type EventCard,
   type EventDetail,
@@ -34,11 +35,9 @@ export type AnalyticsInput = {
   sessionId: string;
   device: "mobile" | "tablet" | "desktop";
   referrerHost: string | null;
-  events: {
-    kind: "page_view" | "event_view" | "plan_open" | "seat_select" | "checkout_start";
-    eventId?: string;
-    path: string;
-  }[];
+  /** Bot şüphesi işaretleri (istemci + satış sitesi sunucusu); boşsa gönderilmez. */
+  signals?: AnalyticsBody["signals"];
+  events: AnalyticsBody["events"];
 };
 
 export type CoreClient = {
@@ -61,6 +60,21 @@ const API_PREFIX = "/api/sales/v1";
 const DEFAULT_TIMEOUT_MS = 8000;
 const MEDIA_TIMEOUT_MS = 25000;
 const ANALYTICS_TIMEOUT_MS = 2000;
+/** Ölçüm olayının `kind` dışındaki sözleşme alanları. */
+const ANALYTICS_EVENT_FIELDS = [
+  "eventId",
+  "path",
+  "id",
+  "pageviewId",
+  "tableId",
+  "zone",
+  "x",
+  "y",
+  "flag",
+  "engagedMs",
+  "scrollPct",
+  "interacted",
+] as const satisfies readonly (keyof AnalyticsBody["events"][number])[];
 const KNOWN_CODES: readonly string[] = SALES_ERROR_CODES;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -238,11 +252,13 @@ export function createCoreClient(config: CoreConfig): CoreClient {
         sessionId: input.sessionId,
         device: input.device,
         referrerHost: input.referrerHost,
-        events: input.events.map((e) => ({
-          kind: e.kind,
-          ...(e.eventId === undefined ? {} : { eventId: e.eventId }),
-          path: e.path,
-        })),
+        ...(input.signals && input.signals.length > 0 ? { signals: input.signals } : {}),
+        // Yalnız sözleşmedeki alanlar, tanımlı olanlar gider (çekirdek bilinmeyen alanı reddeder).
+        events: input.events.map((e) => {
+          const event: Record<string, unknown> = { kind: e.kind };
+          for (const key of ANALYTICS_EVENT_FIELDS) if (e[key] !== undefined) event[key] = e[key];
+          return event;
+        }),
       };
       await request("POST", "/analytics", {
         body,

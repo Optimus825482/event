@@ -2,9 +2,64 @@
  * Ölçüm olaylarının saf yol mantığı. Tarayıcıda ve `/api/olcum` rotasında ortak kullanılır;
  * bu yüzden tarayıcı ya da sunucu API'sine dokunmaz.
  */
-export const OLAY_TURLERI = ["page_view", "event_view", "plan_open", "seat_select", "checkout_start"] as const;
+export const OLAY_TURLERI = [
+  "page_view",
+  "event_view",
+  "plan_open",
+  "seat_select",
+  "checkout_start",
+  "page_engage",
+  "zone_click",
+  "table_view",
+  "table_select",
+  "table_deselect",
+  "purchase",
+] as const;
 export type OlayTuru = (typeof OLAY_TURLERI)[number];
-export type Olay = { kind: OlayTuru; eventId?: string; path: string };
+
+/** Bot şüphesi işaretleri: istemci (webdriver, zero_viewport, no_languages) ve sunucu (diğerleri) üretir. */
+export const BOT_ISARETLERI = [
+  "ua_bot",
+  "headless",
+  "webdriver",
+  "no_accept_language",
+  "zero_viewport",
+  "no_languages",
+] as const;
+export type BotIsareti = (typeof BOT_ISARETLERI)[number];
+export const AZAMI_ISARET = 8;
+
+export const TIKLAMA_BAYRAKLARI = ["dead", "rage"] as const;
+export type TiklamaBayragi = (typeof TIKLAMA_BAYRAKLARI)[number];
+
+/** Masa düzeyi olaylar: `tableId` yalnız bunlarda bulunur ve zorunludur. */
+export const MASA_OLAYLARI = ["table_view", "table_select", "table_deselect"] as const;
+export type MasaOlayi = (typeof MASA_OLAYLARI)[number];
+/** `eventId` taşımak zorunda olmayan türler. */
+export const ETKINLIKSIZ_OLAYLAR: readonly OlayTuru[] = ["page_view", "page_engage", "zone_click"];
+
+export type Olay = {
+  kind: OlayTuru;
+  path: string;
+  eventId?: string;
+  /** İstemci olay kimliği; `page_engage` dışında her olayda bulunur. */
+  id?: string;
+  /** Olayın ait olduğu sayfa görüntülemenin `id` değeri. */
+  pageviewId?: string;
+  tableId?: string;
+  zone?: string;
+  /** Bölge öğesi içindeki konum, binde (0..1000). */
+  x?: number;
+  y?: number;
+  flag?: TiklamaBayragi;
+  engagedMs?: number;
+  scrollPct?: number;
+  interacted?: boolean;
+};
+
+export const BOLGE_KALIBI = /^[a-z0-9][a-z0-9-]{0,39}$/;
+export const AZAMI_KONUM = 1000;
+export const AZAMI_ILGI_MS = 3_600_000;
 
 export const AZAMI_YOL = 200;
 export const AZAMI_ALAN_ADI = 100;
@@ -26,11 +81,17 @@ export function temizYol(ham: string): string {
   return yol.slice(0, AZAMI_YOL);
 }
 
+/** Yol bir etkinlik sayfasıysa etkinlik kimliği (küçük harf); değilse `undefined`. */
+export function etkinlikKimligi(yol: string): string | undefined {
+  const eventId = ETKINLIK_YOLU.exec(yol)?.[1]?.toLowerCase();
+  return eventId && UUID_KALIBI.test(eventId) ? eventId : undefined;
+}
+
 /** Rota değişiminde gönderilecek sayfa olayı: etkinlik sayfaları `event_view`, diğerleri `page_view`. */
 export function sayfaOlayi(pathname: string): Olay {
   const path = temizYol(pathname);
-  const eventId = ETKINLIK_YOLU.exec(path)?.[1]?.toLowerCase();
-  if (eventId && UUID_KALIBI.test(eventId)) return { kind: "event_view", eventId, path };
+  const eventId = etkinlikKimligi(path);
+  if (eventId) return { kind: "event_view", eventId, path };
   return { kind: "page_view", path };
 }
 

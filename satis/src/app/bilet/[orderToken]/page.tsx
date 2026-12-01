@@ -3,12 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { CheckoutSteps } from "@/components/checkout-steps";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { FIND_TABLE_LINK } from "@/content/site";
+import { CONTACT, FIND_TABLE_LINK } from "@/content/site";
 import { demoNoticeFor, saleIsDemo } from "@/features/checkout/demo";
 import { isOrderTokenShape } from "@/features/checkout/token";
+import { SatinAlmaIzleyici } from "@/features/olcum/satin-alma-izleyici";
 import { getReader } from "@/features/plan/read";
+import { ticketCalendarPath } from "@/features/ticket/calendar";
 import { formatPnr } from "@/features/ticket/pnr";
 import { qrDataUrl } from "@/features/ticket/qr";
+import { TicketActions } from "@/features/ticket/ticket-actions";
 import { TicketCard } from "@/features/ticket/ticket-card";
 import { getCore } from "@/lib/core/client";
 import type { EventDetail, OrderResponse } from "@/lib/core/contract";
@@ -75,17 +78,25 @@ export default async function TicketPage({ params }: PageProps) {
 
   return (
     <main className="page-gutter mx-auto flex max-w-4xl flex-col gap-5 py-10">
+      {/* Anonim satın alma ölçümü: belirteç tarayıcıda özetlenir, sunucuya gönderilmez. */}
+      <SatinAlmaIzleyici eventId={order.eventId} siparisAnahtari={orderToken} />
       <CheckoutSteps current="bilet" />
       <h1 className="m-0 text-[clamp(34px,5vw,56px)] text-ivory">E-biletiniz</h1>
       {order.pnr ? (
         <p className="m-0 select-all font-serif text-3xl tracking-widest text-gold-bright">{`PNR ${formatPnr(order.pnr)}`}</p>
       ) : null}
-      <section aria-label="Etkinlik" className="flex flex-col gap-1 rounded-[16px] border border-line bg-surface p-4">
+      <section
+        data-hm="ticket-event"
+        aria-label="Etkinlik"
+        className="print-keep flex flex-col gap-1 rounded-[16px] border border-line bg-surface p-4"
+      >
         <h2 className="m-0 text-2xl text-ivory">{order.eventName}</h2>
         <p className="m-0 text-sm text-muted">{formatEventWhen(order.startsAt)}</p>
+        <p className="m-0 text-sm text-muted">{`${CONTACT.venue} · ${CONTACT.address}`}</p>
       </section>
+      <TicketActions calendarHref={ticketCalendarPath(orderToken)} />
       {demoNotice ? <Notice tone="demo">{demoNotice}</Notice> : null}
-      <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
+      <ul className="print-stack m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
         {order.tickets.map((ticket, i) => (
           <TicketCard
             key={ticket.ticketId}
@@ -100,9 +111,9 @@ export default async function TicketPage({ params }: PageProps) {
         ))}
       </ul>
       <p className="m-0 text-ivory">Girişte her misafir kendi QR kodunu okutur. E-biletiniz e-posta adresinize de gönderildi.</p>
-      <p className="m-0 text-muted">Bu sayfanın bağlantısı biletinizdir; yalnızca birlikte geleceğiniz kişilerle paylaşın.</p>
+      <p className="no-print m-0 text-muted">Bu sayfanın bağlantısı biletinizdir; yalnızca birlikte geleceğiniz kişilerle paylaşın.</p>
       {FIND_TABLE_LINK ? (
-        <div>
+        <div className="no-print">
           <ButtonLink href={FIND_TABLE_LINK.href} variant="glass">
             Masanızı bulun
           </ButtonLink>

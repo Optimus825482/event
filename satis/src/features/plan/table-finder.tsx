@@ -40,7 +40,7 @@ export function TableFinder({
   const priceByCat = new Map(prices.map((p) => [p.category, p.price]));
 
   return (
-    <section aria-label="Masa bulucu" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
+    <section aria-label="Masa bulucu" data-hm="table-finder" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
       <input
         type="search"
         aria-label="Masa numarası ara"

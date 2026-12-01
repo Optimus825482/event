@@ -16,7 +16,7 @@ function Swatch({ kind }: { kind: keyof typeof SWATCH }) {
 
 export function PlanLegend({ prices, currency }: { prices: EventDetail["prices"]; currency: string }) {
   return (
-    <ul aria-label="Plan göstergesi" className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-ivory">
+    <ul aria-label="Plan göstergesi" data-hm="plan-legend" className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-ivory">
       {prices.map((p) => (
         <li key={p.category} className="flex items-center gap-2">
           <Swatch kind={p.category} />

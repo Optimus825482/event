@@ -1,13 +1,16 @@
+import type { Metadata } from "next";
 import { HeroCarousel } from "@/components/home/hero-carousel";
 import { ReelCard } from "@/components/home/reel-card";
 import { HOME_CARD_COUNT, toHeroSlides } from "@/components/home/slides";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { SITE_NAME } from "@/content/site";
-import { loadEvents } from "./_lib/load-events";
+import { loadEvents } from "../_lib/load-events";
 
 // Her istekte çekirdek önbelleğinden okunur; derlemede çekirdeğe gidilmez.
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const result = await loadEvents();
@@ -28,7 +31,7 @@ export default async function HomePage() {
     <main>
       <h1 className="sr-only">Konser ve Gala Biletleri</h1>
       <HeroCarousel slides={slides} />
-      <section aria-labelledby="gelecek-baslik" className="page-gutter mx-auto max-w-[1320px] pt-[60px] pb-[76px]">
+      <section data-hm="event-list" aria-labelledby="gelecek-baslik" className="page-gutter mx-auto max-w-[1320px] pt-[60px] pb-[76px]">
         <div className="mb-[26px] flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
             <p className="eyebrow">{SITE_NAME}</p>

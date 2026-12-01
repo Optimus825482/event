@@ -1,6 +1,7 @@
 import { buttonClass } from "@/components/ui/button";
 import { CONTACT } from "@/content/site";
 import { cn } from "@/lib/cn";
+import { VenueMapFrame } from "./venue-map-frame";
 
 export type Venue = { name: string; address: string };
 
@@ -18,11 +19,18 @@ export function venueLinks(venue: Venue): { embed: string; search: string; direc
   };
 }
 
-/** "Etkinlik Konumu & Ulaşım" bölümü: meritevent.html uyumlu başlık, sağ üstte yol tarifi düğmesi ve koyu tema haritası. */
+/**
+ * "Etkinlik Konumu & Ulaşım" bölümü: başlık, haritayı dışarıda açan düz yol tarifi bağlantısı ve
+ * isteğe bağlı yüklenen koyu tema haritası (bkz. `VenueMapFrame`).
+ */
 export function VenueMap({ venue }: { venue: Venue }): React.JSX.Element {
   const links = venueLinks(venue);
   return (
-    <section aria-labelledby="konum-baslik" className="mt-11 rounded-[20px] border border-line-gold bg-surface p-4 sm:p-6">
+    <section
+      data-hm="venue-map"
+      aria-labelledby="konum-baslik"
+      className="mt-11 rounded-[20px] border border-line-gold bg-surface p-4 sm:p-6"
+    >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="konum-baslik" className="text-[28px] text-gold-bright">
@@ -43,15 +51,7 @@ export function VenueMap({ venue }: { venue: Venue }): React.JSX.Element {
           </a>
         </div>
       </div>
-      <div className="h-[250px] w-full overflow-hidden rounded-[14px] border border-line bg-bg sm:h-[320px]">
-        <iframe
-          src={links.embed}
-          title={`${venue.name} haritası`}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          className="map-dark-filter block h-full w-full border-0"
-        />
-      </div>
+      <VenueMapFrame embedSrc={links.embed} title={`${venue.name} haritası`} />
     </section>
   );
 }

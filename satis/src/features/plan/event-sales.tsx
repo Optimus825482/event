@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { holdAction } from "@/features/checkout/actions";
-import { izle } from "@/features/olcum/izle";
+import { izle, masaSecimEsitle } from "@/features/olcum/izle";
 import { CheckoutDialog } from "@/features/checkout/checkout-dialog";
 import type { Availability, EventDetail, OrderResponse } from "@/lib/core/contract";
 import { ERROR_MESSAGES } from "@/lib/core/errors";
@@ -18,6 +18,7 @@ import { DEFAULT_PARTY_SIZE } from "./party";
 import {
   applyPick,
   autoPick,
+  committedTableIds,
   holdSignature,
   initialPicks,
   isQuantityPick,
@@ -112,6 +113,21 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   useEffect(() => {
     izle("plan_open", event.id);
   }, [event.id]);
+
+  // Ölçüm: seçili masa kümesi her değiştiğinde fark kadar `table_select` / `table_deselect` gönderilir.
+  // Pencere açılırken yapılan, henüz dokunulmamış önseçim sayılmaz (dokunulmadan kapanırsa geri alınır).
+  const trackedTablesRef = useRef<ReadonlySet<string>>(new Set());
+  const syncTrackedTables = (pendingAuto: TablePick | null) => {
+    const next = committedTableIds(state.picks, pendingAuto);
+    masaSecimEsitle(event.id, trackedTablesRef.current, next);
+    trackedTablesRef.current = next;
+  };
+  useEffect(() => {
+    const auto = autoRef.current;
+    const next = committedTableIds(state.picks, auto && dialogTableId === auto.tableId ? auto : null);
+    masaSecimEsitle(event.id, trackedTablesRef.current, next);
+    trackedTablesRef.current = next;
+  }, [state.picks, dialogTableId, event.id]);
 
   const model = useMemo(
     () => buildPlanModel(event.plan, event.prices, availability, event.sale.mode),
@@ -228,6 +244,8 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
         clientKey: keyRef.current.key,
       });
       if (result.ok) {
+        // Dokunulmamış önseçimle ödemeye geçildiyse seçim artık kesindir.
+        syncTrackedTables(null);
         izle("checkout_start", event.id);
         if (result.data.order) {
           autoRef.current = null;
@@ -256,7 +274,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
   return (
     <div className="flex flex-col gap-4">
       {/* Meritevent tarzı üst kontrol çubuğu */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div data-hm="plan-toolbar" className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Alan filtresi" className="relative flex flex-wrap items-center gap-2">
           {KIND_FILTERS.map((f) => {
             const active = kind === f.value;
@@ -352,6 +370,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
 
           <div
             aria-label="Kişi sayısı"
+            data-hm="party-step"
             className="inline-flex min-h-10 flex-wrap items-center gap-2 rounded-full border border-line-gold bg-surface px-3 py-1 text-xs font-semibold text-ivory tabular-nums"
           >
             <span className="text-muted">Kişi Sayısı:</span>
@@ -396,6 +415,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
           seatView={seatView}
           onTable={openTable}
           onSeat={handleSeat}
+          eventId={event.id}
         />
         <div className="border-t border-line pt-3">
           <PlanLegend prices={event.prices} currency={event.currency} />
@@ -408,7 +428,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
 
       {/* Seçim toplamı ve devam eylemi: kaydırırken görünür kalan tek CTA. */}
       {state.picks.length > 0 ? (
-        <div className="sticky bottom-0 z-30 pb-[env(safe-area-inset-bottom)]">
+        <div data-hm="selection-bar" className="sticky bottom-0 z-30 pb-[env(safe-area-inset-bottom)]">
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-line-gold bg-surface/95 px-4 py-2.5 shadow-2xl">
             <div className="min-w-0">
               <p className="text-xs text-muted">{`Seçim · ${selectedCount}/${state.partySize} kişi`}</p>
@@ -449,6 +469,7 @@ export function EventSales({ event, initialAvailability, initialPartySize }: Eve
           );
         }}
         onClose={() => closeDialog(true)}
+        eventId={event.id}
         sale={{
           pick: dialogPick,
           otherPicks,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPlanModel } from "@/features/plan/model";
+import { committedTableIds } from "@/features/plan/picks";
 import {
   applyPick,
   autoPick,
@@ -425,5 +426,21 @@ describe("autoPick", () => {
     expect(samePick({ tableId: "a1", whole: false, seatNos: [1, 2] }, { tableId: "a1", whole: false, seatNos: [1, 3] })).toBe(false);
     expect(samePick({ tableId: "l1", whole: true }, { tableId: "l1", whole: true })).toBe(true);
     expect(samePick(null, undefined)).toBe(false);
+  });
+});
+
+describe("committedTableIds", () => {
+  const a = { tableId: "a1", whole: false as const, seatNos: [1, 2] };
+  const b = { tableId: "a2", whole: true as const };
+
+  it("bekleyen önseçim yokken bütün seçili masaları verir", () => {
+    expect([...committedTableIds([a, b], null)]).toEqual(["a1", "a2"]);
+    expect(committedTableIds([], null).size).toBe(0);
+  });
+
+  it("dokunulmamış önseçim sayılmaz; değiştirilince sayılır", () => {
+    expect([...committedTableIds([a, b], { ...a })]).toEqual(["a2"]);
+    expect([...committedTableIds([{ ...a, seatNos: [1, 5] }, b], a)]).toEqual(["a1", "a2"]);
+    expect([...committedTableIds([a, b], { tableId: "x9", whole: true })]).toEqual(["a1", "a2"]);
   });
 });

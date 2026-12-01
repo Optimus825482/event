@@ -13,6 +13,21 @@ const patchAvailMock = vi.fn();
 
 let mockAvailability: Availability;
 
+const olcum = vi.hoisted(() => ({ izle: vi.fn(), masa: vi.fn(), inceleme: vi.fn() }));
+
+// Ölçüm girişi taklit edilir: seçim farkı gerçek davranıştaki gibi masa başına olaya çevrilir.
+vi.mock("@/features/olcum/izle", () => ({
+  izle: olcum.izle,
+  masaSecimEsitle: (eventId: string, onceki: ReadonlySet<string>, simdiki: ReadonlySet<string>) => {
+    for (const id of onceki) if (!simdiki.has(id)) olcum.masa("table_deselect", eventId, id);
+    for (const id of simdiki) if (!onceki.has(id)) olcum.masa("table_select", eventId, id);
+  },
+  masaIncelemeBaslat: (eventId: string, tableId: string, kaynak: string) => {
+    olcum.inceleme("ac", eventId, tableId, kaynak);
+    return () => olcum.inceleme("kapat", eventId, tableId, kaynak);
+  },
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, refresh: refreshRouterMock }),
 }));
@@ -541,5 +556,117 @@ describe("EventSales", () => {
     expect(pushMock).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Ödeme", hidden: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Öde", hidden: true })).toBeTruthy();
+  });
+});
+
+describe("EventSales ölçüm olayları", () => {
+  const masaOlaylari = () => olcum.masa.mock.calls.map((c) => `${c[0]}:${c[2]}`);
+  const ac = (label: string) => fireEvent.click(screen.getByRole("button", { name: `Plan-${label}` }));
+  const kapat = () => fireEvent.click(inDialog().getByRole("button", { name: "Kapat" }));
+
+  it("plan açılışı ve ilk koltuk seçimi huni olayları eskisi gibi gönderilir", () => {
+    render(<EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />);
+    expect(olcum.izle).toHaveBeenCalledWith("plan_open", "evt-1");
+    ac("A1");
+    expect(olcum.izle).toHaveBeenCalledWith("seat_select", "evt-1");
+  });
+
+  it("masa penceresi açılınca inceleme başlar, kapanınca biter (table_view)", () => {
+    render(<EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />);
+    ac("A1");
+    expect(olcum.inceleme.mock.calls).toEqual([["ac", "evt-1", "a1", "detail"]]);
+    kapat();
+    expect(olcum.inceleme.mock.calls).toEqual([
+      ["ac", "evt-1", "a1", "detail"],
+      ["kapat", "evt-1", "a1", "detail"],
+    ]);
+  });
+
+  it("dokunulmadan kapatılan önseçim table_select sayılmaz", () => {
+    render(<EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />);
+    ac("A1");
+    kapat();
+    ac("A2");
+    fireEvent(dialog(), new Event("cancel", { cancelable: true }));
+    expect(masaOlaylari()).toEqual([]);
+  });
+
+  it("her gerçek seçim değişikliği masa kimliğiyle bildirilir (yalnız ilki değil)", () => {
+    render(<EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={4} />);
+    // Önseçim değiştirilince seçim kesinleşir.
+    ac("A1");
+    fireEvent.click(inDialog().getByRole("button", { name: "Sandalye 4, seçili" }));
+    expect(masaOlaylari()).toEqual(["table_select:a1"]);
+    kapat();
+    expect(masaOlaylari()).toEqual(["table_select:a1"]);
+
+    // İkinci masa: önseçilen sandalye bırakılıp başkası seçilince masa bir kez bildirilir.
+    ac("A2");
+    fireEvent.click(inDialog().getByRole("button", { name: "Sandalye 1, seçili" }));
+    expect(masaOlaylari()).toEqual(["table_select:a1"]);
+    fireEvent.click(inDialog().getByRole("button", { name: "Sandalye 3, boş" }));
+    expect(masaOlaylari()).toEqual(["table_select:a1", "table_select:a2"]);
+    kapat();
+    expect(masaOlaylari()).toEqual(["table_select:a1", "table_select:a2"]);
+
+    // İlk masanın bütün sandalyeleri bırakılınca masa seçimden çıkar; yeniden seçilince yine bildirilir.
+    ac("A1");
+    for (const no of [1, 2, 3]) fireEvent.click(inDialog().getByRole("button", { name: `Sandalye ${no}, seçili` }));
+    expect(masaOlaylari()).toContain("table_deselect:a1");
+    fireEvent.click(inDialog().getByRole("button", { name: "Sandalye 6, boş" }));
+    expect(masaOlaylari().filter((o) => o === "table_select:a1")).toHaveLength(2);
+    expect(olcum.masa.mock.calls.every((c) => c[1] === "evt-1")).toBe(true);
+  });
+
+  it("dokunulmamış önseçimle ödemeye geçilince seçim kesinleşir ve bildirilir", async () => {
+    holdActionMock.mockResolvedValueOnce({ ok: true, data: { orderToken: "tok-olcum" } });
+    render(<EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />);
+    ac("A1");
+    expect(masaOlaylari()).toEqual([]);
+    await act(async () => {
+      fireEvent.click(proceedButton());
+    });
+    expect(masaOlaylari()).toEqual(["table_select:a1"]);
+    expect(olcum.izle).toHaveBeenCalledWith("checkout_start", "evt-1");
+  });
+
+  it("yoklama seçili masayı düşürürse table_deselect gönderilir", () => {
+    const { rerender } = render(
+      <EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />,
+    );
+    ac("A1");
+    fireEvent.click(inDialog().getByRole("button", { name: "Sandalye 2, seçili" }));
+    fireEvent.click(inDialog().getByRole("button", { name: "Sandalye 5, boş" }));
+    kapat();
+    expect(masaOlaylari()).toEqual(["table_select:a1"]);
+    mockAvailability = {
+      at: "2026-12-01T10:00:05Z",
+      tables: [
+        { id: "a1", free: 0, freeSeats: [] },
+        { id: "a2", free: 8, freeSeats: seq(8) },
+      ],
+    };
+    rerender(<EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />);
+    expect(masaOlaylari()).toEqual(["table_select:a1", "table_deselect:a1"]);
+  });
+
+  it("satış kapalıyken de masa penceresi incelemesi ölçülür; seçim olayı yoktur", () => {
+    render(<EventSales event={makeEvent({ sale: closedSale })} initialAvailability={mockAvailability} />);
+    ac("A1");
+    kapat();
+    expect(olcum.inceleme.mock.calls.map((c) => c[0])).toEqual(["ac", "kapat"]);
+    expect(masaOlaylari()).toEqual([]);
+  });
+
+  it("bölge işaretleri plan araç çubuğunda, kişi sayısında ve masa penceresinde bulunur", () => {
+    const { container } = render(
+      <EventSales event={makeEvent()} initialAvailability={mockAvailability} initialPartySize={2} />,
+    );
+    expect(container.querySelector('[data-hm="plan-toolbar"]')).toBeTruthy();
+    expect(container.querySelector('[data-hm="party-step"] button[aria-label="Kişi sayısını artır"]')).toBeTruthy();
+    expect(container.querySelector('[data-hm="plan-legend"]')).toBeTruthy();
+    ac("A1");
+    expect(dialog().querySelector('[data-hm="table-dialog"]')).toBeTruthy();
+    expect(dialog().closest('[data-hm="plan-toolbar"]')).toBeNull();
   });
 });

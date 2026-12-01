@@ -54,8 +54,8 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
   });
 
   return (
-    <div className="space-y-7">
-      <div className="flex flex-wrap gap-2.5">
+    <div data-hm="calendar" className="space-y-7">
+      <div data-hm="event-filters" className="flex flex-wrap gap-2.5">
         <input
           type="search"
           value={query}
@@ -100,6 +100,7 @@ export function CalendarGrid({ events }: { events: EventCardData[] }): React.JSX
             return (
               <article
                 key={event.id}
+                data-hm="event-card"
                 className="group flex flex-col overflow-hidden rounded-[16px] border border-line bg-surface transition-[transform,border-color,background-color] duration-150 hover:-translate-y-0.5 hover:border-gold motion-reduce:transform-none motion-reduce:translate-y-0"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-raised">

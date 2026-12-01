@@ -39,7 +39,7 @@ test("ısınma: ana rotalar ve ödeme akışı bir kez derlenir", async ({ page 
   // Tutma başarılıysa salonda "Adım 2 · Ödeme" penceresi açılır (ayrı /odeme adresine gitmez).
   await resetOrders();
   await visit(page, `/etkinlik/${gala.id}/salon?kisi=1`);
-  await page.getByRole("searchbox", { name: "Masa numarası ara" }).fill("a1");
+  await page.getByRole("combobox", { name: "Masa numarası ara" }).fill("a1");
   await page.getByRole("region", { name: "Masa arama sonuçları" }).getByRole("button", { name: /^Masa A1/ }).click();
   const a1Dialog = page.getByRole("dialog", { name: "Masa A1" });
   await expect(a1Dialog).toBeVisible({ timeout: 30_000 });

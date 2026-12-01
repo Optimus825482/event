@@ -19,8 +19,8 @@ export function UpcomingList({ events }: { events: EventCardData[] }): React.JSX
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2.5">
+    <div data-hm="event-list" className="space-y-6">
+      <div data-hm="event-filters" className="flex flex-wrap gap-2.5">
         <input
           type="search"
           value={query}
@@ -45,7 +45,10 @@ export function UpcomingList({ events }: { events: EventCardData[] }): React.JSX
       ) : (
         <div className="card-grid">
           {filtered.map((event) => (
-            <EventCard key={event.id} event={event} headingLevel={2} />
+            // Kart bileşeni başka bir alana aittir; bölge adı ızgarayı bozmayan (`contents`) sarmalayıcıyla verilir.
+            <div key={event.id} data-hm="event-card" className="contents">
+              <EventCard event={event} headingLevel={2} />
+            </div>
           ))}
         </div>
       )}

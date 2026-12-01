@@ -8,7 +8,7 @@ const STEPS = [
 
 export function CheckoutSteps({ current }: { current: "masa" | "odeme" | "bilet" }): React.JSX.Element {
   return (
-    <ol aria-label="Satın alma adımları" className="no-print flex flex-wrap items-center gap-4">
+    <ol data-hm="checkout-steps" aria-label="Satın alma adımları" className="no-print flex flex-wrap items-center gap-4">
       {STEPS.map((step, i) => {
         const active = step.id === current;
         return (

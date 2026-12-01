@@ -1,6 +1,18 @@
 export const SITE_NAME = "Merit Entertainment";
 export const SITE_TAGLINE = "Konser & Gala Biletleri";
 
+/** Arama sonuçları ve paylaşım önizlemeleri için varsayılan açıklama. */
+export const SITE_DESCRIPTION =
+  "Kuzey Kıbrıs'ta Merit Royal Diamond sahnesindeki konser ve gala geceleri: salon planından masanızı seçin, biletinizi çevrim içi alın.";
+
+/** Etkinlik görseli olmayan sayfaların paylaşım görseli (dikey, 720×1187). */
+export const DEFAULT_SHARE_IMAGE = {
+  url: "/hakkimizda/merit-royal-diamond.webp",
+  width: 720,
+  height: 1187,
+  alt: "Merit Royal Diamond Hotel & Spa",
+} as const;
+
 /** Altın vektör logo (bilet1 varlığı); oran 280×132. */
 export const BRAND_LOGO = {
   src: "/brand/merit-entertainment-logo.svg",
@@ -47,7 +59,10 @@ export const CONTACT = {
   email: "entertainment@merithotels.com",
 } as const;
 
-export const COPYRIGHT = "© 2026 Merit Entertainment. Tüm hakları saklıdır.";
+/** Telif satırı; yıl çağıran tarafından (Kıbrıs takvimine göre) verilir. */
+export function copyrightNotice(year: number): string {
+  return `© ${year} ${SITE_NAME}. Tüm hakları saklıdır.`;
+}
 
 export function isCurrentPath(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";

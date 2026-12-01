@@ -5,7 +5,18 @@ import { buildPlanModel } from "@/features/plan/model";
 import { PlanSvg } from "@/features/plan/plan-svg";
 import type { EventDetail } from "@/lib/core/contract";
 
-afterEach(cleanup);
+const inceleme = vi.hoisted(() => ({ kayit: [] as string[] }));
+vi.mock("@/features/olcum/izle", () => ({
+  masaIncelemeBaslat: (eventId: string, tableId: string, kaynak: string) => {
+    inceleme.kayit.push(`ac:${eventId}:${tableId}:${kaynak}`);
+    return () => void inceleme.kayit.push(`kapat:${tableId}`);
+  },
+}));
+
+afterEach(() => {
+  cleanup();
+  inceleme.kayit.length = 0;
+});
 
 type Table = EventDetail["plan"]["tables"][number];
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -103,5 +114,50 @@ describe("PlanSvg", () => {
     );
     expect(screen.getByRole("button", { name: /Masa A1/ }).getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('[data-table-id="a2"]')?.getAttribute("data-dimmed")).toBe("true");
+  });
+});
+
+describe("PlanSvg masa incelemesi ölçümü", () => {
+  const masa = (ad: RegExp) => screen.getByRole("button", { name: ad });
+
+  it("eventId verilmezse hiçbir inceleme başlatılmaz", () => {
+    render(<PlanSvg model={m} onSelect={vi.fn()} />);
+    fireEvent.pointerEnter(masa(/^Masa A1/), { pointerType: "mouse" });
+    fireEvent.focus(masa(/^Masa A1/));
+    expect(inceleme.kayit).toEqual([]);
+  });
+
+  it("fareyle üzerine gelince başlar, ayrılınca biter", () => {
+    render(<PlanSvg model={m} onSelect={vi.fn()} eventId="evt-1" />);
+    fireEvent.pointerEnter(masa(/^Masa A1/), { pointerType: "mouse" });
+    expect(inceleme.kayit).toEqual(["ac:evt-1:a1:hover"]);
+    fireEvent.pointerLeave(masa(/^Masa A1/), { pointerType: "mouse" });
+    expect(inceleme.kayit).toEqual(["ac:evt-1:a1:hover", "kapat:a1"]);
+  });
+
+  it("klavye odağında başlar, odak ayrılınca biter", () => {
+    render(<PlanSvg model={m} onSelect={vi.fn()} eventId="evt-1" />);
+    fireEvent.focus(masa(/^Masa A1/));
+    fireEvent.blur(masa(/^Masa A1/));
+    expect(inceleme.kayit).toEqual(["ac:evt-1:a1:hover", "kapat:a1"]);
+  });
+
+  it("dokunmatik işaretçi üzerinde kalma sayılmaz", () => {
+    render(<PlanSvg model={m} onSelect={vi.fn()} eventId="evt-1" />);
+    fireEvent.pointerEnter(masa(/^Masa A1/), { pointerType: "touch" });
+    expect(inceleme.kayit).toEqual([]);
+  });
+
+  it("plan kaldırılırken açık incelemeler bitirilir", () => {
+    const { unmount } = render(<PlanSvg model={m} onSelect={vi.fn()} eventId="evt-1" />);
+    fireEvent.pointerEnter(masa(/^Masa A1/), { pointerType: "mouse" });
+    unmount();
+    expect(inceleme.kayit).toEqual(["ac:evt-1:a1:hover", "kapat:a1"]);
+  });
+
+  it("plan tuvali ve yakınlaştırma düğmeleri bölge olarak işaretlidir", () => {
+    const { container } = render(<PlanSvg model={m} onSelect={vi.fn()} />);
+    expect(container.querySelector('[data-hm="plan-canvas"] svg')).toBeTruthy();
+    expect(container.querySelector('[data-hm="plan-toolbar"] button[aria-label="Sığdır"]')).toBeTruthy();
   });
 });

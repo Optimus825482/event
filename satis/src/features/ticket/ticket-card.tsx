@@ -17,8 +17,9 @@ type Props = {
 export function TicketCard({ index, total, tableLabel, seatNo, quantity, qrSrc, findTableHref, className }: Props) {
   return (
     <li
+      data-hm="ticket"
       className={cn(
-        "flex flex-col items-center gap-3 rounded-[16px] border border-dashed border-line-gold bg-surface-raised p-5",
+        "print-keep flex flex-col items-center gap-3 rounded-[16px] border border-dashed border-line-gold bg-surface-raised p-5",
         className,
       )}
     >
@@ -33,7 +34,7 @@ export function TicketCard({ index, total, tableLabel, seatNo, quantity, qrSrc, 
       {findTableHref ? (
         <a
           href={findTableHref}
-          className="inline-flex min-h-9 items-center rounded-full border border-line-gold px-4 text-xs font-semibold text-gold-bright no-underline transition-colors hover:border-gold hover:bg-glass"
+          className="no-print inline-flex min-h-9 items-center rounded-full border border-line-gold px-4 text-xs font-semibold text-gold-bright no-underline transition-colors hover:border-gold hover:bg-glass"
         >
           Masanızı bulun
         </a>

@@ -1,4 +1,4 @@
-import type { Olay } from "./yol";
+import type { Olay, OlayTuru } from "./yol";
 
 export const OLCUM_UCU = "/api/olcum";
 export const AZAMI_OLAY = 20;
@@ -7,8 +7,23 @@ export const TEKRAR_PENCERESI_MS = 2000;
 /** Gönderim hiç yapılamazsa kuyruk bu sayıyı aşmaz; fazlası atılır. */
 export const AZAMI_KUYRUK = 100;
 
+/**
+ * Kısa süreli tekrar süzgecine girmeyen türler: her biri ayrı bir kullanıcı etkileşimidir (bölge tıklaması,
+ * masa seçme/bırakma) ya da kaynağında zaten tekilleştirilir (sayfa görüntüleme, ilgi özeti, satın alma).
+ * Süzgeç yalnız çift tetiklenebilen huni adımlarını ve `table_view`'ı (masa başına) korur.
+ */
+const TEKRARI_SERBEST: ReadonlySet<OlayTuru> = new Set<OlayTuru>([
+  "page_view",
+  "event_view",
+  "page_engage",
+  "zone_click",
+  "table_select",
+  "table_deselect",
+  "purchase",
+]);
+
 export type Kuyruk = {
-  /** Olayı kuyruğa alır; aynı olay kısa süre içinde tekrar gelirse atılır. */
+  /** Olayı kuyruğa alır; aynı huni olayı kısa süre içinde tekrar gelirse atılır. */
   ekle(olay: Olay): void;
   /** Bekleyen olayları hemen gönderir (sayfa gizlenirken/kapanırken). */
   bosalt(): void;
@@ -49,14 +64,16 @@ export function createKuyruk(deps: KuyrukBagimliliklari): Kuyruk {
   };
 
   const ekle = (olay: Olay) => {
-    const an = deps.simdi();
-    const anahtar = `${olay.kind}|${olay.eventId ?? ""}|${olay.path}`;
-    const once = sonGorulme.get(anahtar);
-    if (once !== undefined && an - once < TEKRAR_PENCERESI_MS) return;
-    for (const [k, t] of sonGorulme) {
-      if (an - t >= TEKRAR_PENCERESI_MS) sonGorulme.delete(k);
+    if (!TEKRARI_SERBEST.has(olay.kind)) {
+      const an = deps.simdi();
+      const anahtar = `${olay.kind}|${olay.eventId ?? ""}|${olay.path}|${olay.tableId ?? ""}`;
+      const once = sonGorulme.get(anahtar);
+      if (once !== undefined && an - once < TEKRAR_PENCERESI_MS) return;
+      for (const [k, t] of sonGorulme) {
+        if (an - t >= TEKRAR_PENCERESI_MS) sonGorulme.delete(k);
+      }
+      sonGorulme.set(anahtar, an);
     }
-    sonGorulme.set(anahtar, an);
     if (bekleyen.length >= AZAMI_KUYRUK) return;
     bekleyen.push(olay);
     if (!zamanli) {
@@ -87,7 +104,8 @@ export function tarayiciGonder(govde: string): void {
       headers: { "content-type": "application/json" },
       body: govde,
       keepalive: true,
-      credentials: "omit",
+      // Ziyaretçi çerezi (`mr_z`, HttpOnly) aynı kökene gider; `sendBeacon` da böyle davranır.
+      credentials: "same-origin",
     }).catch(() => undefined);
   } catch {
     // Ölçüm hatası kullanıcıya yansımaz.

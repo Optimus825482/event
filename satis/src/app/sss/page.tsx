@@ -7,6 +7,8 @@ import { FAQ, FAQ_INTRO } from "@/content/faq";
 
 export const metadata: Metadata = {
   title: "Sık Sorulan Sorular",
+  description: "Bilet alma, masa ve sandalye düzeni, yaş sınırı, iade ve ulaşım hakkında sık sorulan sorular.",
+  alternates: { canonical: "/sss" },
 };
 
 const INLINE_LINKS: { label: string; href: string }[] = [
@@ -37,7 +39,7 @@ function AnswerText({ text }: { text: string }) {
 export default function FaqPage() {
   return (
     <ContentPage eyebrow={FAQ_INTRO.eyebrow} title={FAQ_INTRO.title}>
-      <div className="space-y-3">
+      <div data-hm="faq" className="space-y-3">
         {FAQ.map((item, i) => (
           <details
             key={item.q}
@@ -53,6 +55,7 @@ export default function FaqPage() {
       </div>
 
       <section
+        data-hm="contact-cta"
         aria-label="Özel Rezervasyon"
         className="flex flex-wrap items-center justify-between gap-6 rounded-[22px] border border-line-gold bg-surface p-6"
       >

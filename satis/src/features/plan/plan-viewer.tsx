@@ -21,6 +21,8 @@ export type PlanViewerProps = {
   seatView?: SeatView | null;
   onTable?(tableId: string): void;
   onSeat?(tableId: string, seatNo: number): void;
+  /** Verilirse masa üzerinde kalma anonim ölçüme (`table_view`) bildirilir. */
+  eventId?: string;
 };
 
 const BROWSE_3D_HINT =
@@ -45,6 +47,7 @@ export function PlanViewer({
   seatView,
   onTable,
   onSeat,
+  eventId,
 }: PlanViewerProps) {
   const pickedIds = useMemo(() => new Set(picks.map((p) => p.tableId)), [picks]);
   const interactive = onTable !== undefined;
@@ -53,7 +56,7 @@ export function PlanViewer({
     <div className="flex flex-col gap-2.5">
       {view.failed ? <Notice>3B görünüm açılamadı; 2B plan gösteriliyor.</Notice> : null}
       {!view.failed && !view.can3d && view.reason ? <Notice>{UNAVAILABLE_3D_MESSAGE[view.reason]}</Notice> : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div data-hm="plan-toolbar" className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-xs font-medium tracking-wider text-muted uppercase">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
           {view.detecting || view.show3d ? "3B Salon Planı" : "2B Kroki"}
@@ -89,6 +92,7 @@ export function PlanViewer({
           onSeat={onSeat}
           hint={onSeat ? undefined : BROWSE_3D_HINT}
           onFail={view.fail}
+          eventId={eventId}
         />
       ) : (
         <PlanSvg
@@ -97,6 +101,7 @@ export function PlanViewer({
           activeId={activeTableId}
           dimmedIds={dimmedIds}
           onSelect={interactive ? onTable : undefined}
+          eventId={eventId}
         />
       )}
     </div>

@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { masaIncelemeBaslat } from "@/features/olcum/izle";
 import type { SightlineSet } from "@/lib/core/contract";
 import { formatMoney } from "@/lib/format";
 import { ActiveTableCard } from "./active-table-card";
@@ -49,6 +50,8 @@ export type TableDialogProps = {
   closedLabel?: string;
   /** Uyarılar (seçim değişikliği, tutma hatası). */
   children?: ReactNode;
+  /** Verilirse pencerenin açık kaldığı süre anonim ölçüme (`table_view`) bildirilir. */
+  eventId?: string;
 };
 
 type BodyProps = Omit<TableDialogProps, "open" | "table"> & { titleId: string; table: PlanTableModel };
@@ -109,7 +112,14 @@ function TableDialogBody({
   sale,
   closedLabel,
   children,
+  eventId,
 }: BodyProps) {
+  const tableId = table.id;
+  // Ölçüm: pencere açıkken masa incelenir; kapanınca süresiyle tek `table_view` gönderilir.
+  useEffect(() => {
+    if (!eventId) return;
+    return masaIncelemeBaslat(eventId, tableId, "detail");
+  }, [eventId, tableId]);
   const seatNo = sale?.pick && !sale.pick.whole && !isQuantityPick(sale.pick) ? sale.pick.seatNos[0] : undefined;
   const [previewFailed, setPreviewFailed] = useState(false);
   const name = kindName(table);
@@ -120,7 +130,7 @@ function TableDialogBody({
   const hasPicks = sale !== null && (sale.pick !== null || sale.otherPicks.length > 0);
 
   return (
-    <div className="flex flex-col">
+    <div data-hm="table-dialog" className="flex flex-col">
       {/* Mobilde içerik 100dvh'yi aşsa da kapatma hep görünür kalsın. */}
       <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-3">
         <h2 id={titleId} title={name} className="min-w-0 truncate text-lg leading-tight text-ivory">{name}</h2>

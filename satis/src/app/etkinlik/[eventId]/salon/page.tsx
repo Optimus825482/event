@@ -7,7 +7,8 @@ import { Notice } from "@/components/ui/notice";
 import { EventSales } from "@/features/plan/event-sales";
 import { parsePartySize } from "@/features/plan/party";
 import { formatEventDate, formatEventTime } from "@/lib/time-zone";
-import { eventMetadataTitle, loadAvailability, loadEvent } from "../event-data";
+import { eventPath } from "../../../_lib/seo";
+import { eventMetadata, loadAvailability, loadEvent } from "../event-data";
 
 // Her istekte çekirdek önbelleğinden okunur; derlemede çekirdeğe gidilmez.
 export const dynamic = "force-dynamic";
@@ -19,8 +20,15 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { eventId } = await params;
-  const meta = await eventMetadataTitle(eventId);
-  return meta ? { ...meta, title: `${meta.title} · Masa Seçimi` } : {};
+  const meta = await eventMetadata(eventId);
+  if (!meta) return {};
+  // Masa seçimi bir satın alma adımıdır: dizine girmez, kanonik adres etkinlik sayfasıdır.
+  return {
+    title: `${String(meta.title)} · Masa Seçimi`,
+    description: meta.description,
+    alternates: { canonical: eventPath(eventId.toLowerCase()) },
+    robots: { index: false, follow: true },
+  };
 }
 
 /**
@@ -48,7 +56,7 @@ export default async function SalonPage({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto w-full max-w-none space-y-3 px-2 py-3 sm:px-4 sm:py-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header data-hm="plan-header" className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-line bg-surface px-4 py-1.5 text-sm">
           <h1 className="font-sans text-sm font-semibold text-ivory">{event.name}</h1>
           <span aria-hidden="true" className="text-muted">

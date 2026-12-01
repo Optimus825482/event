@@ -357,3 +357,16 @@ export function samePick(a: TablePick | null | undefined, b: TablePick | null | 
   if (a.whole || b.whole) return true;
   return a.seatNos.length === b.seatNos.length && a.seatNos.every((n, i) => n === b.seatNos[i]);
 }
+
+/**
+ * Kesinleşmiş seçimlerin masa kimlikleri. Pencere açılırken yapılan ve henüz dokunulmamış önseçim
+ * (`pendingAuto`) sayılmaz: pencere dokunulmadan kapanırsa geri alınacaktır.
+ */
+export function committedTableIds(picks: readonly TablePick[], pendingAuto: TablePick | null): Set<string> {
+  const ids = new Set<string>();
+  for (const pick of picks) {
+    if (pendingAuto && pick.tableId === pendingAuto.tableId && samePick(pick, pendingAuto)) continue;
+    ids.add(pick.tableId);
+  }
+  return ids;
+}

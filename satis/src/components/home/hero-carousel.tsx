@@ -51,6 +51,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
 
   return (
     <section
+      data-hm="hero"
       aria-roledescription="karusel"
       aria-label="En yakın etkinlikler"
       className="hero-glow"
@@ -137,7 +138,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }): React.JSX.Ele
                   </div>
                 </dl>
 
-                <div className="grid grid-cols-2 gap-2.5 min-[960px]:flex min-[960px]:flex-wrap min-[960px]:items-center min-[960px]:gap-3">
+                <div data-hm="hero-cta" className="grid grid-cols-2 gap-2.5 min-[960px]:flex min-[960px]:flex-wrap min-[960px]:items-center min-[960px]:gap-3">
                   {slide.open ? (
                     <ButtonLink href={`/etkinlik/${slide.id}#bilet-al`} variant="gold" size="lg" className="w-full min-[960px]:w-auto">
                       Bilet Al

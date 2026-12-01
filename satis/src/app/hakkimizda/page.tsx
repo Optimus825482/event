@@ -4,11 +4,12 @@ import { ABOUT } from "@/content/about";
 export const metadata: Metadata = {
   title: "Hakkımızda",
   description: ABOUT.lead,
+  alternates: { canonical: "/hakkimizda" },
 };
 
 export default function AboutPage() {
   return (
-    <main className="page-gutter mx-auto max-w-[1040px] py-14 sm:py-[84px]">
+    <main data-hm="about" className="page-gutter mx-auto max-w-[1040px] py-14 sm:py-[84px]">
       <p className="eyebrow mb-3">{ABOUT.eyebrow}</p>
       <h1 className="mb-5 text-[clamp(38px,5.5vw,62px)] leading-[1.06] text-ivory">{ABOUT.title}</h1>
       <p className="mb-8 font-serif text-[clamp(22px,2.8vw,28px)] leading-[1.45] text-ivory">{ABOUT.lead}</p>

@@ -37,7 +37,7 @@ test("üst menü ve alt bilgi: bağlantılar, içeriğe geç, 375 px'te menü a�
     "href",
     "/kvkk",
   );
-  await expect(page.getByText("© 2026 Merit Entertainment. Tüm hakları saklıdır.")).toBeVisible();
+  await expect(page.getByText(`© ${new Date().getFullYear()} Merit Entertainment. Tüm hakları saklıdır.`)).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 

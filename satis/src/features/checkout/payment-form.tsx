@@ -113,7 +113,7 @@ export function PaymentForm({ orderToken, eventId, holdExpiresAt, serverNow, dem
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-hm="payment-form" className="flex flex-col gap-4">
       <Countdown holdExpiresAt={holdExpiresAt} serverNow={serverNow} onExpire={markExpired} />
       {children}
       <form

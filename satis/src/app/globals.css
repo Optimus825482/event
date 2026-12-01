@@ -153,9 +153,52 @@ h3 {
   }
 }
 
+/* Yazdırma (e-bilet): koyu tema kâğıtta mürekkep tüketir ve açık metin beyazda kaybolur. Token'lar
+   yalnızca baskıda açık temaya çevrilir; bileşen sınıfları değişmez. */
 @media print {
+  :root {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-raised: #ffffff;
+    --color-glass: #ffffff;
+    --color-line: #b8b8b8;
+    --color-line-gold: #8a7a45;
+    --color-gold: #5c4a12;
+    --color-gold-bright: #5c4a12;
+    --color-ivory: #111111;
+    --color-muted: #444444;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    font-size: 12pt;
+  }
+
   .no-print {
     display: none !important;
+  }
+
+  /* Bilet kartı sayfa sonunda bölünmez; QR kodu tek parça kalır. */
+  .print-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-stack {
+    display: block !important;
+  }
+
+  .print-stack > * + * {
+    margin-top: 8mm;
+  }
+
+  main {
+    padding-block: 0 !important;
+    max-width: none !important;
   }
 }
 

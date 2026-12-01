@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EventFacts } from "@/components/event/event-facts";
 import { eventVenue, VenueMap, venueLinks } from "@/components/event/venue-map";
@@ -22,22 +22,38 @@ describe("VenueMap", () => {
     });
   });
 
-  it("Etkinlik Konumu & Ulaşım başlığı, tembel yüklenen harita, adres ve yol tarifi", () => {
+  it("başlık, adres ve haritayı dışarıda açan düz yol tarifi bağlantısı", () => {
     const venue = eventVenue();
     const links = venueLinks(venue);
     render(<VenueMap venue={venue} />);
     expect(screen.getByRole("heading", { level: 2, name: "Etkinlik Konumu & Ulaşım" })).toBeInTheDocument();
-    const frame = screen.getByTitle(`${venue.name} haritası`);
-    expect(frame.tagName).toBe("IFRAME");
-    expect(frame).toHaveAttribute("src", links.embed);
-    expect(frame).toHaveAttribute("loading", "lazy");
-    expect(frame).toHaveAttribute("referrerpolicy", "no-referrer-when-downgrade");
     expect(screen.getByText(venue.name)).toBeInTheDocument();
     expect(screen.getByText(new RegExp(venue.address))).toBeInTheDocument();
     const directions = screen.getByRole("link", { name: "Google Haritalar'da Yol Tarifi ↗" });
     expect(directions).toHaveAttribute("href", links.directions);
     expect(directions).toHaveAttribute("target", "_blank");
     expect(directions).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("gömülü harita ziyaretçi düğmeye basmadan yüklenmez (üçüncü taraf isteği yok)", () => {
+    const venue = eventVenue();
+    const links = venueLinks(venue);
+    const { container } = render(<VenueMap venue={venue} />);
+    expect(container.querySelector("iframe")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Haritayı göster" }));
+
+    const frame = screen.getByTitle(`${venue.name} haritası`);
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame).toHaveAttribute("src", links.embed);
+    expect(frame).toHaveAttribute("referrerpolicy", "no-referrer-when-downgrade");
+    expect(frame).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Haritayı göster" })).toBeNull();
+  });
+
+  it("bölge adı ısı haritası için işaretlidir", () => {
+    const { container } = render(<VenueMap venue={eventVenue()} />);
+    expect(container.querySelector("section")).toHaveAttribute("data-hm", "venue-map");
   });
 });
 
