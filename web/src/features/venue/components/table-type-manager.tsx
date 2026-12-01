@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCurrency } from "@/lib/money-format";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -143,7 +144,7 @@ export function TableTypeManager({ tableTypes, canCreate, canEdit, canDelete }: 
                 <TableCell>{SHAPE_LABELS[t.shape as keyof typeof SHAPE_LABELS] ?? t.shape}</TableCell>
                 <TableCell className="text-right">{t.capacity}</TableCell>
                 <TableCell className="text-right">
-                  {Number(t.basePrice).toLocaleString("tr-TR", { style: "currency", currency: t.currency })}
+                  {formatCurrency(String(t.basePrice), t.currency)}
                 </TableCell>
                 <TableCell className="text-right">{t.usageCount} masa</TableCell>
                 <TableCell>

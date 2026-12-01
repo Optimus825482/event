@@ -80,17 +80,17 @@ describe("summaryCards", () => {
       summary: { estimatedOtherIncome: "2000.00", actualOtherIncome: "1234.50", targetProfit: "10000.00" },
     } as Parameters<typeof summaryCards>[0]);
     expect(cards.map((card) => [card.key, card.value])).toEqual([
-      ["estimatedIncome", "72.000,00 TRY"],
-      ["estimatedExpense", "60.000,00 TRY"],
-      ["estimatedNet", "12.000,00 TRY"],
-      ["actualIncome", "7.234,50 TRY"],
-      ["actualExpense", "5,00 TRY"],
-      ["actualNet", "7.229,50 TRY"],
+      ["estimatedIncome", "₺72.000,00"],
+      ["estimatedExpense", "₺60.000,00"],
+      ["estimatedNet", "₺12.000,00"],
+      ["actualIncome", "₺7.234,50"],
+      ["actualExpense", "₺5,00"],
+      ["actualNet", "₺7.229,50"],
     ]);
-    expect(cards[0]?.hint).toBe("Bilet 70.000,00 TRY (kesin fiyatla) · Diğer 2.000,00 TRY");
-    expect(cards[3]?.hint).toBe("Bilet 6.000,00 TRY (11 bilet) · Diğer 1.234,50 TRY");
-    expect(cards[2]?.difference).toEqual({ text: "Hedefin 2.000,00 TRY üstünde", warning: false });
-    expect(cards[5]?.difference).toEqual({ text: "Hedefin 2.770,50 TRY altında", warning: true });
+    expect(cards[0]?.hint).toBe("Bilet ₺70.000,00 (kesin fiyatla) · Diğer ₺2.000,00");
+    expect(cards[3]?.hint).toBe("Bilet ₺6.000,00 (11 bilet) · Diğer ₺1.234,50");
+    expect(cards[2]?.difference).toEqual({ text: "Hedefin ₺2.000,00 üstünde", warning: false });
+    expect(cards[5]?.difference).toEqual({ text: "Hedefin ₺2.770,50 altında", warning: true });
     expect(cards[5]?.negative).toBe(false);
   });
 });

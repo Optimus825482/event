@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCurrency, withCurrency } from "@/lib/money-format";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import { SALE_CATEGORIES, type SaleCategory } from "@/domain/seating";
 import { formatDate } from "@/lib/utils";
 import { computeRecommendationAction, saveCoefficientsAction, saveFinalPricesAction } from "../actions";
 import { CASINO_COST_MODE_LABELS } from "../constants";
-import { formatMoney, parseMoneyInput, toMilli } from "../money";
+import { parseMoneyInput, toMilli } from "../money";
 import type { FinanceOverview } from "../overview";
 import type { RecommendationView } from "../recommendation-service";
 import {
@@ -251,7 +252,7 @@ export function PricingSection({
                       <span className="sr-only">Hesaplanmadı</span>
                     </>
                   ) : (
-                    `${row.recommended} ${currency}`
+                    withCurrency(row.recommended, currency)
                   )}
                 </TableCell>
                 <TableCell className="align-top">
@@ -338,24 +339,24 @@ export function PricingSection({
           <h3 className="text-sm font-semibold">Varsayımlar</h3>
           <ul className="space-y-1 text-sm">
             <li>
-              Tahmini gider: {formatMoney(assumptions.assumptions.estimatedExpense)} {currency}
+              Tahmini gider: {formatCurrency(assumptions.assumptions.estimatedExpense, currency)}
             </li>
             <li>
-              Hedef kâr: {formatMoney(assumptions.assumptions.targetProfit)} {currency}
+              Hedef kâr: {formatCurrency(assumptions.assumptions.targetProfit, currency)}
             </li>
             <li>
-              Casino payı: {formatMoney(assumptions.assumptions.casinoShare)} {currency} (
+              Casino payı: {formatCurrency(assumptions.assumptions.casinoShare, currency)} (
               {CASINO_COST_MODE_LABELS[assumptions.assumptions.casinoCostMode]},{" "}
               {assumptions.assumptions.casinoCapacity} sandalye)
             </li>
             <li>
-              Tahmini diğer gelir: {formatMoney(assumptions.assumptions.estimatedOtherIncome)} {currency}
+              Tahmini diğer gelir: {formatCurrency(assumptions.assumptions.estimatedOtherIncome, currency)}
             </li>
             <li>
-              Dağıtılacak tutar: {formatMoney(assumptions.assumptions.distributable)} {currency}
+              Dağıtılacak tutar: {formatCurrency(assumptions.assumptions.distributable, currency)}
             </li>
             <li>
-              Katsayı 1 için birim: {formatMoney(assumptions.base)} {currency}
+              Katsayı 1 için birim: {formatCurrency(assumptions.base, currency)}
             </li>
             <li>Loca dahil: {assumptions.assumptions.locaOnline ? "Evet" : "Hayır"}</li>
           </ul>

@@ -63,15 +63,15 @@ test.describe("Finans", () => {
     await dialog.getByRole("button", { name: "Kaydet" }).click();
     await expect(toast(page, "Kalem eklendi")).toBeVisible();
 
-    await expect(card(page, "Tahmini gider")).toContainText("100.000,00 TRY");
-    await expect(card(page, "Tahmini diğer gelir")).toContainText("20.000,00 TRY");
+    await expect(card(page, "Tahmini gider")).toContainText("₺100.000,00");
+    await expect(card(page, "Tahmini diğer gelir")).toContainText("₺20.000,00");
 
     await page.getByRole("button", { name: "Sahne sanatçısı kalemini düzenle" }).click();
     dialog = page.getByRole("dialog");
     await dialog.getByLabel(/^Gerçekleşen tutar/).fill("105000,50");
     await dialog.getByRole("button", { name: "Kaydet" }).click();
     await expect(toast(page, "Kalem güncellendi")).toBeVisible();
-    await expect(card(page, "Gerçekleşen gider")).toContainText("105.000,50 TRY");
+    await expect(card(page, "Gerçekleşen gider")).toContainText("₺105.000,50");
   });
 
   test("tavsiye hesaplanır ama kesin fiyatı doldurmaz", async ({ page }) => {
