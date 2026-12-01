@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { eventInvitations, reservations, systemSettings } from "@/db/schema";
+import { eventInvitations, events, reservations, systemSettings } from "@/db/schema";
 import { GET as imageRoute } from "@/app/i/[token]/image/route";
 import { getPublicInvitation } from "@/features/invitations/public";
 import { parseInvitationToken, signInvitationToken, verifyInvitationMac } from "@/features/invitations/token";
@@ -121,6 +121,13 @@ describe("herkese açık davetiye", () => {
     await db.update(systemSettings).set({ invitationSystemEnabled: true });
 
     await db.update(reservations).set({ status: "cancelled" }).where(eq(reservations.id, reservation.id));
+    expect(await getPublicInvitation(db, token)).toBeNull();
+  });
+
+  it("iptal edilmiş etkinliğin davetiyesi null döner", async () => {
+    const { event, reservation } = await seedReservation();
+    const token = signInvitationToken(reservation.id, event.id);
+    await db.update(events).set({ status: "cancelled" }).where(eq(events.id, event.id));
     expect(await getPublicInvitation(db, token)).toBeNull();
   });
 

@@ -52,6 +52,7 @@ async function loadTarget(db: Executor, token: string): Promise<Target | null> {
       qrToken: reservations.qrToken,
       status: reservations.status,
       eventId: reservations.eventId,
+      eventStatus: events.status,
       eventName: events.name,
       eventDescription: events.description,
       startsAt: events.startsAt,
@@ -66,6 +67,8 @@ async function loadTarget(db: Executor, token: string): Promise<Target | null> {
   // İmza, rezervasyonun gerçek etkinliğine bağlıdır: başka etkinlik için üretilmiş belirteç eşleşmez.
   if (!verifyInvitationMac(parsed, row.eventId)) return null;
   if (row.status === "cancelled" || row.status === "no_show") return null;
+  // İptal edilen etkinliğin davetiyesi ve giriş QR'ı gösterilmez.
+  if (row.eventStatus === "cancelled") return null;
   return row;
 }
 

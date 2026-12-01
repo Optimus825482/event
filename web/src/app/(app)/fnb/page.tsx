@@ -105,6 +105,8 @@ function LinkCard({
 export default async function FnbDashboardPage() {
   const actor = await requirePolicyActor();
   authorize(actor, "venues", "view");
+  // Menü bu sayfayı `events:view` olmadan göstermez (nav.ts `alsoRequires`); adresle açılış da aynı kurala uyar.
+  authorize(actor, "events", "view");
   const [dashboard, upcoming, { access, reviewable }] = await Promise.all([
     loadEventsDashboard(),
     listDepartmentEvents(db, actor, { scope: "upcoming", limit: UPCOMING_LIMIT }),

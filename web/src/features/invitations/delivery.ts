@@ -58,6 +58,7 @@ async function loadTarget(db: Db, actor: Actor, reservationId: string): Promise<
       reservationId: reservations.id,
       eventId: reservations.eventId,
       organizerId: events.organizerId,
+      eventStatus: events.status,
       eventName: events.name,
       startsAt: events.startsAt,
       tableLabel: eventTables.label,
@@ -81,6 +82,9 @@ async function loadTarget(db: Db, actor: Actor, reservationId: string): Promise<
   }
   if (row.status === "cancelled" || row.status === "no_show") {
     throw new DomainError("conflict", "İptal edilmiş rezervasyon için davetiye gönderilemez");
+  }
+  if (row.eventStatus === "cancelled") {
+    throw new DomainError("conflict", "İptal edilmiş etkinlik için davetiye gönderilemez");
   }
   return {
     reservationId: row.reservationId,
