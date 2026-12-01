@@ -24,7 +24,7 @@ describe("üretim imajındaki düz Node betikleri", () => {
 
   it("Dockerfile'ın bağımlılık kapanışı betiklerin tüm paket import'larını kapsar", () => {
     expect(roots.length).toBeGreaterThan(0);
-    for (const script of ["scripts/migrate.mjs", "scripts/create-admin.mjs"]) {
+    for (const script of ["scripts/migrate.mjs", "scripts/create-admin.mjs", "scripts/purge-qa-events.mjs"]) {
       for (const pkg of packageImports(read(script))) {
         expect(roots, `${script} '${pkg}' paketini içe aktarıyor`).toContain(pkg);
       }

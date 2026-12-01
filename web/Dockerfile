@@ -48,7 +48,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 # Tek seferlik adımlar: `node /opt/migrator/migrate.mjs` (compose `migrate` servisi) ve
 # `node /opt/migrator/create-admin.mjs <kullanıcı-adı>` (compose `create-admin` servisi, bkz. DEPLOYMENT.md "İlk yönetici").
 COPY --from=migrator-deps --chown=nextjs:nodejs /opt/migrator/node_modules /opt/migrator/node_modules
-COPY --chown=nextjs:nodejs scripts/migrate.mjs scripts/create-admin.mjs /opt/migrator/
+COPY --chown=nextjs:nodejs scripts/migrate.mjs scripts/create-admin.mjs scripts/purge-qa-events.mjs /opt/migrator/
 
 # Yükleme dizini (UPLOAD_DIR=/data/uploads): adlandırılmış volume ilk oluşturulurken bu sahipliği miras alır.
 RUN mkdir -p /data/uploads && chown nextjs:nodejs /data/uploads
