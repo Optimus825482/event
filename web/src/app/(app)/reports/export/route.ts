@@ -6,7 +6,11 @@ import { exportPeriodReport } from "@/features/reports/export";
 /** Dönem raporunu Excel olarak indirir (salt okunur; izin `archive:view`). */
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
-  const result = await exportPeriodReport(db, await getActor(), { from: query.get("from"), to: query.get("to") });
+  const result = await exportPeriodReport(db, await getActor(), {
+    from: query.get("from"),
+    to: query.get("to"),
+    template: query.get("rapor"),
+  });
   if (!result.ok) return Response.json({ message: result.message }, { status: result.status });
   return new Response(new Uint8Array(result.bytes), {
     headers: {

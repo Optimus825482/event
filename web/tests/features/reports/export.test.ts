@@ -106,6 +106,22 @@ describe("dönem raporu Excel", () => {
     });
   });
 
+  it("hazır format: tek sayfa, satır ve toplam; bilinmeyen format 400", async () => {
+    await insertArchive(db, {
+      eventName: "Gala", startsAt: new Date("2027-01-10T18:00:00Z"), ticketsSold: 4, ticketRevenue: "550.50",
+      actualExpense: "1680.00", actualOtherIncome: "250.25",
+    });
+    const period = { from: "2027-01-01", to: "2027-01-31" };
+    const res = await exportPeriodReport(db, actor, { ...period, template: "kar-zarar" });
+    if (!res.ok) throw new Error(res.message);
+    expect(res.filename).toBe("kar-zarar-2027-01-01_2027-01-31.xlsx");
+    const rows = await readSheet(res.bytes, "Kâr ve Zarar Raporu");
+    expect(rows[0]!.slice(0, 4)).toEqual(["Etkinlik", "Tarih", "Para birimi", "Bilet geliri"]);
+    expect(rows[1]!.slice(3, 8)).toEqual([550.5, 250.25, 800.75, 1680, -879.25]);
+    expect(rows[2]![0]).toBe("Toplam");
+    expect(await exportPeriodReport(db, actor, { ...period, template: "yok" })).toMatchObject({ ok: false, status: 400 });
+  });
+
   it("oturumsuz → 401; F&B ve Casino yöneticisi → 403", async () => {
     const params = { from: "2027-01-01", to: "2027-01-31" };
     expect(await exportPeriodReport(db, null, params)).toEqual({ ok: false, status: 401, message: "Oturum gerekli" });

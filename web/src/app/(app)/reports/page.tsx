@@ -8,8 +8,11 @@ import { requirePolicyActor } from "@/features/auth/permissions";
 import { formatMoney } from "@/features/archive/format";
 import { PeriodForm } from "@/features/reports/components/period-form";
 import { PeriodTable } from "@/features/reports/components/period-table";
+import { TemplateGallery } from "@/features/reports/components/template-gallery";
+import { TemplateTable } from "@/features/reports/components/template-table";
 import { defaultPeriod, periodSchema, quickPeriods } from "@/features/reports/period";
 import { assertCanViewReports, getPeriodReport } from "@/features/reports/service";
+import { buildTemplateReport, DEPARTMENT_LABELS, findTemplate } from "@/features/reports/templates";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Raporlar | EventFlow" };
@@ -30,7 +33,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
   const parsed = periodSchema.safeParse(input);
   const report = parsed.success ? await getPeriodReport(db, actor, parsed.data) : null;
   const errors = parsed.success ? [] : [...new Set(parsed.error.issues.map((i) => i.message))];
-  const exportHref = `/reports/export?${new URLSearchParams({ from: input.from, to: input.to }).toString()}`;
+  // Bilinmeyen `rapor` değeri sessizce standart dönem raporuna düşer.
+  const template = findTemplate(first(params.rapor)?.trim());
+  const built = report && template ? buildTemplateReport(template, report.rows) : null;
+  const exportHref = `/reports/export?${new URLSearchParams({
+    from: input.from,
+    to: input.to,
+    ...(template ? { rapor: template.id } : {}),
+  }).toString()}`;
   const chips = quickPeriods(now);
 
   const tiles: { label: string; value: string; tone: "blue" | "emerald" | "amber" | "purple"; icon: React.ReactNode }[] = report
@@ -94,7 +104,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
       </section>
 
       <section aria-label="Dönem seçimi" className="rounded-xl border border-border bg-card p-4 sm:p-5">
-        <PeriodForm from={input.from} to={input.to} chips={chips} errorId={errors.length > 0 ? "period-error" : undefined} />
+        <PeriodForm from={input.from} to={input.to} chips={chips} template={template?.id} errorId={errors.length > 0 ? "period-error" : undefined} />
         {usedDefault ? (
           <p className="mt-3 text-xs text-muted-foreground">
             {!rawFrom && !rawTo ? "Tarih seçilmedi" : "Eksik tarih tamamlandı"}; varsayılan dönem kullanıldı ({input.from} – {input.to}).
@@ -119,7 +129,24 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         </section>
       ) : null}
 
-      {report ? <PeriodTable report={report} /> : null}
+      <TemplateGallery from={input.from} to={input.to} selected={template?.id ?? null} />
+
+      <div id="rapor" className="scroll-mt-4 space-y-3">
+        {built && template ? (
+          <>
+            <div>
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                {DEPARTMENT_LABELS[template.department]}
+              </p>
+              <h2 className="text-lg font-medium text-foreground">{template.title}</h2>
+              <p className="text-sm text-muted-foreground">{template.description}</p>
+            </div>
+            <TemplateTable report={built} />
+          </>
+        ) : report ? (
+          <PeriodTable report={report} />
+        ) : null}
+      </div>
     </div>
   );
 }

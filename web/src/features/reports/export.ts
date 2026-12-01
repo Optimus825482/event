@@ -5,6 +5,7 @@ import type { Actor } from "@/features/auth/session";
 import { formatDate } from "@/lib/utils";
 import { periodSchema } from "./period";
 import { assertCanViewReports, getPeriodReport, type PeriodReport } from "./service";
+import { type BuiltReport, type BuiltRow, buildTemplateReport, findTemplate } from "./templates";
 
 export function periodSheets(report: PeriodReport): SheetSpec[] {
   const money = (v: string | null) => moneyCell(v);
@@ -79,11 +80,30 @@ export function periodSheets(report: PeriodReport): SheetSpec[] {
   ];
 }
 
-/** Dönem raporunu Excel'e aktarır; `archive:view` gerekir. Girdi önce `periodSchema` ile doğrulanır. */
+/** Hazır rapor formatı: tek sayfa; etkinlik/grup satırları, altında para birimi başına toplam satırları. */
+export function templateSheets(built: BuiltReport): SheetSpec[] {
+  const cells = (row: BuiltRow) =>
+    row.cells.map((cell, index) => (built.kinds[index] === "money" ? moneyCell(cell as string | null) : cell));
+  const columnsOf = (kind: string) => built.kinds.flatMap((k, index) => (k === kind ? [index + 1] : []));
+  return [
+    {
+      name: built.template.title,
+      headers: built.headers,
+      rows: [...built.rows.map(cells), ...built.totals.map(cells)],
+      moneyColumns: columnsOf("money"),
+      percentColumns: columnsOf("percent"),
+    },
+  ];
+}
+
+/**
+ * Dönem raporunu Excel'e aktarır; `archive:view` gerekir. Girdi önce `periodSchema` ile doğrulanır.
+ * `template` verilirse o hazır rapor formatı indirilir; bilinmeyen format 400 döner.
+ */
 export async function exportPeriodReport(
   db: Db,
   actor: Actor | null,
-  params: { from?: string | null; to?: string | null },
+  params: { from?: string | null; to?: string | null; template?: string | null },
 ): Promise<ExportResult> {
   if (!actor) return NO_SESSION;
   try {
@@ -95,8 +115,17 @@ export async function exportPeriodReport(
   if (!parsed.success) {
     return { ok: false, status: 400, message: parsed.error.issues[0]?.message ?? "Geçerli bir tarih girin" };
   }
+  const template = findTemplate(params.template);
+  if (params.template && !template) return { ok: false, status: 400, message: "Bilinmeyen rapor formatı" };
   try {
     const report = await getPeriodReport(db, actor, parsed.data);
+    if (template) {
+      return {
+        ok: true,
+        bytes: await buildWorkbook(templateSheets(buildTemplateReport(template, report.rows))),
+        filename: `${template.id}-${parsed.data.from}_${parsed.data.to}.xlsx`,
+      };
+    }
     return {
       ok: true,
       bytes: await buildWorkbook(periodSheets(report)),

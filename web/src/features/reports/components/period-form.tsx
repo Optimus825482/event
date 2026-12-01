@@ -11,11 +11,14 @@ export function PeriodForm({
   to,
   errorId,
   chips = [],
+  template,
 }: {
   from: string;
   to: string;
   errorId?: string;
   chips?: readonly QuickPeriod[];
+  /** Seçili hazır rapor formatı; dönem değişince korunur. */
+  template?: string;
 }) {
   const invalid = errorId ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
   return (
@@ -24,7 +27,7 @@ export function PeriodForm({
         <div role="group" aria-label="Hızlı dönem seçimi" className="flex flex-wrap items-center gap-2">
           {chips.map((chip) => {
             const active = chip.from === from && chip.to === to;
-            const query = new URLSearchParams({ from: chip.from, to: chip.to }).toString();
+            const query = new URLSearchParams({ from: chip.from, to: chip.to, ...(template ? { rapor: template } : {}) }).toString();
             return (
               <a
                 key={chip.label}
@@ -44,6 +47,7 @@ export function PeriodForm({
         </div>
       ) : null}
       <form action="/reports" method="get" className="flex flex-wrap items-end gap-3">
+        {template ? <input type="hidden" name="rapor" value={template} /> : null}
         <div className="space-y-1.5">
           <Label htmlFor="period-from">Başlangıç</Label>
           <Input id="period-from" type="date" name="from" defaultValue={from} className="border-slate-500" {...invalid} />
