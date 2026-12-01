@@ -1,6 +1,5 @@
-import { ArrowLeft, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { db } from "@/db/client";
 import type { PolicyActor } from "@/features/auth/policy";
@@ -17,6 +16,7 @@ import { readSiteReport } from "@/features/site-analytics/report-core";
 import { getTableHeatReport } from "@/features/site-analytics/tables";
 import { getTrafficQuality } from "@/features/site-analytics/traffic";
 import { parseInsightsState, type InsightsState } from "@/features/site-analytics/view-params";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Ziyaretçi ve İlgi | EventFlow" };
 
@@ -77,29 +77,14 @@ export default async function SalesSiteInsightsPage({
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
-      <div>
-        <Link
-          href="/sales-site"
-          className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-muted-foreground transition-colors duration-200 ease-out-quint hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Satış Sitesi
-        </Link>
-        <section aria-labelledby="insights-heading" className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-blue-500/25 bg-blue-500/15 text-blue-300">
-              <BarChart3 aria-hidden="true" className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 id="insights-heading" className="text-lg font-semibold text-foreground">
-                Ziyaretçi ve İlgi
-              </h1>
-              <p className="text-sm text-muted-foreground">Satış sitesine gelenler, baktıkları etkinlikler ve satışa dönüşüm</p>
-            </div>
-          </div>
-          <PeriodLinks state={state} />
-        </section>
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: "/sales-site", label: "Satış Sitesi" }}
+        icon={<BarChart3 className="text-blue-400" />}
+        title="Ziyaretçi ve İlgi"
+        description="Satış sitesine gelenler, baktıkları etkinlikler ve satışa dönüşüm"
+        actions={<PeriodLinks state={state} />}
+      />
 
       <InsightsTabs state={state} />
       {content}

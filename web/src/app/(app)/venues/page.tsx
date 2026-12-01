@@ -4,6 +4,7 @@ import { buildTemplatePreview } from "@/features/venue/components/template-previ
 import { TemplateList } from "@/features/venue/components/template-list";
 import { TemplateTabs } from "@/features/venue/components/template-tabs";
 import { loadVenueTemplates } from "@/features/venue/queries";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Yerleşim Şablonları | EventFlow" };
 
@@ -15,12 +16,10 @@ export default async function VenuesPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <TemplateTabs actor={actor} active="layout" />
-      <div className="mb-6 space-y-1">
-        <h1 className="text-2xl font-semibold">Yerleşim Şablonları</h1>
-        <p className="text-sm text-muted-foreground">
-          Kayıtlı masa yerleşimleri. Bir etkinliğin masa yerleşimi sayfasından uygulanabilir.
-        </p>
-      </div>
+      <PageHeader
+        title="Yerleşim Şablonları"
+        description="Kayıtlı masa yerleşimleri. Bir etkinliğin masa yerleşimi sayfasından uygulanabilir."
+      />
       <TemplateList
         templates={templates.map((t) => ({
           id: t.id,

@@ -1,12 +1,11 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/db/client";
 import { ForbiddenError } from "@/features/auth/errors";
 import { can } from "@/features/auth/policy";
 import { getEventOrThrow } from "@/features/events/service";
 import { CasinoAllocation } from "@/features/seating/components/casino-allocation";
 import { loadSeatingOverview, type SeatingOverview } from "@/features/seating/queries";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Masa tahsisi | EventFlow" };
 
@@ -29,21 +28,19 @@ export default async function CasinoAllocationPage({ params }: { params: Promise
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="space-y-2">
-        <Link
-          href={`/reservations/${eventId}`}
-          className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
-          <ArrowLeft className="size-4" />
-          Rezervasyonlar
-        </Link>
-        <h1 className="text-xl font-bold text-foreground sm:text-2xl">Masa tahsisi</h1>
-        <p className="text-sm text-muted-foreground">{overview.eventName}</p>
-        <p className="text-sm text-muted-foreground">
-          Rezervasyon yapacağınız masaları ayırın. Ayırdığınız masalar online satışa kapanır; rezerve etmediklerinizi
-          serbest bırakabilirsiniz.
-        </p>
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: `/reservations/${eventId}`, label: "Rezervasyonlar" }}
+        title="Masa tahsisi"
+        description={
+          <>
+            {overview.eventName}
+            <br />
+            Rezervasyon yapacağınız masaları ayırın. Ayırdığınız masalar online satışa kapanır; rezerve etmediklerinizi
+            serbest bırakabilirsiniz.
+          </>
+        }
+      />
       {closed ? (
         <p className="rounded-lg border border-border bg-card p-3 text-sm text-card-foreground">
           Tamamlanmış veya iptal edilmiş etkinlikte masa tahsisi değiştirilemez; yalnızca görüntüleyebilirsiniz.

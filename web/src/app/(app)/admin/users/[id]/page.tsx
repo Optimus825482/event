@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +13,7 @@ import { UserDeleteButton } from "@/features/users/components/user-delete-button
 import { accessSummary } from "@/features/users/form-model";
 import { getUserDetail, listLinkableStaff } from "@/features/users/queries";
 import { isAdmin } from "@/features/auth/scope";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Kullanıcı | EventFlow" };
 
@@ -32,16 +32,14 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link href="/admin/users" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Kullanıcılar
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold break-words">{user.username}</h1>
-        <p className="text-sm text-muted-foreground break-words">
-          {accessSummary(user.role, user.memberships)} · {user.isActive ? "Aktif" : "Pasif"}
-          {linkedStaff ? ` · Personel: ${linkedStaff.fullName}` : ""}
-        </p>
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: "/admin/users", label: "Kullanıcılar" }}
+        title={user.username}
+        description={`${accessSummary(user.role, user.memberships)} · ${user.isActive ? "Aktif" : "Pasif"}${
+          linkedStaff ? ` · Personel: ${linkedStaff.fullName}` : ""
+        }`}
+      />
 
       <Card>
         <CardHeader>

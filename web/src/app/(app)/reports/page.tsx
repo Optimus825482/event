@@ -14,6 +14,7 @@ import { defaultPeriod, periodSchema, quickPeriods } from "@/features/reports/pe
 import { assertCanViewReports, getPeriodReport } from "@/features/reports/service";
 import { buildTemplateReport, DEPARTMENT_LABELS, findTemplate } from "@/features/reports/templates";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Raporlar | EventFlow" };
 
@@ -76,32 +77,27 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
-      <section role="region" aria-labelledby="reports-heading" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-blue-500/25 bg-blue-500/15 text-blue-300">
-            <BarChart3 aria-hidden className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 id="reports-heading" className="text-lg font-semibold text-foreground">
-              Raporlar
-            </h1>
-            <p className="text-sm text-muted-foreground">Dönem raporu (etkinlik tarihine göre)</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Arşiv de `archive:view` ister; bu sayfaya ulaşan kullanıcı onu da görür. */}
-          <Link className={cn(buttonVariants({ variant: "outline" }), "gap-2")} href="/archive">
-            <Archive aria-hidden className="size-4" />
-            Arşiv
-          </Link>
-          {report ? (
-            <a className={cn(buttonVariants({ variant: "secondary" }), "gap-2")} href={exportHref}>
-              <FileDown aria-hidden className="size-4" />
-              Excel&apos;e aktar
-            </a>
-          ) : null}
-        </div>
-      </section>
+      <PageHeader
+        className="mb-0"
+        icon={<BarChart3 className="text-blue-400" />}
+        title="Raporlar"
+        description="Dönem raporu (etkinlik tarihine göre)"
+        actions={
+          <>
+            {/* Arşiv de `archive:view` ister; bu sayfaya ulaşan kullanıcı onu da görür. */}
+            <Link className={cn(buttonVariants({ variant: "outline" }), "gap-2")} href="/archive">
+              <Archive aria-hidden className="size-4" />
+              Arşiv
+            </Link>
+            {report ? (
+              <a className={cn(buttonVariants({ variant: "secondary" }), "gap-2")} href={exportHref}>
+                <FileDown aria-hidden className="size-4" />
+                Excel&apos;e aktar
+              </a>
+            ) : null}
+          </>
+        }
+      />
 
       <section aria-label="Dönem seçimi" className="rounded-xl border border-border bg-card p-4 sm:p-5">
         <PeriodForm from={input.from} to={input.to} chips={chips} template={template?.id} errorId={errors.length > 0 ? "period-error" : undefined} />

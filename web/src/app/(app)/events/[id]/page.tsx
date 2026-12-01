@@ -1,6 +1,7 @@
 import { Palette } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { can } from "@/features/auth/policy";
@@ -47,62 +48,62 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     <PageContainer>
       <div className="space-y-8">
         <div className="space-y-2">
-          <Link href="/events" className="text-sm text-slate-400 hover:text-white hover:underline">
-            Etkinlikler
-          </Link>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl font-bold text-white sm:text-2xl">{event.name}</h1>
-            <div className="flex items-center gap-2">
-              {event.isDemo ? <DemoEventBadge /> : null}
-              {event.eventType ? (
-                <span className={`rounded-full border px-3 py-1 text-sm ${type.color}`}>{type.label}</span>
-              ) : null}
-              <span className="rounded-full border border-slate-600 px-3 py-1 text-sm text-slate-200">
-                {EVENT_STATUS_LABELS[event.status]}
-              </span>
-            </div>
-          </div>
-          <p className="text-sm text-slate-400">
-            {dateFormat.format(event.startsAt)}
-            {event.endsAt ? ` – ${dateFormat.format(event.endsAt)}` : ""}
-          </p>
+          <PageHeader
+            className="mb-0"
+            back={{ href: "/events", label: "Etkinlikler" }}
+            title={event.name}
+            badge={
+              <>
+                {event.isDemo ? <DemoEventBadge /> : null}
+                {event.eventType ? (
+                  <span className={`rounded-full border px-3 py-1 text-sm ${type.color}`}>{type.label}</span>
+                ) : null}
+                <span className="rounded-full border border-slate-600 px-3 py-1 text-sm text-slate-200">
+                  {EVENT_STATUS_LABELS[event.status]}
+                </span>
+              </>
+            }
+            description={`${dateFormat.format(event.startsAt)}${event.endsAt ? ` – ${dateFormat.format(event.endsAt)}` : ""}`}
+            actions={
+              <>
+                <EventActions
+                  id={event.id}
+                  status={event.status}
+                  canEdit={canEdit}
+                  canDelete={can(actor, "events", "delete")}
+                  deletable={event.status === "draft" && event.reservationCount === 0}
+                  saleOpened={saleOpened}
+                />
+                {editable ? (
+                  <EventEditDialog
+                    event={{
+                      id: event.id,
+                      name: event.name,
+                      description: event.description,
+                      startsAt: event.startsAt.toISOString(),
+                      endsAt: event.endsAt ? event.endsAt.toISOString() : null,
+                      eventType: event.eventType,
+                      artistName: event.artistName,
+                      reservationEnabled: event.reservationEnabled,
+                    }}
+                  />
+                ) : null}
+                {canEdit ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/events/${event.id}/visual-studio?kind=hero`}>
+                      <Palette aria-hidden className="size-4" />
+                      Görsel Stüdyo
+                    </Link>
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
           <ArtistLine
             artistName={event.artistName}
             href={can(actor, "archive", "view") ? (event.artistId ? `/artists/${event.artistId}` : "/artists") : undefined}
           />
           {event.description ? <p className="max-w-3xl text-sm text-slate-300">{event.description}</p> : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <EventActions
-              id={event.id}
-              status={event.status}
-              canEdit={canEdit}
-              canDelete={can(actor, "events", "delete")}
-              deletable={event.status === "draft" && event.reservationCount === 0}
-              saleOpened={saleOpened}
-            />
-            {editable ? (
-              <EventEditDialog
-                event={{
-                  id: event.id,
-                  name: event.name,
-                  description: event.description,
-                  startsAt: event.startsAt.toISOString(),
-                  endsAt: event.endsAt ? event.endsAt.toISOString() : null,
-                  eventType: event.eventType,
-                  artistName: event.artistName,
-                  reservationEnabled: event.reservationEnabled,
-                }}
-              />
-            ) : null}
-            {canEdit ? (
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/events/${event.id}/visual-studio?kind=hero`}>
-                  <Palette aria-hidden className="size-4" />
-                  Görsel Stüdyo
-                </Link>
-              </Button>
-            ) : null}
-          </div>
         </div>
 
         <EventSectionNav eventId={event.id} sections={visibleEventSections(actor)} active="overview" />

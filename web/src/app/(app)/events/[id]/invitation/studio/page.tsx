@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
 import { loadInvitationStudioPage } from "@/features/invitations/queries";
 import { InvitationStudio } from "@/features/invitations/studio/invitation-studio";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Tasarım stüdyosu | EventFlow" };
 
@@ -26,12 +26,11 @@ export default async function InvitationStudioPage({ params }: { params: Promise
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6">
-      <div className="space-y-1">
-        <Link href={`/events/${data.event.id}/invitation`} className="text-sm text-muted-foreground hover:underline">
-          {data.event.name} · E-davetiye
-        </Link>
-        <h1 className="text-2xl font-semibold">Tasarım stüdyosu</h1>
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: `/events/${data.event.id}/invitation`, label: `${data.event.name} · E-davetiye` }}
+        title="Tasarım stüdyosu"
+      />
       <InvitationStudio
         eventId={data.event.id}
         eventName={data.event.name}

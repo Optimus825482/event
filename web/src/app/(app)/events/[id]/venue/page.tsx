@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { fnbEventBackLink } from "@/features/events/fnb-list";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
@@ -7,6 +6,7 @@ import { PlanningStagePanel } from "@/features/planning/components/stage-panel";
 import { loadPlanningPanel } from "@/features/planning/queries";
 import { VenueEditor } from "@/features/venue/components/venue-editor";
 import { loadVenueEditor } from "@/features/venue/queries";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Masa yerleşimi | EventFlow" };
 
@@ -22,31 +22,17 @@ export default async function EventVenuePage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            <Link href={back.href} className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
-              {back.label}
-            </Link>
-            {back.label === layout.event.name ? null : (
-              <>
-                <span aria-hidden>/</span>
-                {back.eventHref ? (
-                  <Link href={back.eventHref} className="min-w-0 truncate rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
-                    {layout.event.name}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 truncate">{layout.event.name}</span>
-                )}
-              </>
-            )}
-          </p>
-          <h1 className="text-2xl font-semibold">Masa yerleşimi</h1>
-        </div>
-        <span className="rounded-full border border-border px-3 py-1 text-sm">
-          {EVENT_STATUS_LABELS[layout.event.status]}
-        </span>
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: back.href, label: back.label }}
+        title="Masa yerleşimi"
+        description={back.label === layout.event.name ? undefined : layout.event.name}
+        badge={
+          <span className="rounded-full border border-border px-3 py-1 text-sm">
+            {EVENT_STATUS_LABELS[layout.event.status]}
+          </span>
+        }
+      />
       {planning ? <PlanningStagePanel state={planning} compact /> : null}
       {!layout.editable ? (
         <p className="rounded-md border border-border p-3 text-sm text-muted-foreground">

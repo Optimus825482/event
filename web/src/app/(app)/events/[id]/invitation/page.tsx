@@ -8,6 +8,7 @@ import { EventInvitationEditor } from "@/features/invitations/components/event-i
 import { SendPanel } from "@/features/invitations/components/send-panel";
 import { parseStoredElements } from "@/features/invitations/elements";
 import { loadEventInvitationPage } from "@/features/invitations/queries";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "E-davetiye | EventFlow" };
 
@@ -19,19 +20,18 @@ export default async function EventInvitationPage({ params }: { params: Promise<
 
   return (
     <div className="mx-auto max-w-7xl space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <Link href={`/events/${event.id}`} className="text-sm text-muted-foreground hover:underline">
-            {event.name}
-          </Link>
-          <h1 className="text-2xl font-semibold">E-davetiye tasarımı</h1>
-        </div>
-        {canEdit ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/events/${event.id}/invitation/studio`}>Tasarım stüdyosu</Link>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: `/events/${event.id}`, label: event.name }}
+        title="E-davetiye tasarımı"
+        actions={
+          canEdit ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/events/${event.id}/invitation/studio`}>Tasarım stüdyosu</Link>
+            </Button>
+          ) : null
+        }
+      />
 
       {canEdit ? (
         <EventInvitationEditor

@@ -10,6 +10,7 @@ import { RESERVATION_STATUS_LABELS } from "@/features/reservations/labels";
 import { loadReservationDetail } from "@/features/reservations/queries";
 import { isAdmin } from "@/features/auth/scope";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Rezervasyon | EventFlow", referrer: "no-referrer" };
 
@@ -38,20 +39,19 @@ export default async function ReservationDetailPage({ params }: { params: Params
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="space-y-1">
-        <Link href={`/reservations/${eventId}`} className="text-sm text-muted-foreground hover:underline">
-          {event.name}
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">{reservation.guestName ?? customer?.fullName ?? "Misafir"}</h1>
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        className="mb-0"
+        back={{ href: `/reservations/${eventId}`, label: event.name }}
+        title={reservation.guestName ?? customer?.fullName ?? "Misafir"}
+        badge={
+          <>
             {reservation.seatedAt ? <SeatedBadge seatedAt={reservation.seatedAt} /> : null}
             <span className="rounded-full border border-border px-3 py-1 text-sm">
               {RESERVATION_STATUS_LABELS[reservation.status]}
             </span>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid gap-6 md:grid-cols-[1fr_auto]">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

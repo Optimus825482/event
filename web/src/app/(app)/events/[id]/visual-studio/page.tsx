@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db/client";
 import { artists, eventSiteContent } from "@/db/schema";
@@ -15,6 +14,7 @@ import { buildVisualTemplate, type VisualTemplateData } from "@/features/visual-
 import { VisualStudio } from "@/features/visual-studio/visual-studio";
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
+import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = { title: "Görsel Stüdyo | EventFlow" };
 
@@ -77,12 +77,11 @@ export default async function VisualStudioPage({
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6">
-      <div className="space-y-1">
-        <Link href={`/events/${event.id}`} className="text-sm text-muted-foreground hover:underline">
-          {event.name} · Etkinlik
-        </Link>
-        <h1 className="text-2xl font-semibold">Görsel Stüdyo</h1>
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: `/events/${event.id}`, label: `${event.name} · Etkinlik` }}
+        title="Görsel Stüdyo"
+      />
       <VisualStudio
         eventId={event.id}
         eventName={event.name}
