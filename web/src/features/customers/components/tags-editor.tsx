@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { addTagAction, removeTagAction } from "../actions";
@@ -15,6 +16,7 @@ export function TagsEditor({ customerId, tags, canEdit }: Props) {
   const router = useRouter();
   const { pending, failure, run } = useRunAction();
   const [draft, setDraft] = useState("");
+  const [pendingTag, setPendingTag] = useState<string | null>(null);
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +50,7 @@ export function TagsEditor({ customerId, tags, canEdit }: Props) {
                     aria-label={`${tag} etiketini kaldır`}
                     disabled={pending}
                     className="ml-1 rounded-sm px-1 hover:bg-background/60"
-                    onClick={() => run(removeTagAction, { customerId, tag }, () => router.refresh(), "Etiket kaldırıldı")}
+                    onClick={() => setPendingTag(tag)}
                   >
                     ×
                   </button>
@@ -77,6 +79,28 @@ export function TagsEditor({ customerId, tags, canEdit }: Props) {
           {tagErrors ? tagErrors.join(" ") : failure.message}
         </p>
       ) : null}
+      <ConfirmDialog
+        open={pendingTag !== null}
+        onOpenChange={(open) => !open && setPendingTag(null)}
+        variant="destructive"
+        title="Etiket kaldırılsın mı?"
+        description={`"${pendingTag ?? ""}" etiketi bu misafirden kaldırılacak.`}
+        confirmText="Kaldır"
+        cancelText="Vazgeç"
+        loading={pending}
+        onConfirm={() => {
+          if (pendingTag === null) return;
+          run(
+            removeTagAction,
+            { customerId, tag: pendingTag },
+            () => {
+              setPendingTag(null);
+              router.refresh();
+            },
+            "Etiket kaldırıldı",
+          );
+        }}
+      />
     </div>
   );
 }

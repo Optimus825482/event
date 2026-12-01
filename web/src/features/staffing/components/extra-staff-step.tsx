@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Chip, EmptyState, Section, hhmm, orNull } from "./bits";
 import { useOrganization } from "./store";
@@ -13,6 +15,7 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
   const add = useOrganization((s) => s.addExtra);
   const update = useOrganization((s) => s.updateExtra);
   const remove = useOrganization((s) => s.removeExtra);
+  const [pendingRemove, setPendingRemove] = useState<(typeof extras)[number] | null>(null);
   const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
 
   return (
@@ -96,7 +99,7 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
               </div>
               {readOnly ? null : (
                 <div className="flex justify-end">
-                  <Button size="sm" variant="ghost" onClick={() => remove(e.id)}>
+                  <Button size="sm" variant="ghost" onClick={() => setPendingRemove(e)}>
                     Kaldır
                   </Button>
                 </div>
@@ -105,6 +108,19 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        onOpenChange={(o) => !o && setPendingRemove(null)}
+        variant="destructive"
+        title="Ekstra personel kaldırılsın mı?"
+        description={`${pendingRemove?.fullName.trim() || "Adsız personel"} ekstra personel listesinden çıkarılacak.`}
+        confirmText="Kaldır"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          if (pendingRemove) remove(pendingRemove.id);
+          setPendingRemove(null);
+        }}
+      />
     </Section>
   );
 }

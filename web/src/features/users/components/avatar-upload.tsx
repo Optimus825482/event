@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { setOwnAvatarAction } from "../actions";
 import {
@@ -50,6 +51,7 @@ export function AvatarUpload({ image, name }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   function save(next: string | null) {
     startTransition(async () => {
@@ -108,7 +110,7 @@ export function AvatarUpload({ image, name }: Props) {
             {image ? "Fotoğrafı değiştir" : "Fotoğraf yükle"}
           </Button>
           {image ? (
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => save(null)}>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirmRemove(true)}>
               <Trash2 aria-hidden="true" className="size-4" />
               Fotoğrafı kaldır
             </Button>
@@ -121,6 +123,20 @@ export function AvatarUpload({ image, name }: Props) {
           {error}
         </p>
       </div>
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        variant="destructive"
+        title="Profil fotoğrafı kaldırılsın mı?"
+        description="Profil fotoğrafınız kaldırılacak. Dilediğiniz zaman yenisini yükleyebilirsiniz."
+        confirmText="Kaldır"
+        cancelText="Vazgeç"
+        loading={pending}
+        onConfirm={() => {
+          setConfirmRemove(false);
+          save(null);
+        }}
+      />
     </div>
   );
 }

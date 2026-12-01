@@ -2,12 +2,13 @@
 
 import { useMemo, useReducer, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ActionResult } from "@/lib/action";
 import type { FieldValues } from "../../elements";
 import { DesignPanel, ElementToolbar } from "./design-panel";
 import { EditorCanvas } from "./editor-canvas";
-import { PREVIEW_FIELDS, editorReducer, type EditorDesign } from "./editor-state";
+import { ELEMENT_LABELS, PREVIEW_FIELDS, editorReducer, type EditorDesign } from "./editor-state";
 import { ImagePanel } from "./image-panel";
 import { PropertiesPanel } from "./properties-panel";
 
@@ -38,6 +39,7 @@ export function InvitationEditor({ initial, eventName, eventDescription = "", on
   const [images, setImages] = useState<string[]>(eventImages?.initial ?? []);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
 
   const fields = useMemo<FieldValues>(
     () => ({ ...PREVIEW_FIELDS, eventName, eventDescription }),
@@ -83,7 +85,7 @@ export function InvitationEditor({ initial, eventName, eventDescription = "", on
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <EditorCanvas design={state.design} selectedId={state.selectedId} zoom={zoom} fields={fields} imageSrc={uploadSrc} dispatch={dispatch} />
+        <EditorCanvas design={state.design} selectedId={state.selectedId} zoom={zoom} fields={fields} imageSrc={uploadSrc} dispatch={dispatch} onRemove={setPendingRemoveId} />
         <aside className="space-y-4 rounded-xl border border-slate-700 bg-slate-800/50 p-4">
           <ElementToolbar dispatch={dispatch} />
           <Tabs defaultValue="element">
@@ -93,7 +95,7 @@ export function InvitationEditor({ initial, eventName, eventDescription = "", on
               {eventImages ? <TabsTrigger value="images">Görseller</TabsTrigger> : null}
             </TabsList>
             <TabsContent value="element" className="pt-3">
-              <PropertiesPanel element={selected} images={images} dispatch={dispatch} />
+              <PropertiesPanel element={selected} images={images} dispatch={dispatch} onRemove={setPendingRemoveId} />
             </TabsContent>
             <TabsContent value="design" className="pt-3">
               <DesignPanel design={state.design} images={images} dispatch={dispatch} />
@@ -118,6 +120,19 @@ export function InvitationEditor({ initial, eventName, eventDescription = "", on
           </Tabs>
         </aside>
       </div>
+      <ConfirmDialog
+        open={pendingRemoveId !== null}
+        onOpenChange={(o) => !o && setPendingRemoveId(null)}
+        variant="destructive"
+        title="Öğe silinsin mi?"
+        description={`${ELEMENT_LABELS[state.design.elements.find((e) => e.id === pendingRemoveId)?.type ?? "text"] ?? "Seçili öğe"} öğesi tasarımdan çıkarılacak.`}
+        confirmText="Sil"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          if (pendingRemoveId) dispatch({ type: "remove", id: pendingRemoveId });
+          setPendingRemoveId(null);
+        }}
+      />
     </div>
   );
 }

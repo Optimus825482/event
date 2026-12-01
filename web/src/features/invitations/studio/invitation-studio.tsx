@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -90,6 +91,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
   const [imageUrl, setImageUrl] = useState("");
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const stageRef = useRef<Konva.Stage>(null);
 
   const selected = design.layers.find((layer) => layer.id === selectedId) ?? null;
@@ -329,7 +331,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
           <Button type="button" variant="outline" size="sm" onClick={redo} disabled={future.length === 0} title="İleri al" aria-label="İleri al">
             <Redo2 className="size-4" />
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={removeSelected} disabled={!selected} title="Katmanı sil" aria-label="Katmanı sil">
+          <Button type="button" variant="outline" size="sm" onClick={() => setConfirmRemove(true)} disabled={!selected} title="Katmanı sil" aria-label="Katmanı sil">
             <Trash2 className="size-4" />
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => moveLayer("front")} disabled={!selected} title="Öne getir" aria-label="Öne getir">
@@ -646,6 +648,19 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
           )}
         </aside>
       </div>
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        variant="destructive"
+        title="Katman silinsin mi?"
+        description={`${selected ? layerLabel(selected) : "Seçili katman"} tasarımdan çıkarılacak. Geri al düğmesiyle döndürebilirsiniz.`}
+        confirmText="Sil"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          removeSelected();
+          setConfirmRemove(false);
+        }}
+      />
     </div>
   );
 }

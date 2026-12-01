@@ -16,12 +16,14 @@ type Props = {
   fields: FieldValues;
   imageSrc: (uploadPath: string) => string;
   dispatch: Dispatch<EditorAction>;
+  /** Verilirse Delete/Backspace öğeyi doğrudan silmek yerine bunu çağırır (onay için). */
+  onRemove?: (id: string) => void;
 };
 
 const STEP = 1;
 const BIG_STEP = 10;
 
-export function EditorCanvas({ design, selectedId, zoom, fields, imageSrc, dispatch }: Props) {
+export function EditorCanvas({ design, selectedId, zoom, fields, imageSrc, dispatch, onRemove }: Props) {
   const gesture = useRef<Gesture | null>(null);
 
   function begin(event: PointerEvent<HTMLElement>, element: InvitationElement, kind: Gesture["kind"]) {
@@ -61,7 +63,8 @@ export function EditorCanvas({ design, selectedId, zoom, fields, imageSrc, dispa
       dispatch({ type: "move", id: element.id, x: element.x + delta[0], y: element.y + delta[1] });
     } else if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
-      dispatch({ type: "remove", id: element.id });
+      if (onRemove) onRemove(element.id);
+      else dispatch({ type: "remove", id: element.id });
     }
   }
 

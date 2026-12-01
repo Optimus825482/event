@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { addNoteAction, deleteNoteAction, updateNoteAction } from "../actions";
 import { NOTE_TYPE_LABELS, NOTE_TYPES, type NoteType } from "../schemas";
@@ -33,6 +34,7 @@ function NoteItem({ note, canEdit }: { note: NoteView; canEdit: boolean }) {
   const { pending, failure, run } = useRunAction();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note.content);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,7 +82,7 @@ function NoteItem({ note, canEdit }: { note: NoteView; canEdit: boolean }) {
             size="sm"
             variant="ghost"
             disabled={pending}
-            onClick={() => run(deleteNoteAction, { id: note.id }, () => router.refresh(), "Not silindi")}
+            onClick={() => setConfirmDelete(true)}
           >
             Sil
           </Button>
@@ -91,6 +93,27 @@ function NoteItem({ note, canEdit }: { note: NoteView; canEdit: boolean }) {
           {failure.fieldErrors.content?.join(" ") ?? failure.message}
         </p>
       ) : null}
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        variant="destructive"
+        title="Not silinsin mi?"
+        description="Bu not kalıcı olarak silinecek. Bu işlem geri alınamaz."
+        confirmText="Sil"
+        cancelText="Vazgeç"
+        loading={pending}
+        onConfirm={() =>
+          run(
+            deleteNoteAction,
+            { id: note.id },
+            () => {
+              setConfirmDelete(false);
+              router.refresh();
+            },
+            "Not silindi",
+          )
+        }
+      />
     </li>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Chip, EmptyState, NativeSelect, Section, Swatch } from "./bits";
 import { useOrganization } from "./store";
@@ -15,6 +17,7 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
   const removeTeam = useOrganization((s) => s.removeTeam);
   const toggleMember = useOrganization((s) => s.toggleMember);
   const setGroupTeam = useOrganization((s) => s.setGroupTeam);
+  const [pendingRemove, setPendingRemove] = useState<(typeof teams)[number] | null>(null);
 
   return (
     <div className="space-y-4">
@@ -66,7 +69,7 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
                     ))}
                   </NativeSelect>
                   {readOnly ? null : (
-                    <Button size="sm" variant="ghost" onClick={() => removeTeam(team.id)}>
+                    <Button size="sm" variant="ghost" onClick={() => setPendingRemove(team)}>
                       Sil
                     </Button>
                   )}
@@ -124,6 +127,20 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
           </ul>
         )}
       </Section>
+
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        onOpenChange={(o) => !o && setPendingRemove(null)}
+        variant="destructive"
+        title="Ekip silinsin mi?"
+        description={`"${pendingRemove?.name || "Adsız ekip"}" ekibi ve üyeleri listeden çıkarılacak.`}
+        confirmText="Sil"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          if (pendingRemove) removeTeam(pendingRemove.id);
+          setPendingRemove(null);
+        }}
+      />
     </div>
   );
 }

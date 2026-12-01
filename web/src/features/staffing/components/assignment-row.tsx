@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Chip, NativeSelect, hhmm, orNull } from "./bits";
 import { CustomTimeField } from "./custom-time-field";
@@ -22,6 +23,7 @@ export function AssignmentRow({ assignment, readOnly }: { assignment: DraftAssig
   const remove = useOrganization((s) => s.removeAssignment);
   const toggleTable = useOrganization((s) => s.toggleAssignmentTable);
   const [showTables, setShowTables] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const a = assignment;
   const pointRoles = usePointRoles(a.assignmentType === "service_point" ? a.servicePointId : null);
   const patch = (p: Partial<DraftAssignment>) => update(a.id, p);
@@ -158,11 +160,24 @@ export function AssignmentRow({ assignment, readOnly }: { assignment: DraftAssig
 
       {readOnly ? null : (
         <div className="flex justify-end">
-          <Button size="sm" variant="ghost" onClick={() => remove(a.id)}>
+          <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(true)}>
             Atamayı kaldır
           </Button>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        variant="destructive"
+        title="Atama kaldırılsın mı?"
+        description={`${staff.find((p) => p.id === a.staffId)?.fullName ?? "Aktif olmayan personel"} için bu atama listeden çıkarılacak.`}
+        confirmText="Kaldır"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          remove(a.id);
+          setConfirmRemove(false);
+        }}
+      />
     </li>
   );
 }

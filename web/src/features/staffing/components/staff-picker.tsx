@@ -3,6 +3,7 @@
 import { Search, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import type { Availability, StaffPick } from "../group-staff";
 import type { ReviewHint } from "../review-hints";
@@ -164,6 +165,7 @@ export function AssignedStaffRow({
   const person = staff.find((p) => p.id === assignment.staffId);
   const shift = shifts.find((s) => s.id === assignment.shiftId);
   const name = person?.fullName ?? "Aktif olmayan personel";
+  const [confirmRemove, setConfirmRemove] = useState(false);
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-md border border-slate-700 px-2 py-1.5 text-sm">
       <span className="min-w-32 flex-1 text-slate-100">
@@ -183,13 +185,26 @@ export function AssignedStaffRow({
         onChange={(role) => update(assignment.id, { role })}
       />
       {readOnly ? null : (
-        <Button size="sm" variant="ghost" onClick={onRemove} aria-label={`${name} çıkar`}>
+        <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(true)} aria-label={`${name} çıkar`}>
           Çıkar
         </Button>
       )}
       <div className="basis-full">
         <CustomTimeField assignment={assignment} readOnly={readOnly} />
       </div>
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        variant="destructive"
+        title="Personel çıkarılsın mı?"
+        description={`${name} bu atamadan çıkarılacak.`}
+        confirmText="Çıkar"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          onRemove();
+          setConfirmRemove(false);
+        }}
+      />
     </li>
   );
 }

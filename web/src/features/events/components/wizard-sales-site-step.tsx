@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
@@ -34,6 +35,7 @@ function WizardImageField({ eventId, slot, canEdit }: { eventId: string; slot: I
   const toast = useToast();
   const [path, setPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const label = `${IMAGE_SLOT_LABELS[slot]} görseli`;
@@ -121,7 +123,7 @@ function WizardImageField({ eventId, slot, canEdit }: { eventId: string; slot: I
             disabled={pending}
           />
           {path ? (
-            <Button type="button" variant="outline" size="sm" onClick={onRemove} disabled={pending}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmRemove(true)} disabled={pending}>
               Kaldır
             </Button>
           ) : null}
@@ -132,6 +134,20 @@ function WizardImageField({ eventId, slot, canEdit }: { eventId: string; slot: I
           {error}
         </p>
       ) : null}
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        variant="destructive"
+        title="Görsel kaldırılsın mı?"
+        description={`${label} kalıcı olarak kaldırılacak. Bu işlem geri alınamaz.`}
+        confirmText="Kaldır"
+        cancelText="Vazgeç"
+        loading={pending}
+        onConfirm={() => {
+          setConfirmRemove(false);
+          onRemove();
+        }}
+      />
     </div>
   );
 }

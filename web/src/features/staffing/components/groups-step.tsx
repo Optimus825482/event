@@ -4,6 +4,7 @@ import { Layers, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { FloorPlanSwitcher } from "@/features/venue/components/floor-plan-switcher";
 import type { FloorPlanData } from "@/features/venue/plan-types";
@@ -24,6 +25,8 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
   const assignTables = useOrganization((s) => s.assignTables);
   const clearTables = useOrganization((s) => s.clearGroupTables);
   const [selected, setSelected] = useState<string | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<(typeof groups)[number] | null>(null);
+  const [pendingClear, setPendingClear] = useState<(typeof groups)[number] | null>(null);
   const activeId = selected && groups.some((g) => g.id === selected) ? selected : (groups[0]?.id ?? null);
   const active = groups.find((g) => g.id === activeId) ?? null;
   const canEdit = !readOnly && active !== null;
@@ -87,7 +90,7 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
                       onChange={(e) => updateGroup(g.id, { color: e.target.value })}
                       className="h-9 w-10 rounded border border-input"
                     />
-                    <Button size="sm" variant="ghost" onClick={() => removeGroup(g.id)}>
+                    <Button size="sm" variant="ghost" onClick={() => setPendingRemove(g)}>
                       <Trash2 aria-hidden className="size-4" />
                       Sil
                     </Button>
@@ -117,7 +120,7 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
                 size="sm"
                 variant="ghost"
                 disabled={active.tableIds.length === 0}
-                onClick={() => clearTables(active.id)}
+                onClick={() => setPendingClear(active)}
               >
                 Grubu boşalt
               </Button>
@@ -184,6 +187,33 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
           </>
         )}
       </Section>
+
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        onOpenChange={(o) => !o && setPendingRemove(null)}
+        variant="destructive"
+        title="Grup silinsin mi?"
+        description={`"${pendingRemove?.name || "Adsız grup"}" grubu ve masa atamaları listeden çıkarılacak.`}
+        confirmText="Sil"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          if (pendingRemove) removeGroup(pendingRemove.id);
+          setPendingRemove(null);
+        }}
+      />
+      <ConfirmDialog
+        open={pendingClear !== null}
+        onOpenChange={(o) => !o && setPendingClear(null)}
+        variant="destructive"
+        title="Grup boşaltılsın mı?"
+        description={`"${pendingClear?.name || "Adsız grup"}" grubundaki tüm masa atamaları kaldırılacak.`}
+        confirmText="Boşalt"
+        cancelText="Vazgeç"
+        onConfirm={() => {
+          if (pendingClear) clearTables(pendingClear.id);
+          setPendingClear(null);
+        }}
+      />
     </div>
   );
 }

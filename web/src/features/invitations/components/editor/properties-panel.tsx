@@ -14,6 +14,8 @@ type Props = {
   /** Etkinliğe yüklenmiş görseller (görsel öğesi için seçilebilir). */
   images: string[];
   dispatch: Dispatch<EditorAction>;
+  /** Verilirse silme düğmesi doğrudan silmek yerine bunu çağırır (onay için). */
+  onRemove?: (id: string) => void;
 };
 
 function NumberField({ label, value, onChange, min, max, step }: { label: string; value: number | undefined; onChange: (v: number) => void; min?: number; max?: number; step?: number }) {
@@ -57,7 +59,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string |
   );
 }
 
-export function PropertiesPanel({ element, images, dispatch }: Props) {
+export function PropertiesPanel({ element, images, dispatch, onRemove }: Props) {
   if (!element) {
     return <p className="text-sm text-muted-foreground">Düzenlemek için tuvalden bir öğe seçin ya da yeni bir öğe ekleyin.</p>;
   }
@@ -79,7 +81,7 @@ export function PropertiesPanel({ element, images, dispatch }: Props) {
           <Button type="button" variant="outline" size="icon-sm" aria-label="Çoğalt" onClick={() => dispatch({ type: "duplicate", id: element.id, newId: crypto.randomUUID() })}>
             <Copy />
           </Button>
-          <Button type="button" variant="destructive" size="icon-sm" aria-label="Öğeyi sil" onClick={() => dispatch({ type: "remove", id: element.id })}>
+          <Button type="button" variant="destructive" size="icon-sm" aria-label="Öğeyi sil" onClick={() => (onRemove ? onRemove(element.id) : dispatch({ type: "remove", id: element.id }))}>
             <Trash2 />
           </Button>
         </div>
