@@ -1,7 +1,5 @@
+import { PageLoading } from "@/components/layout/page-loading";
+
 export default function Loading() {
-  return (
-    <div role="status" aria-live="polite" className="py-12 text-center text-sm text-muted-foreground">
-      Raporlar yükleniyor…
-    </div>
-  );
+  return <PageLoading label="Raporlar yükleniyor…" />;
 }

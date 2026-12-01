@@ -1,5 +1,6 @@
 "use client";
 
+import { SPLASH_COOKIE } from "@/components/layout/splash-cookie";
 import { useRouter } from "next/navigation";
 import { GENERIC_LOGIN_ERROR, loginErrorMessage } from "@/features/auth/login-error";
 import { clearSignOutPending } from "@/features/auth/sign-out";
@@ -41,6 +42,8 @@ export function LoginForm({ next }: { next: string | null }) {
       }
       // Yeni oturum açıldı: eski, ertelenmiş çıkış isteği bu oturumu kapatmasın.
       clearSignOutPending(window.localStorage);
+      // Panel açılmadan önce bir kez açılış ekranı gösterilsin (kabuk düzeni okur, ekran bitince siler).
+      document.cookie = `${SPLASH_COOKIE}=1; path=/; max-age=20; samesite=lax`;
       router.replace(safeNextPath(next));
       router.refresh();
     } catch {

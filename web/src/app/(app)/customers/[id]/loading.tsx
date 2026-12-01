@@ -1,12 +1,5 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageLoading } from "@/components/layout/page-loading";
 
 export default function Loading() {
-  return (
-    <div role="status" aria-live="polite" className="mx-auto max-w-4xl space-y-4">
-      <span className="sr-only">Misafir yükleniyor…</span>
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-40 w-full" />
-    </div>
-  );
+  return <PageLoading label="Misafir yükleniyor…" />;
 }

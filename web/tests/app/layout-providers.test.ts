@@ -11,6 +11,7 @@ vi.mock("@/features/auth/permissions", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ has: () => false }) }));
 vi.mock("@/db/client", () => ({ db: {} }));
 vi.mock("@/features/notifications/service", () => ({ countUnread: async () => 3 }));
 vi.mock("@/features/users/profile", () => ({ getOwnAvatar: async () => null }));
