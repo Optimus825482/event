@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/sales-site/actions", () => ({
   uploadSiteImageAction: vi.fn(),
@@ -12,6 +12,14 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ success: vi.fn(), e
 
 import { uploadSiteImageAction } from "@/features/sales-site/actions";
 import { SiteImageField } from "@/features/sales-site/components/site-image-field";
+
+// jsdom `matchMedia` sağlamaz; bileşen hareket azaltma tercihini bununla okur.
+beforeAll(() => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+  );
+});
 
 afterEach(cleanup);
 

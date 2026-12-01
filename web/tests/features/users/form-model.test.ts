@@ -39,10 +39,11 @@ describe("permissionGrid", () => {
     expect(grid.find((g) => g.module === "venues")?.label).toBe("Mekânlar");
   });
 
-  it("checkin kullanıcısı için izin tablosu check_in, reservations ve customers içerir", () => {
+  it("checkin kullanıcısı için izin tablosu bildirim, rezervasyon, müşteri ve check-in tavanını içerir", () => {
     const grid = permissionGrid([{ department: "checkin", level: "member" }]);
     expect(grid).toEqual([
-      { module: "reservations", label: "Rezervasyonlar", verbs: ["view", "create", "edit"] },
+      { module: "notifications", label: "Bildirimler", verbs: ["view"] },
+      { module: "reservations", label: "Rezervasyonlar", verbs: ["view", "create"] },
       { module: "customers", label: "Müşteriler", verbs: ["view", "create"] },
       { module: "check_in", label: "Check-in", verbs: ["view", "create", "edit", "delete"] },
     ]);

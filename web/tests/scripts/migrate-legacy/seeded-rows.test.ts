@@ -15,7 +15,8 @@ describe("boşluk denetimi ve migration'ın eklediği hazır şablon", () => {
   it("yeni migrate edilmiş hedef, hazır salon şablonuna rağmen boş sayılır", async () => {
     await withClient(TARGET, async (c) => {
       const seeded = await c.query("SELECT 1 FROM venue_templates");
-      expect(seeded.rowCount).toBe(1);
+      // Hazır şablonlar: 0010 (Merit Royal Diamond Ballroom) ve 0027 (hizalı yerleşim).
+      expect(seeded.rowCount).toBe(2);
       expect(await nonEmptyDomainTables(c)).toEqual([]);
     });
   });

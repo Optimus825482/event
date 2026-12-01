@@ -3,8 +3,15 @@ import type { EventDetail } from "../../src/lib/core/contract";
 import { diamondSeed, FAKE_IMAGES } from "../../tests/helpers/fake-core";
 import { fakeState } from "./fake";
 
-/** Demo Diamond salonuna benzer etkinliği sahte çekirdeğe ekler (sahne görüşü seti `diamond`). */
-export async function addDiamondEvent(name: string, saleState: "open" | "closed"): Promise<EventDetail> {
+/**
+ * Demo Diamond salonuna benzer etkinliği sahte çekirdeğe ekler. Sahne görüşü seti verilirse masa penceresi kayıtlı
+ * fotoğrafı, `null` ise canlı 3B önizlemeyi gösterir.
+ */
+export async function addDiamondEvent(
+  name: string,
+  saleState: "open" | "closed",
+  sightlineSet: "diamond" | null = "diamond",
+): Promise<EventDetail> {
   const response = await fetch(`${fakeState().coreUrl}/__fake/events`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -17,7 +24,7 @@ export async function addDiamondEvent(name: string, saleState: "open" | "closed"
       isDemo: true,
       artistName: "Demo Sanatçı",
       artistImage: FAKE_IMAGES.artist,
-      site: { heroImage: FAKE_IMAGES.hero, sightlineSet: "diamond" },
+      site: { heroImage: FAKE_IMAGES.hero, sightlineSet },
     }),
   });
   if (!response.ok) throw new Error(`Sahte çekirdek etkinlik eklemedi: ${response.status}`);

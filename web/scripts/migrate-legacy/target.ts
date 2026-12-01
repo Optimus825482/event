@@ -57,10 +57,14 @@ export async function publicTables(client: pg.Client): Promise<string[]> {
 
 /**
  * Migration'ların kendisinin eklediği (taşınan veri olmayan) satırlar: sayımlara ve boşluk denetimine katılmaz.
- * Yalnızca sahipsiz hazır salon şablonu (0010); aynı tablodaki başka her satır yine sayılır.
+ * Yalnızca sahipsiz hazır salon şablonları (0010 ve 0027); aynı tablodaki başka her satır yine sayılır.
  */
+const MERIT_ALIGNED_TEMPLATE_NAME = "Merit Diamond Salon — Hizalı Yerleşim";
 const SEEDED_ROWS: Readonly<Record<string, { where: string; params: readonly string[] }>> = {
-  venue_templates: { where: "NOT (created_by_id IS NULL AND name = $1)", params: [MERIT_BALLROOM_NAME] },
+  venue_templates: {
+    where: "NOT (created_by_id IS NULL AND name IN ($1, $2))",
+    params: [MERIT_BALLROOM_NAME, MERIT_ALIGNED_TEMPLATE_NAME],
+  },
 };
 
 export async function countRows(client: pg.Client): Promise<Record<string, number>> {

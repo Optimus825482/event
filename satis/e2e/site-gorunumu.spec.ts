@@ -85,14 +85,14 @@ test("etkinlik üst görseli tanıtım görselidir; azaltılmış harekette kapa
   }
 });
 
-test("ana sayfadaki etkinlik kartı tanıtım medyasını ve azaltılmış harekette sanatçı afişini gösterir", async ({ page }) => {
+test("ana sayfadaki etkinlik kartı hareket tercihinden bağımsız olarak kapak görselini gösterir", async ({ page }) => {
   await page.goto("/");
   const reel = page.getByRole("article").filter({ has: page.locator(`a[href="/etkinlik/${gala.id}"]`) });
   const image = reel.getByRole("img", { name: gala.artistName! });
   // Kart lazy yükleniyor: doğrulamadan önce görünüme getirilir ve görsel yüklene kadar beklenir.
   await image.scrollIntoViewIfNeeded();
   await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  for (const [preference, expected] of [["no-preference", FAKE_IMAGES.hero], ["reduce", FAKE_IMAGES.artist]] as const) {
+  for (const [preference, expected] of [["no-preference", FAKE_IMAGES.cover], ["reduce", FAKE_IMAGES.cover]] as const) {
     await page.emulateMedia({ reducedMotion: preference });
     await expect.poll(() => image.evaluate((el: HTMLImageElement) => new URL(el.currentSrc).pathname))
       .toBe(`/api/gorsel/${expected}`);

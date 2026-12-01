@@ -19,8 +19,9 @@ let open: EventDetail;
 let closed: EventDetail;
 
 test.beforeAll(async ({ browser }) => {
-  open = await addDiamondEvent("Diamond Açık Gece", "open");
-  closed = await addDiamondEvent("Diamond Kapalı Gece", "closed");
+  // Kayıtlı sahne fotoğrafı olmayan salon: masa penceresi canlı 3B önizlemeyi (ikinci WebGL bağlamı) açar.
+  open = await addDiamondEvent("Diamond Açık Gece", "open", null);
+  closed = await addDiamondEvent("Diamond Kapalı Gece", "closed", null);
   // Soğuk geliştirme sunucusu ilk derlemede sayfayı art arda yeniler; tohumlu etkinlikle bir kez ısıtılır.
   test.setTimeout(180_000);
   const page = await browser.newPage();
