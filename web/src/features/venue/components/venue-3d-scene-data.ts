@@ -48,8 +48,9 @@ export function planToSceneTables(plan: FloorPlanData, options: PlanSceneOptions
     y: t.y,
     rotation: t.rotation,
     isLoca: t.isLoca,
-    floor: t.isLoca ? 2 : 1,
-    size: null,
+    // Loca salt okunur 3B planda en az 2. kattadır (balkon); diğer masalar kendi katında durur.
+    floor: t.isLoca ? Math.max(2, t.floor ?? 1) : (t.floor ?? 1),
+    size: t.size ?? null,
     shape: t.shape,
     color: options.colorByTable?.[t.id] ?? statusColor(options.statuses?.[t.id]) ?? (t.isLoca ? LOCA_COLOR : (t.color ?? DEFAULT_TABLE_COLOR)),
     highlighted: options.selectedId != null && options.selectedId === t.id,

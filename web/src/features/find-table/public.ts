@@ -93,6 +93,8 @@ export async function getPublicTableView(db: Db | Tx, token: string): Promise<Pu
         rotation: t.rotation,
         isLoca: t.isLoca,
         shape: t.shape,
+        size: t.size ?? null,
+        floor: t.floor ?? 1,
         color: t.color,
       })),
     },

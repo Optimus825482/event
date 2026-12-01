@@ -3,7 +3,7 @@
 import type Konva from "konva";
 import { memo } from "react";
 import { Circle, Group, Rect, Text } from "react-konva";
-import { tableSize } from "../editor/geometry";
+import { planTableBox, planTableLabel } from "../plan-geometry";
 import type { PlanTable } from "../plan-types";
 import { safeGroupColor } from "../editor/groups";
 import { LOCA_COLOR } from "./editor-context";
@@ -34,7 +34,9 @@ function setCursor(e: Konva.KonvaEventObject<MouseEvent>, cursor: string) {
 /** Salt okunur masa: dolgu rengi durumdan gelir; sürüklenmez, yalnızca seçilir. */
 export const PlanTableNode = memo(function PlanTableNode(p: PlanTableNodeProps) {
   const { table } = p;
-  const { width, height } = tableSize(table.shape, table.capacity);
+  // Kutu düzenleyici ve 3B sahneyle ortak kaynaktan gelir: kayıtlı `size`, loca kabini ve dikdörtgen oranı aynıdır.
+  const { width, height, round } = planTableBox(table);
+  const text = planTableLabel(table);
   const outlined = p.outlined === true;
   const stroke = p.selected
     ? SELECTED_STROKE
@@ -73,9 +75,9 @@ export const PlanTableNode = memo(function PlanTableNode(p: PlanTableNodeProps) 
       }}
     >
       {table.group ? (
-        <GroupRing width={width} height={height} round={table.shape === "round"} color={safeGroupColor(table.group.color)} />
+        <GroupRing width={width} height={height} round={round} color={safeGroupColor(table.group.color)} />
       ) : null}
-      {table.shape === "round" ? (
+      {round ? (
         <Circle radius={width / 2} {...common} />
       ) : (
         <Rect width={width} height={height} offsetX={width / 2} offsetY={height / 2} cornerRadius={6} {...common} />
@@ -85,21 +87,25 @@ export const PlanTableNode = memo(function PlanTableNode(p: PlanTableNodeProps) 
           text={table.label}
           width={width}
           offsetX={width / 2}
-          offsetY={10}
+          offsetY={text.showCapacity ? 10 : text.fontSize / 2}
           align="center"
+          wrap="none"
+          ellipsis
           fontStyle="bold"
-          fontSize={13}
+          fontSize={text.fontSize}
           fill="#ffffff"
         />
-        <Text
-          text={`${table.capacity} kişi`}
-          width={width}
-          offsetX={width / 2}
-          offsetY={-5}
-          align="center"
-          fontSize={10}
-          fill="#f1f5f9"
-        />
+        {text.showCapacity ? (
+          <Text
+            text={`${table.capacity} kişi`}
+            width={width}
+            offsetX={width / 2}
+            offsetY={-5}
+            align="center"
+            fontSize={10}
+            fill="#f1f5f9"
+          />
+        ) : null}
       </Group>
     </Group>
   );

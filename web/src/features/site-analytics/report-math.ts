@@ -90,6 +90,30 @@ export function heatTextColor(level: number): string {
   return level >= 3 ? "#0f172a" : "#f8fafc";
 }
 
+export type HeatBand = { level: number; from: number; to: number };
+
+/**
+ * Lejant için her basamağın kapsadığı değer aralığı (`heatLevel` ile aynı sınırlar). Sayım ölçütlerinde
+ * (`integer`) aralık tamsayıdır (`from`..`to` dahil) ve hiçbir tamsayının düşmediği basamaklar atlanır;
+ * oran ölçütünde aralık (`from`, `to`] biçimindedir.
+ */
+export function heatBands(max: number, integer: boolean): HeatBand[] {
+  if (!(max > 0)) return [];
+  const bands: HeatBand[] = [];
+  for (let level = 1; level <= HEAT_LEVELS; level += 1) {
+    const lower = ((level - 1) * max) / HEAT_LEVELS;
+    const upper = (level * max) / HEAT_LEVELS;
+    if (!integer) {
+      bands.push({ level, from: lower, to: upper });
+      continue;
+    }
+    const from = Math.floor(lower + 1e-9) + 1;
+    const to = Math.floor(upper + 1e-9);
+    if (from <= to) bands.push({ level, from, to });
+  }
+  return bands;
+}
+
 export type DaysOutPoint = { daysOut: number; viewers: number; purchases: number };
 
 /**

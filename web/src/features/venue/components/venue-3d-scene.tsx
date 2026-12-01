@@ -2,12 +2,12 @@
 
 import { Billboard, OrbitControls, Text } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide } from "three";
-import { effectiveTableSize } from "../editor/geometry";
+import { decorCenter, PLAN_PX_PER_UNIT, planDecorWorld, planTableWorld, planToWorld } from "../plan-geometry";
 import type { DecorElement, DecorLine } from "../schemas";
 import { LOCA_COLOR } from "./editor-context";
-import { floorElevation, floorLabel, tableDims } from "./table-visual";
+import { floorElevation, floorLabel } from "./table-visual";
 import { BALLROOM, BallroomFloor, BallroomLights, CameraRig, Chairs, Chandeliers, StageBeams, type ChairInstance } from "./venue-3d-ballroom";
 import {
   DIAMOND_LOCA_FLOOR_Y,
@@ -28,7 +28,7 @@ import { WALL_HEIGHT } from "./venue-3d-walls-geometry";
 import { dateToZonedWallClock } from "@/lib/time-zone";
 
 /** Tuvalde 50 piksel = 3B sahnede 1 birim (~1 metre). */
-const PX = 50;
+const PX = PLAN_PX_PER_UNIT;
 const LOCA_HEIGHT = 0.9;
 
 const HIGHLIGHT_COLOR = "#facc15";
@@ -53,14 +53,6 @@ export type Venue3DSceneProps = {
   canvas: { width: number; height: number };
   ariaLabel?: string;
 };
-
-/** Dekor öğesinin merkezini (dönüş sol-üst köşe çevresinde) ve açısını hesaplar. */
-function decorCenter(e: DecorElement): { x: number; y: number; angle: number } {
-  const angle = (e.rotation * Math.PI) / 180;
-  const cx = (e.width / 2) * Math.cos(angle) - (e.height / 2) * Math.sin(angle);
-  const cy = (e.width / 2) * Math.sin(angle) + (e.height / 2) * Math.cos(angle);
-  return { x: e.x + cx, y: e.y + cy, angle };
-}
 
 type Capture = () => string | null;
 
@@ -104,13 +96,12 @@ function Label({ text, position, size, flat = true }: { text: string; position: 
 type TableGeometry = { x: number; z: number; base: number; w: number; d: number; rot: number };
 
 function tableGeometry(table: SceneTable, toWorld: ToWorld, px = PX, diamond = false): TableGeometry {
-  const size = effectiveTableSize({ size: table.size, capacity: table.capacity, isLoca: table.isLoca });
-  const dims = tableDims(table.shape, table.isLoca, size);
-  const [x, z] = toWorld(table.x, table.y);
+  // Konum, alan ve açı 2B planla ortak dönüşümden gelir (`plan-geometry`).
+  const world = planTableWorld(table, toWorld, px);
   // Masa gövdesi plandaki alanından küçük çizilir; sandalyelerle birlikte o alana sığar, komşu masalarla iç içe girmez.
   const scale = table.isLoca ? 1 : TABLE_BODY_SCALE;
   const base = diamond ? (table.isLoca ? DIAMOND_LOCA_FLOOR_Y : 0) : floorElevation(table.floor);
-  return { x, z, base, w: (dims.width / px) * scale, d: (dims.height / px) * scale, rot: (-table.rotation * Math.PI) / 180 };
+  return { x: world.x, z: world.z, base, w: world.width * scale, d: world.depth * scale, rot: world.rotationY };
 }
 
 function Rings({ table, g }: { table: SceneTable; g: TableGeometry }) {
@@ -379,19 +370,19 @@ const DECOR_STYLE: Record<Exclude<DecorElement["kind"], "label" | "area">, { col
 };
 
 function DecorMesh({ element, toWorld, px, diamond }: { element: DecorElement; toWorld: ToWorld; px: number; diamond: boolean }) {
-  const c = decorCenter(element);
-  const [x, z] = toWorld(c.x, c.y);
+  const world = planDecorWorld(element, toWorld, px);
+  const { x, z } = world;
   const base = floorElevation(element.floor ?? 1);
   if (element.kind === "label") {
     return <Label text={element.label} position={[x, base + 0.02, z]} size={0.4} />;
   }
   const height = DECOR_HEIGHT[element.kind];
-  const w = element.width / px;
-  const d = element.height / px;
+  const w = world.width;
+  const d = world.depth;
   const style = element.kind === "area" ? null : DECOR_STYLE[element.kind];
   return (
     <group>
-      <group position={[x, base, z]} rotation={[0, -c.angle, 0]}>
+      <group position={[x, base, z]} rotation={[0, world.rotationY, 0]}>
         <mesh position={[0, height / 2, 0]} castShadow>
           <boxGeometry args={[w, height, d]} />
           {style ? (
@@ -426,9 +417,9 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
   const px = diamond ? DIAMOND_PX_PER_METER : PX;
   const w = diamond ? 64 : canvas.width / PX;
   const h = diamond ? 42 : canvas.height / PX;
-  const toWorld = useCallback<ToWorld>(
-    (x, y) => (diamond ? diamondToWorld(x, y) : [x / PX - w / 2, y / PX - h / 2]),
-    [diamond, w, h],
+  const toWorld = useMemo<ToWorld>(
+    () => (diamond ? diamondToWorld : planToWorld({ width: canvas.width, height: canvas.height }, PX)),
+    [diamond, canvas.width, canvas.height],
   );
   const floorCounts = useMemo(() => {
     const counts = new Map<number, number>();

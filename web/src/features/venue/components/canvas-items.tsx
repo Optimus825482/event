@@ -3,15 +3,15 @@
 import type Konva from "konva";
 import { memo } from "react";
 import { Circle, Group, Path, Rect, Text } from "react-konva";
-import { effectiveTableSize } from "../editor/geometry";
 import { FROZEN_TABLE_TITLE } from "../editor/lock";
 import type { EditorTable } from "../editor/store";
+import { planTableBox, planTableLabel } from "../plan-geometry";
 import type { DecorElement } from "../schemas";
 import { GroupRing } from "./group-ring";
 import { ICON_PATHS, resolveDecorStyle } from "./decor-style";
 import { LOCA_COLOR, tableShapeOf, type TableTypeOption } from "./editor-context";
 import { LocaBooth, TableBadges } from "./table-shapes";
-import { capacityColor, tableDims, VIP_BORDER, VIP_FILL } from "./table-visual";
+import { capacityColor, VIP_BORDER, VIP_FILL } from "./table-visual";
 
 const SELECTED_STROKE = "#facc15";
 
@@ -56,8 +56,8 @@ type TableNodeProps = ItemHandlers & {
 
 export const TableNode = memo(function TableNode({ table, type, selected, groupColor, muted = false, frozen = false, ...h }: TableNodeProps) {
   const shape = tableShapeOf(type);
-  const size = effectiveTableSize({ size: table.size, capacity: table.capacity, isLoca: table.isLoca });
-  const { width, height } = tableDims(shape, table.isLoca, size);
+  const { width, height } = planTableBox({ shape, capacity: table.capacity, isLoca: table.isLoca, size: table.size });
+  const { fontSize: labelPx, showCapacity } = planTableLabel({ shape, capacity: table.capacity, isLoca: table.isLoca, size: table.size });
   const byCapacity = capacityColor(table.capacity);
   const fill = table.isVip ? VIP_FILL : table.isLoca ? LOCA_COLOR : (type?.color ?? byCapacity.fill);
   const baseStroke = table.isVip ? VIP_BORDER : type ? "#0f172a" : byCapacity.border;
@@ -71,8 +71,6 @@ export const TableNode = memo(function TableNode({ table, type, selected, groupC
     shadowBlur: selected ? 8 : table.isVip ? 6 : 2,
     shadowOpacity: table.isVip ? 0.6 : 0.35,
   };
-  const labelPx = size <= 28 ? 8 : size <= 40 ? 11 : 13;
-  const showCapacity = !table.isLoca && size >= 44;
   return (
     <Group
       ref={(node) => h.register(table.key, node)}

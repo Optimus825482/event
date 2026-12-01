@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { tableSize } from "@/features/venue/editor/geometry";
 import { cn } from "@/lib/utils";
+import { buildPlanSketch, type SketchArea, type SketchTable } from "../plan-sketch";
 import {
-  HEAT_COLORS,
+  heatBands,
   HEAT_NEUTRAL,
   heatColor,
   heatLevel,
@@ -14,10 +14,12 @@ import {
   type TableHeatMetric,
   type TableSaleState,
 } from "../report-math";
-import type { PlanDecor, TableHeatReport, TableHeatRow } from "../tables";
+import type { TableHeatReport } from "../tables";
 
 // Salon ısı haritası: masalar seçili ölçüte göre tek tonlu ölçekle boyanır. Plan görseldir; sayıların erişilebilir
 // karşılığı alttaki tablodur (tablodaki masa düğmesi odaklanınca masa planda vurgulanır ve ipucu açılır).
+// Kroki uygulamanın 2B planı ve 3B sahnesiyle aynı geometriden üretilir (`plan-sketch` → `venue/plan-geometry`):
+// masalar kayıtlı boyut ve biçimiyle, sahne/bar/alan gibi öğeler soluk zemin olarak çizilir.
 
 const numberFormat = new Intl.NumberFormat("tr-TR");
 const percentFormat = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
@@ -29,7 +31,6 @@ const thClass = "px-3 py-2 text-right text-xs font-medium tracking-wide whitespa
 const tdClass = "px-3 py-2.5 text-right whitespace-nowrap text-slate-200 tabular-nums";
 
 const ACTIVE_STROKE = "#facc15";
-const PLAN_PADDING = 28;
 
 const METRICS: Record<TableHeatMetric, { label: string; description: string; unit: string }> = {
   ilgi: {
@@ -73,36 +74,6 @@ function formatMetric(value: number | null, metric: TableHeatMetric): string {
   return metric === "donusum" ? percentFormat.format(value) : numberFormat.format(value);
 }
 
-type Box = { x: number; y: number; width: number; height: number };
-
-/** Planın çizilecek kutusu: tuvalin tamamı değil, o kattaki masa ve dekorun çevresi (dar ekranda masalar büyük kalır). */
-function contentBox(tables: readonly TableHeatRow[], decor: readonly PlanDecor[], canvas: { width: number; height: number }): Box {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  const grow = (x1: number, y1: number, x2: number, y2: number) => {
-    minX = Math.min(minX, x1);
-    minY = Math.min(minY, y1);
-    maxX = Math.max(maxX, x2);
-    maxY = Math.max(maxY, y2);
-  };
-  for (const table of tables) {
-    const size = tableSize(table.shape, table.capacity);
-    // Döndürülmüş dikdörtgen masa da sığsın diye uzun kenar yarıçap alınır.
-    const reach = Math.max(size.width, size.height) / 2;
-    grow(table.x - reach, table.y - reach, table.x + reach, table.y + reach);
-  }
-  for (const item of decor) grow(item.x, item.y, item.x + item.width, item.y + item.height);
-  if (!Number.isFinite(minX)) return { x: 0, y: 0, width: canvas.width, height: canvas.height };
-  return {
-    x: minX - PLAN_PADDING,
-    y: minY - PLAN_PADDING,
-    width: maxX - minX + PLAN_PADDING * 2,
-    height: maxY - minY + PLAN_PADDING * 2,
-  };
-}
-
 /** Satış durumu yalnız renkle anlatılmaz: satılan masa taralı, rezerve masa noktalı, kısmen satılan kesik çerçevelidir. */
 function SaleMarkerDefs({ id }: { id: string }) {
   return (
@@ -126,13 +97,13 @@ function TableShapeNode({
   strokeWidth,
   dashed,
 }: {
-  table: TableHeatRow;
+  table: SketchTable;
   fill: string;
   stroke: string;
   strokeWidth: number;
   dashed?: boolean;
 }) {
-  const { width, height } = tableSize(table.shape, table.capacity);
+  const { width, height } = table;
   const common = {
     fill,
     stroke,
@@ -141,10 +112,58 @@ function TableShapeNode({
     // Ölçüt değişince renk yumuşak geçer; hareket yoktur, bu yüzden azaltılmış harekette de kalır.
     style: { transition: "fill 200ms ease" },
   };
-  return table.shape === "round" ? (
+  return table.round ? (
     <circle r={width / 2} {...common} />
   ) : (
-    <rect x={-width / 2} y={-height / 2} width={width} height={height} rx={6} {...common} />
+    <rect x={-width / 2} y={-height / 2} width={width} height={height} rx={table.isLoca ? 4 : 6} {...common} />
+  );
+}
+
+/** Masa olmayan öğeler: ısı renkleriyle yarışmasın diye soluk ve nötr; tür, dolgu ve çerçeve biçimiyle ayrılır. */
+const AREA_STYLE: Record<SketchArea["kind"], { fill: string; stroke: string; dash?: string; text: string }> = {
+  stage: { fill: "#1e293b", stroke: "#64748b", text: "#cbd5e1" },
+  catwalk: { fill: "#1e293b", stroke: "#64748b", text: "#cbd5e1" },
+  bar: { fill: "#172033", stroke: "#475569", text: "#94a3b8" },
+  area: { fill: "rgba(148,163,184,0.06)", stroke: "#475569", dash: "6 4", text: "#94a3b8" },
+  wall: { fill: "#475569", stroke: "none", text: "#94a3b8" },
+  label: { fill: "none", stroke: "none", text: "#94a3b8" },
+};
+
+function AreaNode({ area }: { area: SketchArea }) {
+  const style = AREA_STYLE[area.kind];
+  const cx = area.x + area.width / 2;
+  const cy = area.y + area.height / 2;
+  return (
+    <g transform={`rotate(${area.rotation} ${area.x} ${area.y})`}>
+      {area.kind !== "label" && (
+        <rect
+          x={area.x}
+          y={area.y}
+          width={area.width}
+          height={area.height}
+          rx={area.kind === "wall" ? 0 : 4}
+          fill={style.fill}
+          stroke={style.stroke}
+          strokeWidth={1.5}
+          strokeDasharray={style.dash}
+        />
+      )}
+      {area.label && (
+        <text
+          x={cx}
+          y={cy}
+          transform={area.label.vertical ? `rotate(-90 ${cx} ${cy})` : undefined}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={area.label.size}
+          fontWeight={area.kind === "stage" ? 600 : 500}
+          fill={style.text}
+          className="pointer-events-none select-none"
+        >
+          {area.label.text}
+        </text>
+      )}
+    </g>
   );
 }
 
@@ -179,9 +198,10 @@ export function TableHeatmap({ report, initialMetric }: { report: TableHeatRepor
     [report.tables, metric],
   );
   const max = Math.max(0, ...[...values.values()].map((value) => value ?? 0));
-  const floorTables = report.tables.filter((table) => table.floor === floor);
-  const floorDecor = report.decor.filter((item) => item.floor === floor);
-  const box = contentBox(floorTables, floorDecor, report.canvas);
+  const sketch = useMemo(() => buildPlanSketch(report, floor), [report, floor]);
+  const box = sketch.viewBox;
+  const tableById = useMemo(() => new Map(report.tables.map((table) => [table.tableId, table])), [report.tables]);
+  const bands = heatBands(max, metric !== "donusum");
   const sorted = useMemo(
     () =>
       [...report.tables].sort(
@@ -247,67 +267,81 @@ export function TableHeatmap({ report, initialMetric }: { report: TableHeatRepor
           role="img"
           aria-label={`${report.event.name} salon planı: masalar “${METRICS[metric].label}” ölçütüne göre renklendirilmiştir. Sayılar aşağıdaki tabloda.`}
           viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
+          preserveAspectRatio="xMidYMid meet"
           className="block max-h-[70vh] w-full touch-manipulation"
           onPointerLeave={() => setActiveId(null)}
         >
           <SaleMarkerDefs id={patternId} />
           <g aria-hidden="true">
-            {floorDecor.map((item) => (
-              <g key={item.id} transform={`rotate(${item.rotation} ${item.x} ${item.y})`}>
-                <rect x={item.x} y={item.y} width={item.width} height={item.height} rx={4} fill="#1e293b" stroke="#475569" strokeWidth={1.5} />
-                {item.label && item.kind !== "wall" && (
-                  <text
-                    x={item.x + item.width / 2}
-                    y={item.y + item.height / 2}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize={Math.max(11, Math.min(18, item.height / 2.5))}
-                    fill="#94a3b8"
-                  >
-                    {item.label}
-                  </text>
-                )}
-              </g>
+            <rect x={sketch.hall.x} y={sketch.hall.y} width={sketch.hall.width} height={sketch.hall.height} fill="#0b1220" stroke="#334155" strokeWidth={1.5} />
+            {sketch.areas.map((area) => (
+              <AreaNode key={area.id} area={area} />
             ))}
-            {floorTables.map((table) => {
-              const level = heatLevel(values.get(table.tableId) ?? null, max);
-              const isActive = table.tableId === activeId;
-              const { width } = tableSize(table.shape, table.capacity);
+            {sketch.lines.map((line) => (
+              <line key={line.id} x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} stroke="#64748b" strokeWidth={Math.min(line.width, 3)} strokeLinecap="round" />
+            ))}
+            {sketch.tables.map((table) => {
+              const row = tableById.get(table.id);
+              const value = values.get(table.id) ?? null;
+              const level = heatLevel(value, max);
+              const isActive = table.id === activeId;
+              const saleMark = row?.saleState === "sold" || row?.saleState === "reserved" ? row.saleState : null;
+              // Desenli (satılan/rezerve) masada yazı her basamakta açık renk + koyu konturla okunur.
+              const textFill = saleMark ? "#f8fafc" : level === 0 ? "#e2e8f0" : heatTextColor(level);
+              const textProps = {
+                textAnchor: "middle" as const,
+                dominantBaseline: "central" as const,
+                fill: textFill,
+                stroke: saleMark ? "#020617" : "none",
+                strokeWidth: 2.5,
+                paintOrder: "stroke",
+                className: "pointer-events-none select-none",
+              };
+              // Renk tek başına anlam taşımaz: sığan masada ölçüt değeri etiketin altında da yazar.
+              const withValue = table.showValue && level > 0;
               return (
                 <g
-                  key={table.tableId}
+                  key={table.id}
                   transform={`translate(${table.x} ${table.y}) rotate(${table.rotation})`}
                   className="cursor-pointer"
                   onPointerEnter={(event) => {
-                    if (event.pointerType === "mouse") setActiveId(table.tableId);
+                    if (event.pointerType === "mouse") setActiveId(table.id);
                   }}
-                  onClick={() => setActiveId(isActive ? null : table.tableId)}
+                  onClick={() => setActiveId(isActive ? null : table.id)}
                 >
                   <TableShapeNode
                     table={table}
                     fill={heatColor(level)}
                     stroke={isActive ? ACTIVE_STROKE : "#cbd5e1"}
-                    strokeWidth={isActive ? 4 : 1.5}
-                    dashed={!isActive && table.saleState === "partial"}
+                    strokeWidth={isActive ? 3 : 1}
+                    dashed={!isActive && row?.saleState === "partial"}
                   />
-                  {(table.saleState === "sold" || table.saleState === "reserved") && (
-                    <TableShapeNode table={table} fill={`url(#${patternId}-${table.saleState})`} stroke="none" strokeWidth={0} />
+                  {saleMark && <TableShapeNode table={table} fill={`url(#${patternId}-${saleMark})`} stroke="none" strokeWidth={0} />}
+                  {table.isLoca && (
+                    // Loca kabini: üst kenardaki sırtlık çizgisi locayı dikdörtgen masadan ayırır.
+                    <line
+                      x1={-table.width / 2 + 5}
+                      x2={table.width / 2 - 5}
+                      y1={-table.height / 2 + 4.5}
+                      y2={-table.height / 2 + 4.5}
+                      stroke={textFill}
+                      strokeOpacity={0.55}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      className="pointer-events-none"
+                    />
                   )}
-                  {table.label.length * 6.6 <= width - 4 && (
-                    <text
-                      transform={`rotate(${-table.rotation})`}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={11}
-                      fontWeight={600}
-                      fill={level === 0 ? "#e2e8f0" : heatTextColor(level)}
-                      stroke={table.saleState === "sold" || table.saleState === "reserved" ? "#020617" : "none"}
-                      strokeWidth={2.5}
-                      paintOrder="stroke"
-                      className="pointer-events-none select-none"
-                    >
-                      {table.label}
-                    </text>
+                  {table.labelSize !== null && (
+                    <g transform={`rotate(${-table.rotation})`}>
+                      <text y={withValue ? -table.labelSize * 0.55 : 0} fontSize={table.labelSize} fontWeight={600} {...textProps}>
+                        {table.label}
+                      </text>
+                      {withValue && (
+                        <text y={table.labelSize * 0.6} fontSize={table.labelSize * 0.85} fontWeight={500} {...textProps}>
+                          {formatMetric(value, metric)}
+                        </text>
+                      )}
+                    </g>
                   )}
                 </g>
               );
@@ -352,21 +386,21 @@ export function TableHeatmap({ report, initialMetric }: { report: TableHeatRepor
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
-        <span className="flex items-center gap-1.5">
-          <span>Az</span>
-          <span aria-hidden="true" className="flex overflow-hidden rounded-sm border border-slate-500">
-            {HEAT_COLORS.map((color) => (
-              <span key={color} className="h-3 w-5" style={{ backgroundColor: color }} />
-            ))}
-          </span>
-          <span>
-            Çok ({formatMetric(max, metric)} {METRICS[metric].unit})
-          </span>
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-slate-300" style={{ backgroundColor: HEAT_NEUTRAL }} />
-          Veri yok
-        </span>
+        <ul aria-label={`Renk ölçeği: ${METRICS[metric].label} (${METRICS[metric].unit})`} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {bands.map((band) => (
+            <li key={band.level} className="flex items-center gap-1.5 tabular-nums">
+              <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-slate-500" style={{ backgroundColor: heatColor(band.level) }} />
+              {metric !== "donusum" && band.from === band.to
+                ? formatMetric(band.from, metric)
+                : `${formatMetric(band.from, metric)}–${formatMetric(band.to, metric)}`}
+            </li>
+          ))}
+          {bands.length > 0 && <li className="text-slate-500">{METRICS[metric].unit}</li>}
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-3 w-5 rounded-sm border border-slate-300" style={{ backgroundColor: HEAT_NEUTRAL }} />
+            Veri yok
+          </li>
+        </ul>
         {(["sold", "reserved", "partial"] as const).map((state) => (
           <span key={state} className="flex items-center gap-1.5">
             <SaleSwatch state={state} patternId={patternId} />

@@ -29,7 +29,8 @@ describe("herkese açık masa görünümü", () => {
     ]);
     expect(Object.keys(view!.tables[0]!).sort()).toEqual(["id", "label", "seats"]);
     for (const t of view!.plan.tables) {
-      expect(Object.keys(t).sort()).toEqual(["capacity", "color", "id", "isLoca", "label", "rotation", "shape", "x", "y"]);
+      // `size` ve `floor` yalnız çizim geometrisidir (masa planda düzenleyicideki boyutuyla görünsün diye).
+      expect(Object.keys(t).sort()).toEqual(["capacity", "color", "floor", "id", "isLoca", "label", "rotation", "shape", "size", "x", "y"]);
     }
   });
 

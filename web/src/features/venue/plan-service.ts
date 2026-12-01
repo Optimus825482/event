@@ -61,6 +61,8 @@ export async function loadFloorPlan(db: Db | Tx, eventId: string): Promise<{ eve
       rotation: row.rotation,
       isLoca: row.isLoca,
       shape: shapeOf(type?.shape),
+      size: row.size,
+      floor: row.floor,
       color: type?.color ?? null,
       group: groupOf.get(row.id) ?? null,
       category: row.saleCategory,

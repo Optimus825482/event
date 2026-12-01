@@ -11,6 +11,10 @@ export type PlanTable = {
   rotation: number;
   isLoca: boolean;
   shape: TableShape;
+  /** Çizim boyutu (px); yoksa/`null` ise kapasiteden türetilir (düzenleyicideki `size`). */
+  size?: number | null;
+  /** Kat; yoksa zemin kat (1). */
+  floor?: number;
   /** Masa tipinin rengi; tipsiz masada `null`. */
   color: string | null;
   /** Ekip masa grubu (varsa); planda masanın çevresine grup renginde halka çizilir. */

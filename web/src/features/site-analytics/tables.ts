@@ -33,6 +33,8 @@ export type TableHeatRow = TableInterest & {
   rotation: number;
   shape: TableShape;
   isLoca: boolean;
+  /** Düzenleyicide verilen çizim boyutu (px); yoksa kapasiteden türetilir. */
+  size?: number | null;
   capacity: number;
   category: SaleCategory;
   /** Kategorinin kesin koltuk fiyatı; belirlenmemişse `null`. */
@@ -58,10 +60,14 @@ export type PlanDecor = {
   floor: number;
 };
 
+export type PlanLine = { id: string; x1: number; y1: number; x2: number; y2: number; color: string; width: number; floor: number };
+
 export type TableHeatReport = {
   event: { eventId: string; name: string; startsAt: string };
   canvas: { width: number; height: number };
   decor: PlanDecor[];
+  /** Ayırıcı çizgiler; eski planlarda yoktur. */
+  lines?: PlanLine[];
   tables: TableHeatRow[];
   /** Ne kimliği ne etiketi güncel planda bulunan masalara ait olaylar (etiket bazında). */
   unmatched: ({ label: string } & TableInterest)[];
@@ -137,6 +143,7 @@ export async function getTableHeatReport(
       rotation: eventTables.rotation,
       shape: tableTypes.shape,
       isLoca: eventTables.isLoca,
+      size: eventTables.size,
       capacity: eventTables.capacity,
       category: eventTables.saleCategory,
       allocation: eventTables.allocation,
@@ -201,6 +208,16 @@ export async function getTableHeatReport(
       label: item.label,
       floor: item.floor ?? 1,
     })),
+    lines: (decor.lines ?? []).map((line) => ({
+      id: line.id,
+      x1: line.x1,
+      y1: line.y1,
+      x2: line.x2,
+      y2: line.y2,
+      color: line.color,
+      width: line.width,
+      floor: line.floor ?? 1,
+    })),
     tables: tableRows.map((row) => {
       const interest = interestById.get(row.tableId);
       const sellableSeats = row.sellableSeats ?? row.capacity;
@@ -215,6 +232,7 @@ export async function getTableHeatReport(
         rotation: row.rotation,
         shape: shapeOf(row.shape),
         isLoca: row.isLoca,
+        size: row.size,
         capacity: row.capacity,
         category: row.category,
         seatPrice: prices[row.category].finalPrice,
