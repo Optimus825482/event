@@ -1,0 +1,3 @@
+ALTER TABLE "event_finance_items" ADD COLUMN "vat_rate" numeric(4, 2);--> statement-breakpoint
+ALTER TABLE "event_finance_items" ADD COLUMN "withholding_rate" numeric(4, 2);--> statement-breakpoint
+ALTER TABLE "event_finance_items" ADD CONSTRAINT "event_finance_items_tax_rates_valid" CHECK (("event_finance_items"."vat_rate" IS NULL OR "event_finance_items"."vat_rate" >= 0) AND ("event_finance_items"."withholding_rate" IS NULL OR "event_finance_items"."withholding_rate" >= 0) AND (("event_finance_items"."vat_rate" IS NULL AND "event_finance_items"."withholding_rate" IS NULL) OR ("event_finance_items"."category" = 'artist_fee' AND "event_finance_items"."direction" = 'expense')));

@@ -52,6 +52,9 @@ export const eventFinanceItems = pgTable(
     /** `fixed`: tutar elle girilir. `per_guest`: tutar = `unit_amount` × kişi sayısı (okurken hesaplanır). */
     basis: text("basis").$type<FinanceBasis>().notNull().default("fixed"),
     unitAmount: numeric("unit_amount", { precision: 12, scale: 2 }),
+    /** Yalnızca sanatçı ücretinde: yüzde oranlar. Vergi satırları saklanmaz, okurken net ücretten türetilir. */
+    vatRate: numeric("vat_rate", { precision: 4, scale: 2 }),
+    withholdingRate: numeric("withholding_rate", { precision: 4, scale: 2 }),
     /** Kalemi giren departman; F&B kendi panelinden yalnızca `fnb` kaynaklı kalemleri yönetir. */
     source: text("source").$type<FinanceSource>().notNull().default("entertainment"),
     vendor: text("vendor"),
@@ -76,6 +79,10 @@ export const eventFinanceItems = pgTable(
     check(
       "event_finance_items_unit_amount_valid",
       sql`(${t.basis} = 'fixed' AND ${t.unitAmount} IS NULL) OR (${t.basis} = 'per_guest' AND ${t.unitAmount} IS NOT NULL AND ${t.unitAmount} >= 0)`,
+    ),
+    check(
+      "event_finance_items_tax_rates_valid",
+      sql`(${t.vatRate} IS NULL OR ${t.vatRate} >= 0) AND (${t.withholdingRate} IS NULL OR ${t.withholdingRate} >= 0) AND ((${t.vatRate} IS NULL AND ${t.withholdingRate} IS NULL) OR (${t.category} = 'artist_fee' AND ${t.direction} = 'expense'))`,
     ),
     index("event_finance_items_event_sort_idx").on(t.eventId, t.sortOrder),
   ],
