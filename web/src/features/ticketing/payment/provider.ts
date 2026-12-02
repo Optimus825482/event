@@ -1,4 +1,5 @@
-export type PaymentRequest = { provider: "demo"; action: "approve" | "decline" };
+/** `transfer`: açık bilet aktarımı; ödeme daha önce alınmıştır (bkz. `ticketing/transfers.ts`). */
+export type PaymentRequest = { provider: "demo"; action: "approve" | "decline" } | { provider: "transfer" };
 
 export type PaymentResult = { outcome: "approved" | "declined"; providerRef: string };
 

@@ -34,6 +34,7 @@ function fakeOrganization(): Organization {
     shifts: [],
     staff: [],
     reviewHints: {},
+    sameDayDuties: [],
     supervisorNames: {},
     locaStaffing: [],
     sectionHeads: [],

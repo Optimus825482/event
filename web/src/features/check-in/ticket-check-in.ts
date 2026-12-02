@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { ticketStatusSql } from "@/db/sql-fragments";
 import { joinFullName } from "@/lib/full-name";
-import { eventSaleSettings, eventTables, orders, tableSeatSlots, tickets, users } from "@/db/schema";
+import { eventSaleSettings, eventTables, orders, tableSeatSlots, tickets, users, type TicketStatus } from "@/db/schema";
 import { seatNoShown } from "@/domain/seating";
 import type { EventRow } from "@/features/events/service";
 import { DomainError } from "@/lib/action";
@@ -41,7 +41,7 @@ export async function readTicketCheckIn(
   tx: Tx,
   ticketId: string,
   outcome: CheckInOutcome,
-): Promise<{ status: "held" | "issued" | "expired"; response: CheckInSuccess | null }> {
+): Promise<{ status: TicketStatus; response: CheckInSuccess | null }> {
   const [row] = await tx
     .select({
       status: ticketStatusSql(),
@@ -108,5 +108,7 @@ export async function checkInTicket(
     return response;
   }
   if (status === "held") throw new DomainError("conflict", CHECK_IN_MSG.ticketUnpaid);
+  if (status === "open") throw new DomainError("conflict", CHECK_IN_MSG.ticketOpen);
+  if (status === "cancelled") throw new DomainError("conflict", CHECK_IN_MSG.ticketCancelled);
   throw new DomainError("conflict", CHECK_IN_MSG.ticketExpired);
 }

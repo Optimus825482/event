@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SALES_DECISIONS } from "@/domain/event-cancellation";
 import { EVENT_STATUSES } from "@/domain/event-status";
 
 /** Form alanları boş string gönderebilir; boş değer "yok" demektir. */
@@ -70,7 +71,11 @@ export const updateEventSchema = z
 export const changeEventStatusSchema = z.object({
   id: z.uuid(),
   status: z.enum(EVENT_STATUSES, { error: "Geçersiz durum" }),
+  /** Yalnızca iptalde: satılmış biletler için karar (bkz. `cancellation.ts`). */
+  sales: z.enum(SALES_DECISIONS, { error: "Geçersiz karar" }).optional(),
 });
+
+export const cancellationSummarySchema = z.object({ id: z.uuid() });
 
 /** Değerlendirme anahtarları: en az biri verilmeli. */
 export const reviewSettingsSchema = z

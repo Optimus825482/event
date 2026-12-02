@@ -14,6 +14,7 @@ export type CurrencyTotals = RateCounts & {
   actualExpense: string;
   estimatedOtherIncome: string;
   actualOtherIncome: string;
+  casinoShare: string;
   netActual: string;
   rates: ArchiveRates;
 };
@@ -37,6 +38,7 @@ function emptyTotals(currency: string): CurrencyTotals {
     actualExpense: "0.00",
     estimatedOtherIncome: "0.00",
     actualOtherIncome: "0.00",
+    casinoShare: "0.00",
     netActual: "0.00",
     rates: { occupancy: null, attendance: null, noShow: null },
   };
@@ -62,13 +64,14 @@ export function totalsByCurrency(rows: readonly Omit<ArchiveSummary, "details">[
     t.actualExpense = addMoney(t.actualExpense, row.actualExpense);
     t.estimatedOtherIncome = addMoney(t.estimatedOtherIncome, row.estimatedOtherIncome);
     t.actualOtherIncome = addMoney(t.actualOtherIncome, row.actualOtherIncome);
+    t.casinoShare = addMoney(t.casinoShare, row.casinoShare);
     byCurrency.set(row.currency, t);
   }
   return [...byCurrency.values()]
     .sort((a, b) => (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0))
     .map((t) => ({
       ...t,
-      netActual: subMoney(addMoney(t.ticketRevenue, t.actualOtherIncome), t.actualExpense),
+      netActual: subMoney(addMoney(t.ticketRevenue, t.actualOtherIncome, t.casinoShare), t.actualExpense),
       rates: archiveRates(t),
     }));
 }

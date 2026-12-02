@@ -7,9 +7,10 @@ const BASE = "inline-flex items-center rounded-full border px-2 py-0.5 text-xs f
 const STATUS_TONES = {
   paid: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300",
   pending: "border-amber-400/50 bg-amber-500/15 text-amber-300",
+  cancelled: "border-red-400/50 bg-red-500/15 text-red-300",
 } as const;
 
-export function OrderStatusBadge({ status, className }: { status: "pending" | "paid"; className?: string }) {
+export function OrderStatusBadge({ status, className }: { status: "pending" | "paid" | "cancelled"; className?: string }) {
   return <span className={cn(BASE, STATUS_TONES[status], className)}>{orderStatusLabel(status)}</span>;
 }
 

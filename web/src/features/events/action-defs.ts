@@ -2,12 +2,14 @@ import type { z } from "zod";
 import { db } from "@/db/client";
 import type { ActionOptions } from "@/lib/action";
 import {
+  cancellationSummarySchema,
   changeEventStatusSchema,
   createEventSchema,
   deleteEventSchema,
   reviewSettingsSchema,
   updateEventSchema,
 } from "./schemas";
+import { getCancellationSummary } from "./cancellation";
 import { changeEventStatus, createEvent, deleteEvent, setReviewSettings, updateEvent } from "./service";
 
 /** Seçenek nesnesine bağlam türlerini verir (handler parametreleri çıkarılır). */
@@ -46,6 +48,13 @@ export const eventActionDefs = {
       const event = await changeEventStatus(db, actor, input);
       return { id: event.id, status: event.status };
     },
+  }),
+  /** İptal penceresinin özeti; yetki denetimi serviste (yalnız Entertainment yöneticisi ve admin). */
+  cancellationSummary: def({
+    module: "events",
+    verb: "edit",
+    input: cancellationSummarySchema,
+    handler: async ({ actor, input }) => getCancellationSummary(db, actor, input.id),
   }),
   reviewSettings: def({
     module: "reviews",

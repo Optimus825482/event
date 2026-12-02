@@ -2,7 +2,10 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { eventArchives, eventExtraStaff, eventStaffAssignments, eventTables, events, orders, reservations, tickets } from "@/db/schema";
+import { toArchiveListRow } from "@/features/archive/read";
 import { archiveEvent, buildArchiveSnapshot } from "@/features/archive/snapshot";
+import { saveFinancePlan } from "@/features/finance/plan-service";
+import { financePlanSchema } from "@/features/finance/schemas";
 import { addFinanceItem, checkInTicket, getArchiveRow, seedScenario } from "../../helpers/archive";
 import { managerActor, persistActor } from "../../helpers/actors";
 import { truncateAll } from "../../helpers/db";
@@ -131,6 +134,26 @@ describe("arşiv anlık görüntüsü", () => {
     expect(await db.select().from(eventStaffAssignments).where(eq(eventStaffAssignments.eventId, s.event.id))).toHaveLength(4);
     expect(await db.select().from(eventExtraStaff).where(eq(eventExtraStaff.eventId, s.event.id))).toHaveLength(3);
     expect((await build(s.event.id)).fnbStaffCount).toBe(4);
+  });
+
+  it("Casino payı gelir sayılır, otomatik gider kalemi giderden düşülür; net finans ekranıyla aynıdır", async () => {
+    const event = await f.createEvent(db, { status: "completed" });
+    await f.createTable(db, event.id, { allocation: "casino", capacity: 10 });
+    const ent = await persistActor(db, managerActor("entertainment"));
+    await saveFinancePlan(
+      db,
+      ent,
+      financePlanSchema.parse({ eventId: event.id, targetProfit: "0", casinoCostMode: "transfer", casinoTransferPrice: "100" }),
+    );
+    await addFinanceItem(db, event.id, { direction: "expense", category: "production", label: "Sahne", estimatedAmount: "400.00", actualAmount: "400.00" });
+
+    const snap = await build(event.id);
+    // Pay 10 × 100 = 1000; otomatik kalem gider toplamında sayılmaz.
+    expect(snap).toMatchObject({ casinoShare: "1000.00", estimatedExpense: "400.00", actualExpense: "400.00" });
+
+    await db.transaction((tx) => archiveEvent(tx, event.id, null));
+    const row = await getArchiveRow(db, event.id);
+    expect(toArchiveListRow(row!).netActual).toBe("600.00");
   });
 
   it("no_show sayımı: açık no_show ve pending gelmemiş sayılır, iptal sayılmaz", async () => {

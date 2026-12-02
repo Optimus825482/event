@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { customers, reservations } from "@/db/schema";
+import type { Tx } from "@/db/client";
 import { canTransitionReservation } from "@/domain/reservation-status";
 import type { Actor } from "@/features/auth/session";
 import { DomainError } from "@/lib/action";
@@ -124,22 +125,31 @@ export async function markNoShows(db: Executor, actor: Actor, input: EventIdInpu
     if (event.status !== "completed") {
       throw new DomainError("conflict", "Gelmedi işareti yalnızca tamamlanmış etkinlikte verilebilir");
     }
-    const result = await tx.execute<{ updated: number }>(sql`
-      with flipped as (
-        update ${reservations} set status = 'no_show', updated_at = now()
-        where event_id = ${event.id} and status in ('pending', 'confirmed')
-        returning customer_id
-      ), per_customer as (
-        select customer_id, count(*)::int as n from flipped group by customer_id
-      ), bumped as (
-        update ${customers} as c set no_show_count = c.no_show_count + p.n, updated_at = now()
-        from per_customer as p where c.id = p.customer_id
-        returning c.id
-      )
-      select (select count(*) from flipped)::int as updated, (select count(*) from bumped)::int as customers
-    `);
-    const updated = result.rows[0]?.updated ?? 0;
-    if (updated > 0) await publishReservationChange(tx, event.id);
-    return { updated };
+    return { updated: await flipNoShows(tx, event.id) };
   });
+}
+
+/**
+ * Etkinliğin bekleyen/onaylı rezervasyonlarını `no_show` yapar, müşteri sayaçlarını artırır ve değişikliği
+ * yayınlar. Yetki ve etkinlik durumu denetimi çağırana aittir: elle işaretleme (`markNoShows`) ile etkinlik
+ * tamamlanması (elle ya da otomatik) aynı ifadeyi kullanır. Dönen değer işaretlenen rezervasyon sayısıdır.
+ */
+export async function flipNoShows(tx: Tx, eventId: string): Promise<number> {
+  const result = await tx.execute<{ updated: number }>(sql`
+    with flipped as (
+      update ${reservations} set status = 'no_show', updated_at = now()
+      where event_id = ${eventId} and status in ('pending', 'confirmed')
+      returning customer_id
+    ), per_customer as (
+      select customer_id, count(*)::int as n from flipped group by customer_id
+    ), bumped as (
+      update ${customers} as c set no_show_count = c.no_show_count + p.n, updated_at = now()
+      from per_customer as p where c.id = p.customer_id
+      returning c.id
+    )
+    select (select count(*) from flipped)::int as updated, (select count(*) from bumped)::int as customers
+  `);
+  const updated = result.rows[0]?.updated ?? 0;
+  if (updated > 0) await publishReservationChange(tx, eventId);
+  return updated;
 }

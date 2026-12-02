@@ -1,3 +1,4 @@
+import { canCancelEvents } from "@/features/events/cancellation";
 import { Palette } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -73,6 +74,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                   canDelete={can(actor, "events", "delete")}
                   deletable={event.status === "draft" && event.reservationCount === 0}
                   saleOpened={saleOpened}
+                  canCancel={canCancelEvents(actor)}
                 />
                 {editable ? (
                   <EventEditDialog

@@ -11,6 +11,9 @@ const TICKET_STATUS = {
   held: { label: "Tutuluyor", tone: "border-amber-400/50 bg-amber-500/15 text-amber-300" },
   issued: { label: "Kesildi", tone: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300" },
   expired: { label: "Süresi doldu", tone: "border-border text-muted-foreground" },
+  open: { label: "Açık bilet", tone: "border-sky-400/50 bg-sky-500/15 text-sky-300" },
+  cancelled: { label: "İptal edildi", tone: "border-red-400/50 bg-red-500/15 text-red-300" },
+  transferred: { label: "Aktarıldı", tone: "border-violet-400/50 bg-violet-500/15 text-violet-300" },
 } as const;
 
 const OUTCOME_LABELS = { approved: "Onaylandı", declined: "Reddedildi", error: "Hata" } as const;

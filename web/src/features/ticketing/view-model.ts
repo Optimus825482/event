@@ -16,7 +16,8 @@ export function occupancyTone(row: Occupancy): "empty" | "partial" | "full" {
   return taken >= row.seats ? "full" : "partial";
 }
 
-export function orderStatusLabel(status: "pending" | "paid"): string {
+export function orderStatusLabel(status: "pending" | "paid" | "cancelled"): string {
+  if (status === "cancelled") return "İptal edildi";
   return status === "paid" ? "Ödendi" : "Tutuluyor";
 }
 

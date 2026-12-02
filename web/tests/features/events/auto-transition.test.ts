@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { eventArchives, events, notifications, systemSettings } from "@/db/schema";
+import { customers, eventArchives, events, notifications, reservations, systemSettings } from "@/db/schema";
 import { advanceEventLifecycle, remindCasinoRelease } from "@/features/events/auto-transition";
 import { truncateAll } from "../../helpers/db";
 import * as f from "../../helpers/factories";
@@ -48,6 +48,34 @@ describe("advanceEventLifecycle", () => {
     const [row] = await db.select().from(events).where(eq(events.id, ev.id));
     expect(row?.status).toBe("published");
     expect(await db.select().from(notifications)).toHaveLength(0);
+  });
+
+  it("tamamlarken girişi yapılmamış rezervasyonları gelmedi işaretler; giriş yapmış ve iptal edilmişe dokunmaz", async () => {
+    const ev = await f.createEvent(db, {
+      status: "active",
+      startsAt: new Date(NOW.getTime() - 4 * HOUR),
+      endsAt: new Date(NOW.getTime() - 2 * HOUR),
+    });
+    const customer = await f.createCustomer(db);
+    const mk = async (status: "confirmed" | "pending" | "checked_in" | "cancelled") => {
+      const table = await f.createTable(db, ev.id);
+      return f.createReservation(db, { eventId: ev.id, tableId: table.id, customerId: customer.id, status });
+    };
+    const confirmed = await mk("confirmed");
+    const pending = await mk("pending");
+    const checkedIn = await mk("checked_in");
+    const cancelled = await mk("cancelled");
+
+    expect(await advanceEventLifecycle(NOW)).toEqual({ started: 0, completed: 1 });
+
+    const rows = await db.select({ id: reservations.id, status: reservations.status }).from(reservations);
+    const status = (id: string) => rows.find((r) => r.id === id)?.status;
+    expect(status(confirmed.id)).toBe("no_show");
+    expect(status(pending.id)).toBe("no_show");
+    expect(status(checkedIn.id)).toBe("checked_in");
+    expect(status(cancelled.id)).toBe("cancelled");
+    const [c] = await db.select({ n: customers.noShowCount }).from(customers).where(eq(customers.id, customer.id));
+    expect(c?.n).toBe(2);
   });
 
   it("bitiş gecikmesi geçen aktif etkinliği tamamlar, arşivler ve bildirir", async () => {

@@ -15,7 +15,7 @@ export function periodSheets(report: PeriodReport): SheetSpec[] {
       headers: [
         "Etkinlik", "Tarih", "Sanatçı", "Tür", "Para birimi", "Satılabilir sandalye", "Satılan bilet", "Demo bilet",
         "Bilet geliri", "Demo bilet geliri", "Sanatçı ücreti", "Tahmini gider", "Gerçekleşen gider",
-        "Tahmini diğer gelir", "Gerçekleşen diğer gelir", "Net (gerçekleşen)", "Casino masa", "Rezervasyon",
+        "Tahmini diğer gelir", "Gerçekleşen diğer gelir", "Casino payı", "Net (gerçekleşen)", "Casino masa", "Rezervasyon",
         "No-show", "Beklenen misafir", "Giriş yapan misafir", "Giriş yapan bilet", "F&B personel", "Doluluk %",
         "Katılım %", "No-show %",
       ],
@@ -35,6 +35,7 @@ export function periodSheets(report: PeriodReport): SheetSpec[] {
         money(r.actualExpense),
         money(r.estimatedOtherIncome),
         money(r.actualOtherIncome),
+        money(r.casinoShare),
         money(r.netActual),
         r.casinoTableCount,
         r.reservationCount,
@@ -47,15 +48,15 @@ export function periodSheets(report: PeriodReport): SheetSpec[] {
         r.rates.attendance,
         r.rates.noShow,
       ]),
-      moneyColumns: [9, 10, 11, 12, 13, 14, 15, 16],
-      percentColumns: [24, 25, 26],
+      moneyColumns: [9, 10, 11, 12, 13, 14, 15, 16, 17],
+      percentColumns: [25, 26, 27],
     },
     {
       name: "Toplamlar",
       headers: [
         "Para birimi", "Etkinlik sayısı", "Satılan bilet", "Demo bilet", "Bilet geliri", "Demo bilet geliri",
         "Sanatçı ücreti", "Tahmini gider", "Gerçekleşen gider", "Tahmini diğer gelir", "Gerçekleşen diğer gelir",
-        "Net (gerçekleşen)", "Doluluk %", "Katılım %", "No-show %",
+        "Casino payı", "Net (gerçekleşen)", "Doluluk %", "Katılım %", "No-show %",
       ],
       rows: report.totals.map((t) => [
         t.currency,
@@ -69,13 +70,14 @@ export function periodSheets(report: PeriodReport): SheetSpec[] {
         money(t.actualExpense),
         money(t.estimatedOtherIncome),
         money(t.actualOtherIncome),
+        money(t.casinoShare),
         money(t.netActual),
         t.rates.occupancy,
         t.rates.attendance,
         t.rates.noShow,
       ]),
-      moneyColumns: [5, 6, 7, 8, 9, 10, 11, 12],
-      percentColumns: [13, 14, 15],
+      moneyColumns: [5, 6, 7, 8, 9, 10, 11, 12, 13],
+      percentColumns: [14, 15, 16],
     },
   ];
 }

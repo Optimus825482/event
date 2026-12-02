@@ -47,7 +47,7 @@ export async function registerWalkIn(
         guestName: input.guestName,
         guestPhone: input.guestPhone,
       },
-      { mayReadCustomers },
+      { mayReadCustomers, walkIn: true },
     );
     // Etkinlik bu transaction'da zaten `FOR SHARE` kilitli; satır, sayaçlar için yeniden okunur.
     const event = await lockEvent(tx, actor, input.eventId);

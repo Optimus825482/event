@@ -47,7 +47,7 @@ export type Draft = {
 };
 
 export type OrganizationState = Draft & {
-  reference: Pick<Organization, "tables" | "staff" | "shifts" | "servicePoints" | "reviewHints" | "supervisorNames">;
+  reference: Pick<Organization, "tables" | "staff" | "shifts" | "servicePoints" | "reviewHints" | "supervisorNames" | "sameDayDuties">;
   step: WizardStepId;
   dirty: boolean;
   /** Taslak değişikliklerinin geri al / yinele geçmişi (adım ve referans veri dahil değil). */
@@ -152,7 +152,7 @@ export function createOrganizationStore(org: Organization, initialStep: WizardSt
       });
     return {
       ...draftOf(org),
-      reference: { tables: org.tables, staff: org.staff, shifts: org.shifts, servicePoints: org.servicePoints, reviewHints: org.reviewHints, supervisorNames: org.supervisorNames },
+      reference: { tables: org.tables, staff: org.staff, shifts: org.shifts, servicePoints: org.servicePoints, reviewHints: org.reviewHints, supervisorNames: org.supervisorNames, sameDayDuties: org.sameDayDuties },
       step: initialStep,
       dirty: false,
       history: emptyHistory<Draft>(),
@@ -170,7 +170,7 @@ export function createOrganizationStore(org: Organization, initialStep: WizardSt
       reset: (next) =>
         set({
           ...draftOf(next),
-          reference: { tables: next.tables, staff: next.staff, shifts: next.shifts, servicePoints: next.servicePoints, reviewHints: next.reviewHints, supervisorNames: next.supervisorNames },
+          reference: { tables: next.tables, staff: next.staff, shifts: next.shifts, servicePoints: next.servicePoints, reviewHints: next.reviewHints, supervisorNames: next.supervisorNames, sameDayDuties: next.sameDayDuties },
           dirty: false,
           history: emptyHistory<Draft>(),
         }),

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
-import { eventSaleSettings, eventTables, events, orders, paymentAttempts, tableSeatSlots, tickets, type OrderStatus } from "@/db/schema";
+import { eventSaleSettings, eventTables, events, orders, paymentAttempts, tableSeatSlots, tickets } from "@/db/schema";
 import { seatNoShown, wholeOnlyOf, type SaleCategory } from "@/domain/seating";
 import { normalizeEmail } from "@/features/customers/normalize";
 import { salesDemoEnabled } from "@/features/demo/flag";
@@ -9,6 +9,7 @@ import { publish } from "@/features/realtime/publish";
 import { lockEvent } from "@/features/reservations/internal";
 import { signQrToken } from "@/features/reservations/qr-token";
 import { MAX_ORDER_TABLES, SALES_ERROR_MESSAGES, type SalesErrorCode } from "@/features/sales-api/contract";
+import { sellableSeatsByCategory } from "@/features/finance/seats";
 import { getSeatPrices } from "@/features/seating/prices";
 import { getSaleSettings } from "@/features/seating/settings-service";
 import { DomainError, type DomainErrorCode } from "@/lib/action";
@@ -45,6 +46,8 @@ export type OrderDeps = {
   provider?: PaymentProvider | null;
   generatePnr?: () => string;
   onPaid?: (orderId: string) => void;
+  /** Yönetim içi tutma (açık bilet aktarımı): bekleyen koltuk sınırı uygulanmaz. */
+  skipPendingCap?: boolean;
 };
 
 function domainCodeOf(code: SalesErrorCode): DomainErrorCode {
@@ -64,6 +67,34 @@ export class SalesError extends DomainError {
     this.salesCode = salesCode;
     if (details !== undefined) this.details = details;
   }
+}
+
+/**
+ * Bekleyen koltuk sınırı: bir etkinlikte ödemesi tamamlanmamış tutmaların aynı anda kilitleyebileceği koltuk
+ * sayısı. Ödemeye başlayıp bitirmeyen (ya da kötü niyetli) istemcilerin satışı kilitlemesini önler.
+ * Sınır satılabilir koltukların %20'sidir; küçük etkinlikte en az 10, her durumda tek siparişin sınırı kadardır.
+ */
+export const PENDING_SEAT_SHARE_PERCENT = 20;
+export const PENDING_SEAT_FLOOR = 10;
+export const PENDING_CAP_MESSAGE = "Şu anda çok sayıda koltuk ödeme bekliyor. Lütfen birkaç dakika sonra yeniden deneyin";
+
+export function pendingSeatCap(sellableSeats: number, maxSeatsPerOrder: number): number {
+  return Math.max(Math.ceil((sellableSeats * PENDING_SEAT_SHARE_PERCENT) / 100), PENDING_SEAT_FLOOR, maxSeatsPerOrder);
+}
+
+/** Süresi dolmamış, ödeme bekleyen tutmaların koltukları; açık bilet aktarımının uzun tutmaları sayılmaz. */
+async function pendingHeldSeats(tx: Tx, eventId: string): Promise<number> {
+  const result = await tx.execute<{ n: number }>(sql`
+    select count(*)::int as n
+      from tickets t
+      join orders o on o.id = t.order_id
+     where t.event_id = ${eventId}
+       and t.status = 'held'
+       and o.status = 'pending'
+       and o.hold_expires_at > clock_timestamp()
+       and not exists (select 1 from ticket_transfer_requests r where r.target_order_id = o.id)
+  `);
+  return result.rows[0]?.n ?? 0;
 }
 
 export const SEAT_TAKEN_MESSAGE = "Seçtiğiniz sandalyelerden biri az önce alındı";
@@ -275,6 +306,17 @@ export async function createHoldWithOutcome(
       }
 
       const total = sumMoney(lines.map((l) => lineTotal(l.unitPrice, l.slotIds.length)));
+      // Masa kuralları (yer, bütün masa, tek koltuk) önce denetlenir: alıcı önce kendi seçimine özgü hatayı görür.
+      if (!deps.skipPendingCap) {
+        // Etkinlik `FOR SHARE` kilitli olduğundan eşzamanlı iki tutma sınırı birlikte az farkla aşabilir;
+        // sınır kötüye kullanımı frenler, kesin bir stok kuralı değildir (fazla satışı tekil indeks önler).
+        const sellable = await sellableSeatsByCategory(tx, eventId, { includeLoca: settings.locaOnline });
+        const cap = pendingSeatCap(Object.values(sellable).reduce((sum, n) => sum + n, 0), settings.maxSeatsPerOrder);
+        if ((await pendingHeldSeats(tx, eventId)) + orderedSeats > cap) {
+          throw new SalesError("seats_unavailable", undefined, PENDING_CAP_MESSAGE);
+        }
+      }
+
       const [order] = await tx
         .insert(orders)
         .values({
@@ -620,7 +662,8 @@ export async function getOrderView(ex: Db | Tx, orderId: string): Promise<OrderV
       eventName: events.name,
       startsAt: events.startsAt,
       rawStatus: orders.status,
-      status: sql<OrderStatus>`case when ${orders.status} = 'pending' and ${orders.holdExpiresAt} <= clock_timestamp() then 'expired' else ${orders.status} end`,
+      // Satış yüzeyinin sözleşmesinde `cancelled` yoktur: etkinlik iptaliyle iptal edilen sipariş `expired` okunur.
+      status: sql<OrderView["status"]>`case when ${orders.status} = 'cancelled' then 'expired' when ${orders.status} = 'pending' and ${orders.holdExpiresAt} <= clock_timestamp() then 'expired' else ${orders.status} end`,
       holdExpiresAt: orders.holdExpiresAt,
       currency: orders.currency,
       total: orders.totalAmount,

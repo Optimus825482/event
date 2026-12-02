@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PoolClient } from "pg";
 import { db, pool } from "@/db/client";
-import { checkInEvents, customers, reservations } from "@/db/schema";
+import { checkInEvents, customers, events, reservations } from "@/db/schema";
 import { ForbiddenError } from "@/features/auth/errors";
 import { registerWalkIn, updateGuestCount } from "@/features/check-in/service";
 import { verifyQrToken } from "@/features/reservations/qr-token";
@@ -26,6 +26,23 @@ describe("registerWalkIn", () => {
   });
   beforeEach(async () => {
     await truncateAll();
+  });
+
+  it("etkinlik rezervasyona kapalıyken de kapıda misafir kaydedilir", async () => {
+    const { event } = await bookedGuest();
+    const table = await createTable(db, event.id, { capacity: 4, label: "K9" });
+    await db.update(events).set({ reservationEnabled: false }).where(eq(events.id, event.id));
+    const door = await actorOf(walkInStaffActor());
+
+    const result = await registerWalkIn(db, door, {
+      eventId: event.id,
+      tableId: table.id,
+      guestName: "Kapı Misafiri",
+      guestCount: 2,
+    });
+
+    expect(result).toMatchObject({ outcome: "checked_in", tableLabel: "K9" });
+    expect((await reservationRow(result.reservationId!)).status).toBe("checked_in");
   });
 
   it("müşteri + boş masada rezervasyon + giriş tek seferde; sayaçlar 1", async () => {

@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { buyerFullNameSql, ticketStatusSql } from "@/db/sql-fragments";
-import { eventSaleSettings, eventTables, orders, tableSeatSlots, tickets } from "@/db/schema";
+import { eventSaleSettings, eventTables, orders, tableSeatSlots, tickets, type TicketStatus } from "@/db/schema";
 import { seatNoShown, type SaleMode } from "@/domain/seating";
 import { verifyQrToken } from "@/features/reservations/qr-token";
 
@@ -12,7 +12,7 @@ export type TicketLookup = {
   eventId: string;
   tableId: string;
   tableLabel: string;
-  status: "held" | "issued" | "expired";
+  status: TicketStatus;
   buyerName: string | null;
   pnr: string | null;
   checkedInAt: Date | null;
@@ -43,7 +43,7 @@ type RawRow = {
   eventId: string;
   tableId: string;
   tableLabel: string;
-  status: "held" | "issued" | "expired";
+  status: TicketStatus;
   buyerName: string | null;
   pnr: string | null;
   checkedInAt: Date | null;

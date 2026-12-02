@@ -1,11 +1,11 @@
 import { sql, type SQL } from "drizzle-orm";
-import { orders, tickets } from "@/db/schema";
+import { orders, tickets, type TicketStatus } from "@/db/schema";
 
 /**
  * Bilet durumu; süresi dolmuş tutma (`held` + bekleyen sipariş + `holdExpiresAt` geçmiş), süpürülmemiş olsa da
  * `expired` okunur (DB saatiyle). `tickets` ve `orders` sorguda birleştirilmiş olmalı.
  */
-export function ticketStatusSql(): SQL<"held" | "issued" | "expired"> {
+export function ticketStatusSql(): SQL<TicketStatus> {
   return sql<"held" | "issued" | "expired">`case when ${tickets.status} = 'held' and ${orders.status} = 'pending' and ${orders.holdExpiresAt} <= clock_timestamp() then 'expired' else ${tickets.status} end`;
 }
 

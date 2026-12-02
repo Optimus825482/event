@@ -20,8 +20,15 @@ import { createdOnly, pk, timestamps, tstz } from "./columns";
 import { eventTables, events } from "./events";
 import { tableSeatSlots } from "./seating";
 
-export type OrderStatus = "pending" | "paid" | "expired";
-export type TicketStatus = "held" | "issued" | "expired";
+/** `cancelled`: etkinlik iptalinde satışı iptal edilen ödenmiş sipariş. */
+export type OrderStatus = "pending" | "paid" | "expired" | "cancelled";
+/**
+ * `open`: etkinliği iptal edilen, başka bir etkinliğe aktarılmayı bekleyen açık bilet (yuvasız, girişte geçersiz).
+ * `cancelled`: etkinlik iptalinde satışıyla birlikte iptal edilen bilet.
+ * `transferred`: başka bir etkinliğe aktarılmış açık bilet; yerine hedef etkinlikte yeni bilet kesilmiştir.
+ */
+export type TicketStatus = "held" | "issued" | "expired" | "open" | "cancelled" | "transferred";
+export type TransferStatus = "pending" | "approved" | "rejected";
 export type PaymentOutcome = "approved" | "declined" | "error";
 
 /** Sipariş: tutma (`pending`) ödemeyle `paid` olur, süresi dolunca ya da bırakılınca `expired`. */
@@ -54,7 +61,7 @@ export const orders = pgTable(
     ...timestamps(),
   },
   (t) => [
-    check("orders_status_valid", sql`${t.status} IN ('pending', 'paid', 'expired')`),
+    check("orders_status_valid", sql`${t.status} IN ('pending', 'paid', 'expired', 'cancelled')`),
     check("orders_total_non_negative", sql`${t.totalAmount} >= 0`),
     check(
       "orders_paid_complete",
@@ -100,7 +107,7 @@ export const tickets = pgTable(
       columns: [t.tableId, t.seatSlotId],
       foreignColumns: [tableSeatSlots.tableId, tableSeatSlots.id],
     }).onDelete("restrict"),
-    check("tickets_status_valid", sql`${t.status} IN ('held', 'issued', 'expired')`),
+    check("tickets_status_valid", sql`${t.status} IN ('held', 'issued', 'expired', 'open', 'cancelled', 'transferred')`),
     check("tickets_active_has_slot", sql`(${t.status} IN ('held', 'issued')) = (${t.seatSlotId} IS NOT NULL)`),
     check("tickets_issued_has_qr", sql`${t.status} <> 'issued' OR ${t.qrToken} IS NOT NULL`),
     check("tickets_gate_range", sql`${t.checkInGate} BETWEEN 1 AND 9`),
@@ -133,5 +140,46 @@ export const paymentAttempts = pgTable(
   (t) => [
     check("payment_attempts_outcome_valid", sql`${t.outcome} IN ('approved', 'declined', 'error')`),
     index("payment_attempts_order_id_idx").on(t.orderId),
+  ],
+);
+
+/**
+ * Açık biletlerin başka bir etkinliğe aktarım talebi. Talep açılırken hedef etkinlikte koltuklar `target_order_id`
+ * siparişiyle tutulur; Sistem Yöneticisi onaylayınca o sipariş ödenmiş sayılıp biletleri kesilir ve kaynak
+ * biletler `transferred` olur. Reddedilince tutma bırakılır, biletler açık kalır.
+ */
+export const ticketTransferRequests = pgTable(
+  "ticket_transfer_requests",
+  {
+    id: pk(),
+    sourceOrderId: uuid("source_order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    targetOrderId: uuid("target_order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    targetEventId: uuid("target_event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    status: text("status").$type<TransferStatus>().notNull().default("pending"),
+    ticketCount: smallint("ticket_count").notNull(),
+    /** Aktarılan biletlerin ödenmiş tutarı ve hedef koltukların liste tutarı; fark aranmaz, yalnızca gösterilir. */
+    sourceAmount: numeric("source_amount", { precision: 12, scale: 2 }).notNull(),
+    targetAmount: numeric("target_amount", { precision: 12, scale: 2 }).notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    note: text("note"),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: tstz("decided_at"),
+    decisionNote: text("decision_note"),
+    ...timestamps(),
+  },
+  (t) => [
+    check("ticket_transfer_status_valid", sql`${t.status} IN ('pending', 'approved', 'rejected')`),
+    check("ticket_transfer_count_positive", sql`${t.ticketCount} > 0`),
+    unique("ticket_transfer_target_order_uq").on(t.targetOrderId),
+    // Bir siparişin aynı anda tek bekleyen talebi olur.
+    uniqueIndex("ticket_transfer_pending_source_uq").on(t.sourceOrderId).where(sql.raw(`status = 'pending'`)),
+    index("ticket_transfer_status_idx").on(t.status, t.createdAt),
   ],
 );

@@ -52,13 +52,13 @@ export async function createReservation(
   actor: Actor,
   input: CreateReservationInput,
   /** Açık bir transaction içinden çağıran, izni önceden çözüp verir (havuzdan ikinci bağlantı alınmaz). */
-  options: { mayReadCustomers?: boolean } = {},
+  options: { mayReadCustomers?: boolean; /** Kapıda rezervasyonsuz misafir kaydı: "rezervasyon açık" kutusu aranmaz. */ walkIn?: boolean } = {},
 ): Promise<ReservationRow> {
   const mayReadCustomers = options.mayReadCustomers ?? (await canReadCustomers(actor));
   if (input.customerId && !mayReadCustomers) throw new DomainError("not_found", "Misafir bulunamadı");
   return inTransaction(db, async (tx) => {
     const event = await lockEvent(tx, actor, input.eventId);
-    assertBookable(event);
+    assertBookable(event, { walkIn: options.walkIn });
     const table = await lockTable(tx, event.id, input.tableId);
     assertCasinoTable(table);
     assertCapacity(input.guestCount, table);

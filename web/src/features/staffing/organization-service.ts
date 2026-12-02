@@ -25,6 +25,7 @@ import type { SaveOrganizationInput } from "./schemas";
 import { applyServicePointRoles, loadServicePointRoles } from "./service-point-roles-service";
 import { listLocaStaffing, type LocaStaffingRow } from "./loca-plan";
 import { listReviewHints } from "./review-hints";
+import { listSameDayDuties } from "./same-day-duties";
 import { listSectionHeads } from "./section-heads-service";
 import { applyTeams, type SavedTeam } from "./teams-service";
 
@@ -153,6 +154,7 @@ export async function getOrganization(db: Db | Tx, actor: Actor, eventId: string
     activeStaff.map((s) => s.id),
   );
 
+  const sameDayDuties = await listSameDayDuties(db, event);
   const [locaRows, sectionHeads] = await Promise.all([listLocaStaffing(db, actor, eventId), listSectionHeads(db, actor, eventId)]);
   const locaStaffing = await withSupervisorNames(db, locaRows);
   // Grup süpervizörlerinin gerçek adları (pasifleşmiş olanlar etkin personel listesinde yoktur ama adıyla gösterilir).
@@ -241,6 +243,8 @@ export async function getOrganization(db: Db | Tx, actor: Actor, eventId: string
     supervisorNames,
     /** Personel kimliği → geçmiş değerlendirme ipucu (anahtar kapalı ya da izin yoksa boş). */
     reviewHints,
+    /** Personelin aynı gündeki başka etkinliklerdeki saatli görevleri (çakışma uyarısı için). */
+    sameDayDuties,
     /** "Localar" adımı: loca masaları, grupları, süpervizörleri ve personeli. */
     locaStaffing,
     /** Etkinlik kısım sorumluları ("Özet" adımındaki kart). */

@@ -1,3 +1,4 @@
+import { flipNoShows } from "@/features/reservations/status-service";
 import { and, asc, count, desc, eq, sql, type SQL } from "drizzle-orm";
 import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
@@ -21,6 +22,7 @@ import type { Actor } from "@/features/auth/session";
 import { getDefaultCurrency } from "@/features/settings/service";
 import { DomainError } from "@/lib/action";
 import { escapeLike } from "@/lib/identifiers";
+import { cancelEvent } from "./cancellation";
 import { EVENT_STATUS_LABELS } from "./labels";
 import type {
   ChangeEventStatusInput,
@@ -149,6 +151,8 @@ export async function changeEventStatus(
   actor: Actor,
   input: ChangeEventStatusInput,
 ): Promise<EventRow> {
+  // İptal kendi kurallarıyla (yönetici yetkisi, rezervasyon ve satış kararı) `cancelEvent` içinde yürür.
+  if (input.status === "cancelled") return cancelEvent(db, actor, { id: input.id, sales: input.sales });
   try {
     return await changeEventStatusTx(db, actor, input);
   } catch (error) {
@@ -162,13 +166,10 @@ async function changeEventStatusTx(db: Db, actor: Actor, input: ChangeEventStatu
     // Eşzamanlı iki geçişin aynı eski durumu görmemesi için satır kilitlenir.
     const [locked] = await tx.select().from(events).where(eq(events.id, input.id)).for("update");
     if (!locked) throw new DomainError("not_found", NOT_FOUND);
-    // Satışa açılmış etkinlik geri alınamaz: taslağa çevrilemez, iptal edilemez.
+    // Satışa açılmış etkinlik taslağa çevrilemez (iptali `cancelEvent` karara bağlar).
     const saleOpened = locked.planningStage === "on_sale" || locked.planningStage === "sales_closed";
     if (saleOpened && input.status === "draft") {
       throw new DomainError("conflict", "Satışa açılmış etkinlik taslağa alınamaz");
-    }
-    if (saleOpened && input.status === "cancelled") {
-      throw new DomainError("conflict", "Satışa açılmış etkinlik iptal edilemez");
     }
     if (!canTransitionEvent(locked.status, input.status)) {
       throw new DomainError(
@@ -193,7 +194,10 @@ async function changeEventStatusTx(db: Db, actor: Actor, input: ChangeEventStatu
       .returning();
     if (!row) throw new DomainError("not_found", NOT_FOUND);
     // Tamamlanma ile arşiv aynı işlemde yazılır; arşiv başarısızsa durum da değişmez.
-    if (input.status === "completed") await archiveEvent(tx, row.id, actor.id);
+    if (input.status === "completed") {
+      await flipNoShows(tx, row.id);
+      await archiveEvent(tx, row.id, actor.id);
+    }
     return row;
   }, { isolationLevel: "repeatable read" });
 }

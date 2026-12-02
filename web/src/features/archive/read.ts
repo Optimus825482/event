@@ -32,7 +32,7 @@ function normalizeDetails(details: Partial<ArchiveDetails> | null | undefined): 
   };
 }
 
-/** Net (gerçekleşen) = bilet geliri + diğer gelir − gider; demo hariç, saklanmaz (Karar 17). */
+/** Net (gerçekleşen) = bilet geliri + diğer gelir + Casino payı − gider; demo hariç, saklanmaz (finans ekranıyla aynı). */
 export function toArchiveSummary(row: ArchiveRow): ArchiveSummary {
   return { ...toArchiveListRow(row), details: normalizeDetails(row.details) };
 }
@@ -46,7 +46,7 @@ export function toArchiveListRow(row: Omit<ArchiveRow, "details"> & { details?: 
   return {
     ...rest,
     rates: archiveRates(row),
-    netActual: subMoney(addMoney(row.ticketRevenue, row.actualOtherIncome), row.actualExpense),
+    netActual: subMoney(addMoney(row.ticketRevenue, row.actualOtherIncome, row.casinoShare), row.actualExpense),
     hasDemo: row.demoTicketsSold > 0,
   };
 }

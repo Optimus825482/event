@@ -1,0 +1,1 @@
+ALTER TABLE "event_archives" ADD COLUMN "casino_share" numeric(12, 2) DEFAULT '0' NOT NULL;

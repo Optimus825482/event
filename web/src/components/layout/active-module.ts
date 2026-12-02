@@ -50,6 +50,8 @@ const ROUTE_LABELS: Record<string, string> = {
   guests: "Misafirler",
   customers: "Misafirler",
   buyers: "Müşteriler",
+  "open-tickets": "Açık Biletler",
+  transfer: "Aktarım",
   definitions: "Tanımlamalar",
   host: "Karşılama",
   artists: "Sanatçılar",
@@ -102,6 +104,8 @@ export function buildCrumbs(pathname: string, linkable: ReadonlySet<string>): Cr
     // Modül kökü (/fnb) başka bir sayfanın üstündeyse kırıntı olmaz: rozet modülü zaten söyler ve
     // "Etkinlikler" bağlantısı ekip sayfalarının üst sayfası değildir.
     if (segment === "fnb" && index === 0 && !isLast) return;
+    // Açık bilet siparişinin kendi detay sayfası yoktur; kimlik kırıntısı ölü bağlantı olurdu.
+    if (isId && segments[index - 1] === "open-tickets") return;
     const label = isId ? "Detay" : (ROUTE_LABELS[segment] ?? humanize(segment));
     crumbs.push({ label, href: !isLast && (isId || linkable.has(href)) ? href : null });
   });

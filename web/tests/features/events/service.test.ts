@@ -164,19 +164,6 @@ describe("events service", () => {
       });
     });
 
-    it("satışı kapanmış etkinlik iptal edilemez", async () => {
-      const actor = await makeActor();
-      const ev = await f.createEvent(db, {
-        organizerId: actor.id,
-        status: "published",
-        planningStage: "sales_closed",
-      });
-      await expect(changeEventStatus(db, actor, { id: ev.id, status: "cancelled" })).rejects.toMatchObject({
-        code: "conflict",
-        message: "Satışa açılmış etkinlik iptal edilemez",
-      });
-    });
-
     it("başlatma zamanı gelmeden active reddedilir", async () => {
       const actor = await makeActor();
       const ev = await f.createEvent(db, {

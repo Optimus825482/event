@@ -80,6 +80,8 @@ export const eventArchives = pgTable(
     actualExpense: amount("actual_expense"),
     estimatedOtherIncome: amount("estimated_other_income"),
     actualOtherIncome: amount("actual_other_income"),
+    /** Casino'nun devrettiği masalar için gelir sayılan pay; giderler bu payın otomatik kalemi düşülmüş tutulur. */
+    casinoShare: amount("casino_share"),
     details: jsonb("details").$type<ArchiveDetails>().notNull().default(sql`'{}'::jsonb`),
   },
   (t) => [

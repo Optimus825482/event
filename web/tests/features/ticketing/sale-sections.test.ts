@@ -5,18 +5,19 @@ import { adminActor, managerActor, memberActor, noAccessActor } from "../../help
 const keys = (actor: Parameters<typeof saleTabs>[0]) => saleTabs(actor).map((tab) => tab.key);
 
 describe("saleTabs", () => {
-  it("Entertainment yöneticisi ve admin üç sekmeyi sırayla görür", () => {
+  it("Entertainment yöneticisi ve admin dört sekmeyi sırayla görür", () => {
     expect(saleTabs(managerActor("entertainment")).map((tab) => [tab.href, tab.label])).toEqual([
       ["/buyers", "Müşteriler"],
+      ["/open-tickets", "Açık Biletler"],
       ["/sales-site", "Satış Sitesi"],
       ["/studio", "Görsel Tasarım Stüdyosu"],
     ]);
-    expect(keys(adminActor())).toEqual(["buyers", "site", "studio"]);
+    expect(keys(adminActor())).toEqual(["buyers", "open", "site", "studio"]);
   });
 
   it("sekme, hedef sayfanın istediği izne göre görünür", () => {
     expect(keys(memberActor("entertainment", { invitations: "v---" }))).toEqual(["studio"]);
-    expect(keys(memberActor("entertainment", { ticketing: "v---" }))).toEqual(["buyers"]);
+    expect(keys(memberActor("entertainment", { ticketing: "v---" }))).toEqual(["buyers", "open"]);
     expect(keys(memberActor("entertainment", { events: "v---" }))).toEqual(["site", "studio"]);
   });
 

@@ -7,7 +7,7 @@ export const demoProvider: PaymentProvider = {
   isDemo: true,
   async start({ request }) {
     return {
-      outcome: request.action === "approve" ? "approved" : "declined",
+      outcome: request.provider === "demo" && request.action === "approve" ? "approved" : "declined",
       providerRef: `demo-${randomUUID()}`,
     };
   },

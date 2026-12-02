@@ -93,7 +93,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     anyOf: ["ticketing", "events", "invitations"],
     group: "entertainment",
     icon: "ticket",
-    activePrefixes: ["/buyers", "/sales-site", "/studio", "/templates"],
+    activePrefixes: ["/buyers", "/open-tickets", "/sales-site", "/studio", "/templates"],
   },
   // Site Trafik: satış sitesinin ziyaretçi ilgisi raporu (Bilet Satış › Satış Sitesi altındaki sayfanın kısayolu).
   { href: "/sales-site/insights", label: "Site Trafik", module: "events", group: "entertainment", icon: "activity" },

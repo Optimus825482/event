@@ -55,6 +55,7 @@ export type Measures = {
   actualExpense: string;
   estimatedOtherIncome: string;
   actualOtherIncome: string;
+  casinoShare: string;
 };
 
 const COUNT_KEYS = [
@@ -82,6 +83,7 @@ const MONEY_KEYS = [
   "actualExpense",
   "estimatedOtherIncome",
   "actualOtherIncome",
+  "casinoShare",
 ] as const satisfies readonly (keyof Measures)[];
 
 export function measuresOf(row: ArchiveListRow): Measures {
@@ -108,6 +110,7 @@ export function measuresOf(row: ArchiveListRow): Measures {
     actualExpense: row.actualExpense,
     estimatedOtherIncome: row.estimatedOtherIncome,
     actualOtherIncome: row.actualOtherIncome,
+    casinoShare: row.casinoShare,
   };
 }
 
@@ -155,8 +158,8 @@ export function moneyPer(amount: string, count: number): string | null {
   return fromCents(negative ? -quotient : quotient);
 }
 
-const totalIncome = (m: Measures) => addMoney(m.ticketRevenue, m.actualOtherIncome);
-/** Net (gerçekleşen) = bilet geliri + diğer gelir − gider (arşivdeki tanımla aynı, Karar 17). */
+const totalIncome = (m: Measures) => addMoney(m.ticketRevenue, m.actualOtherIncome, m.casinoShare);
+/** Net (gerçekleşen) = bilet geliri + diğer gelir + Casino payı − gider (arşiv ve finans ekranıyla aynı). */
 const netActual = (m: Measures) => subMoney(totalIncome(m), m.actualExpense);
 const arrivals = (m: Measures) => m.guestsCheckedIn + m.ticketsCheckedIn;
 

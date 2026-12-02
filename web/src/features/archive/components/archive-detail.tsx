@@ -139,6 +139,7 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
             { label: "Gerçekleşen gider", value: formatMoney(a.actualExpense, cur) },
             { label: "Tahmini diğer gelir", value: formatMoney(a.estimatedOtherIncome, cur) },
             { label: "Gerçekleşen diğer gelir", value: formatMoney(a.actualOtherIncome, cur) },
+            { label: "Casino payı", value: formatMoney(a.casinoShare, cur) },
             { label: "Net (gerçekleşen)", value: <NetAmount amount={a.netActual} currency={cur} /> },
           ]}
         />

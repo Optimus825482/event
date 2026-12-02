@@ -256,6 +256,7 @@ function EntertainmentBlock({ entertainment }: { entertainment: EntertainmentRep
         <View style={styles.rows}>
           <Row label="Bilet geliri" value={money(s.ticketRevenue, currency)} />
           <Row label="Gerçekleşen diğer gelir" value={money(s.actualOtherIncome, currency)} />
+          <Row label="Casino payı" value={money(s.casinoShare, currency)} />
           <Row label="Gerçekleşen gider" value={money(s.actualExpense, currency)} />
           <Row label="Net (gerçekleşen)" value={money(s.netActual, currency)} />
           <Row label="Tahmini gider" value={money(s.estimatedExpense, currency)} />

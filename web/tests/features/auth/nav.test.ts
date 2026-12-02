@@ -42,7 +42,7 @@ describe("NAV_ITEMS", () => {
 
   it("Bilet Satış öğesi müşteriler, satış sitesi ve stüdyo yollarında etkin sayılır", () => {
     const item = NAV_ITEMS.find((i) => i.href === "/ticket-sales");
-    expect(item?.activePrefixes).toEqual(["/buyers", "/sales-site", "/studio", "/templates"]);
+    expect(item?.activePrefixes).toEqual(["/buyers", "/open-tickets", "/sales-site", "/studio", "/templates"]);
     expect(hrefs(managerActor("entertainment"))).toContain("/ticket-sales");
     expect(hrefs(memberActor("entertainment", { invitations: "v---" }))).toEqual(["/ticket-sales"]);
     expect(hrefs(managerActor("fnb"))).not.toContain("/ticket-sales");

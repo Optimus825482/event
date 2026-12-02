@@ -74,15 +74,19 @@ export async function lockEvent(tx: Tx, actor: Actor, eventId: string, notFound:
   return event;
 }
 
-/** Yeni rezervasyon ve iptalden geri dönüş: yalnızca yayında/devam eden ve rezervasyonu açık etkinlik. */
-export function assertBookable(event: EventRow): void {
+/**
+ * Yeni rezervasyon ve iptalden geri dönüş: yalnızca yayında/devam eden ve rezervasyonu açık etkinlik.
+ * `walkIn`: kapıda rezervasyonsuz misafir kaydı; "rezervasyon açık" kutusu önceden rezervasyon almayı durdurur,
+ * kapıdaki kaydı durdurmaz.
+ */
+export function assertBookable(event: EventRow, options: { walkIn?: boolean } = {}): void {
   if (event.status !== "published" && event.status !== "active") {
     throw new DomainError(
       "conflict",
       `Etkinlik "${EVENT_STATUS_LABELS[event.status]}" durumunda; rezervasyona açık değil`,
     );
   }
-  if (!event.reservationEnabled) throw new DomainError("conflict", MSG.reservationsClosed);
+  if (!event.reservationEnabled && !options.walkIn) throw new DomainError("conflict", MSG.reservationsClosed);
 }
 
 export function assertEventOpen(event: EventRow): void {

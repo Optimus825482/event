@@ -36,6 +36,7 @@ function summary(o: Partial<ArchiveRow> = {}) {
     actualExpense: "0.00",
     estimatedOtherIncome: "0.00",
     actualOtherIncome: "0.00",
+    casinoShare: "0.00",
     details: { categories: [], financeItems: [], gates: [] },
     ...o,
   };

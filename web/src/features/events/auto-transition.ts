@@ -3,6 +3,7 @@ import { db, type Db, type Tx } from "@/db/client";
 import { eventTables, events, notifications, reservations, systemSettings } from "@/db/schema";
 import { ACTIVE_RESERVATION_STATUSES } from "@/domain/reservation-status";
 import { archiveEvent } from "@/features/archive/snapshot";
+import { flipNoShows } from "@/features/reservations/status-service";
 import { publishNotifications } from "@/features/notifications/publish";
 import { insertNotification, type NotificationRow } from "@/features/notifications/service";
 
@@ -69,6 +70,8 @@ async function completeEvent(id: string, now: Date): Promise<NotificationRow | n
       .where(eq(events.id, id))
       .returning();
     if (!row) return null;
+    // Girişi yapılmamış rezervasyonlar arşivden önce "gelmedi" olur; geç gelen kapıda yine içeri alınabilir.
+    await flipNoShows(tx, row.id);
     // Sistem geçişinde aktör yok.
     await archiveEvent(tx, row.id, null);
     return insertNotification(tx, {

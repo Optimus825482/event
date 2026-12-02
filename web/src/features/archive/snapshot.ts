@@ -13,7 +13,7 @@ import {
   tickets,
 } from "@/db/schema";
 import { effectiveSellable, SALE_CATEGORIES, SALE_CATEGORY_LABELS } from "@/domain/seating";
-import { getFinanceSummary } from "@/features/finance/queries";
+import { readFinanceCore } from "@/features/finance/core";
 import { getSalesTotals } from "@/features/ticketing/stats";
 import { DomainError } from "@/lib/action";
 
@@ -151,7 +151,8 @@ export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promi
   const [event] = await tx.select().from(events).where(eq(events.id, eventId));
   if (!event) throw new DomainError("not_found", "Etkinlik bulunamadı");
   // Aynı işlem tek istemcide çalışır; eşzamanlı sorgu yerine sıralı beklenir.
-  const finance = await getFinanceSummary(tx, eventId);
+  // Finans ekranıyla aynı tanım: Casino payı gelirdir, payın otomatik gider kalemi giderden düşülür.
+  const { summary: finance, revenue } = await readFinanceCore(tx, eventId);
   await assertSingleCurrency(tx, eventId, finance.currency);
   const sales = await getSalesTotals(tx, eventId);
   const tablesM = await tableMetrics(tx, eventId);
@@ -187,8 +188,9 @@ export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promi
     artistName: event.artistName,
     currency: finance.currency,
     artistFee: finance.artistFee,
-    estimatedExpense: finance.estimatedExpense,
-    actualExpense: finance.actualExpense,
+    estimatedExpense: revenue.estimatedExpense,
+    actualExpense: revenue.actualExpense,
+    casinoShare: revenue.casinoShare,
     estimatedOtherIncome: finance.estimatedOtherIncome,
     actualOtherIncome: finance.actualOtherIncome,
     ticketsSold: sales.issued,

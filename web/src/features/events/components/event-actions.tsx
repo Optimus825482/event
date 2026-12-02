@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import type { EventStatus } from "@/domain/event-status";
 import { changeEventStatusAction, deleteEventAction } from "../actions";
+import { CancelEventDialog } from "./cancel-event-dialog";
 import { EVENT_TRANSITION_ACTIONS, manualTransitionTargets, transitionConfirmation } from "../labels";
 
 const STATUS_TOAST: Record<EventStatus, string> = {
@@ -24,19 +25,20 @@ type Props = {
   canDelete: boolean;
   /** Silinebilir mi (taslak ve rezervasyonsuz)? Son söz sunucudadır. */
   deletable: boolean;
-  /** Planlama aşaması satışta/satış kapalı: taslağa alma ve iptal kapalıdır. */
+  /** Planlama aşaması satışta/satış kapalı: taslağa alma kapalıdır. */
   saleOpened: boolean;
+  /** İptal yalnızca Entertainment yöneticisinin ve Sistem Yöneticisinin kararıdır. */
+  canCancel: boolean;
 };
 
 /** Satışa açılmış etkinlikte geri dönüşü olmayan hedeflerin gerekçesi. */
 function blockedReason(to: EventStatus, saleOpened: boolean): string | undefined {
   if (!saleOpened) return undefined;
   if (to === "draft") return "Satışa açılmış etkinlik taslağa alınamaz";
-  if (to === "cancelled") return "Satışa açılmış etkinlik iptal edilemez";
   return undefined;
 }
 
-export function EventActions({ id, status, canEdit, canDelete, deletable, saleOpened }: Props) {
+export function EventActions({ id, status, canEdit, canDelete, deletable, saleOpened, canCancel }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [pending, setPending] = useState(false);
@@ -44,7 +46,7 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<EventStatus | null>(null);
   // Başlatma sistemin zamanlanmış geçişidir; elle hedef listesinde yer almaz.
-  const targets = manualTransitionTargets(status);
+  const targets = manualTransitionTargets(status).filter((to) => to !== "cancelled" || canCancel);
 
   async function run(
     task: () => Promise<{ ok: boolean; message?: string }>,
@@ -114,7 +116,16 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
           {error}
         </p>
       ) : null}
-      {confirmStatus ? (
+      <CancelEventDialog
+        eventId={id}
+        open={confirmStatus === "cancelled"}
+        onOpenChange={(open) => {
+          if (!open) setConfirmStatus(null);
+        }}
+        pending={pending}
+        onConfirm={(sales) => void run(() => changeEventStatusAction({ id, status: "cancelled", sales }), STATUS_TOAST.cancelled)}
+      />
+      {confirmStatus && confirmStatus !== "cancelled" ? (
         <ConfirmDialog
           open
           onOpenChange={(open) => {
@@ -123,7 +134,7 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
           title={transitionConfirmation(confirmStatus)?.title ?? ""}
           description={transitionConfirmation(confirmStatus)?.description ?? ""}
           confirmText={EVENT_TRANSITION_ACTIONS[confirmStatus].label}
-          variant={confirmStatus === "cancelled" ? "destructive" : "warning"}
+          variant="warning"
           loading={pending}
           onConfirm={() => void run(() => changeEventStatusAction({ id, status: confirmStatus }), STATUS_TOAST[confirmStatus])}
         />

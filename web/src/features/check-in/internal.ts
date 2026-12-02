@@ -18,6 +18,8 @@ export const CHECK_IN_MSG = {
   ticketNotFound: "Bilet bulunamadı",
   ticketUnpaid: "Bu biletin ödemesi tamamlanmamış; giriş yapılamaz",
   ticketExpired: "Bu biletin süresi dolmuş; giriş yapılamaz",
+  ticketOpen: "Bu bilet açık bilettir; bir etkinliğe aktarılmadan giriş yapılamaz",
+  ticketCancelled: "Bu bilet iptal edilmiş; giriş yapılamaz",
 } as const;
 
 /** İstemci zaman damgası, en fazla bu kadar eskiyse giriş zamanı olarak kabul edilir. */

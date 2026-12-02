@@ -227,6 +227,7 @@ async function liveArchiveSummary(ex: Executor, eventId: string): Promise<Archiv
     actualExpense: snap.actualExpense ?? "0.00",
     estimatedOtherIncome: snap.estimatedOtherIncome ?? "0.00",
     actualOtherIncome: snap.actualOtherIncome ?? "0.00",
+    casinoShare: snap.casinoShare ?? "0.00",
     details: snap.details ?? { categories: [], financeItems: [], gates: [], teamCount: null },
   });
 }

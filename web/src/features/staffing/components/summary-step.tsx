@@ -7,6 +7,7 @@ import { StatCard } from "@/components/layout/stat-card";
 import { Button } from "@/components/ui/button";
 import { saveOrganizationAction } from "../actions";
 import type { SectionHead } from "../section-heads-service";
+import { findShiftOverlaps, overlapMessage } from "../shift-overlap";
 import { Section } from "./bits";
 import { SupervisorLabel, useSupervisorInfo } from "./group-supervisor-field";
 import { SectionHeadsCard } from "./section-heads-card";
@@ -33,6 +34,8 @@ function SupervisorName({ staffId }: { staffId: string | null }) {
 export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: string; readOnly: boolean; sectionHeads: SectionHead[] }) {
   const staff = useOrganization((s) => s.reference.staff);
   const supervisorNames = useOrganization((s) => s.reference.supervisorNames);
+  const shifts = useOrganization((s) => s.reference.shifts);
+  const sameDayDuties = useOrganization((s) => s.reference.sameDayDuties);
   const router = useRouter();
   const store = useOrganizationStoreApi();
   const teams = useOrganization((s) => s.teams);
@@ -59,6 +62,10 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
       .filter((g) => g.supervisorStaffId && !staff.some((p) => p.id === g.supervisorStaffId))
       .map((g) => `"${g.name}" grubunun şefi pasif: ${supervisorNames[g.supervisorStaffId ?? ""] ?? "bilinmeyen personel"}`),
     ...extras.filter((e) => e.fullName.trim() === "").map(() => "Adı boş ekstra personel var"),
+    // Çakışan saat engel değildir; atayan kişi görsün ve bilerek kaydetsin.
+    ...findShiftOverlaps(assignments, shifts, sameDayDuties ?? []).map((o) =>
+      overlapMessage(o, staff.find((p) => p.id === o.staffId)?.fullName ?? "Personel"),
+    ),
   ];
 
   const save = () =>

@@ -13,7 +13,7 @@ const actor = managerActor("entertainment");
 const PERIOD_HEADERS = [
   "Etkinlik", "Tarih", "Sanatçı", "Tür", "Para birimi", "Satılabilir sandalye", "Satılan bilet", "Demo bilet",
   "Bilet geliri", "Demo bilet geliri", "Sanatçı ücreti", "Tahmini gider", "Gerçekleşen gider", "Tahmini diğer gelir",
-  "Gerçekleşen diğer gelir", "Net (gerçekleşen)", "Casino masa", "Rezervasyon", "No-show", "Beklenen misafir",
+  "Gerçekleşen diğer gelir", "Casino payı", "Net (gerçekleşen)", "Casino masa", "Rezervasyon", "No-show", "Beklenen misafir",
   "Giriş yapan misafir", "Giriş yapan bilet", "F&B personel", "Doluluk %", "Katılım %", "No-show %",
 ];
 
@@ -41,6 +41,7 @@ describe("dönem raporu Excel", () => {
       eventName: "Gala", startsAt: new Date("2027-01-10T18:00:00Z"), artistName: "Sezen Aksu", eventType: "Konser",
       sellableSeatCount: 14, ticketsSold: 4, ticketRevenue: "550.50", demoTicketsSold: 2, demoTicketRevenue: "501.00",
       estimatedExpense: "1500.00", estimatedOtherIncome: "300.00", actualExpense: "1680.00", actualOtherIncome: "250.25", artistFee: "1200.00",
+      casinoShare: "100.00",
     });
     const res = await exportPeriodReport(db, actor, { from: "2027-01-01", to: "2027-01-31" });
     if (!res.ok) throw new Error(res.message);
@@ -49,7 +50,8 @@ describe("dönem raporu Excel", () => {
     expect(rows[0]).toEqual(PERIOD_HEADERS);
     expect(rows[1]!.slice(0, 5)).toEqual(["Gala", "10.01.2027 20:00", "Sezen Aksu", "Konser", "TRY"]);
     expect(rows[1]!.slice(6, 10)).toEqual([4, 2, 550.5, 501]);
-    expect(rows[1]![15]).toBe(-879.25);
+    // Net = 550,50 + 250,25 + 100 (Casino payı) − 1680.
+    expect(rows[1]!.slice(15, 17)).toEqual([100, -779.25]);
     const totals = await readSheet(res.bytes, "Toplamlar");
     expect(totals[1]!.slice(0, 6)).toEqual(["TRY", 1, 4, 2, 550.5, 501]);
     expect(totals[0]!.slice(7, 11)).toEqual(["Tahmini gider", "Gerçekleşen gider", "Tahmini diğer gelir", "Gerçekleşen diğer gelir"]);

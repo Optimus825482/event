@@ -65,6 +65,7 @@ export function archiveSheets(view: ArchiveSummary): SheetSpec[] {
     ["Gerçekleşen gider", money(view.actualExpense)],
     ["Tahmini diğer gelir", money(view.estimatedOtherIncome)],
     ["Gerçekleşen diğer gelir", money(view.actualOtherIncome)],
+    ["Casino payı", money(view.casinoShare)],
     ["Net (gerçekleşen)", money(view.netActual)],
     ["Doluluk %", view.rates.occupancy],
     ["Katılım %", view.rates.attendance],

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { foldedLike } from "@/db/folded-like";
 import type { Db, Tx } from "@/db/client";
-import { eventTables, orders, paymentAttempts, tableSeatSlots, tickets } from "@/db/schema";
+import { eventTables, orders, paymentAttempts, tableSeatSlots, tickets, type TicketStatus } from "@/db/schema";
 import { seatNoShown, type SaleCategory } from "@/domain/seating";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
@@ -15,7 +15,7 @@ import { getSalesTotals } from "./stats";
 
 export type OrderListRow = {
   orderId: string;
-  status: "pending" | "paid";
+  status: "pending" | "paid" | "cancelled";
   pnr: string | null;
   buyerName: string | null;
   buyerEmail: string | null;
@@ -57,7 +57,7 @@ export type OrderDetail = OrderListRow & {
     seatNo: number | null;
     category: SaleCategory;
     unitPrice: string;
-    status: "held" | "issued" | "expired";
+    status: TicketStatus;
     qrPayload: string | null;
     checkedInAt: string | null;
   }[];
@@ -70,9 +70,9 @@ export type OrderDetail = OrderListRow & {
   }[];
 };
 
-/** Listede yer alan siparişler: ödenmiş ve süresi dolmamış (DB saatiyle) tutmalar. */
+/** Listede yer alan siparişler: ödenmiş, etkinlik iptaliyle iptal edilmiş ve süresi dolmamış (DB saatiyle) tutmalar. */
 const listed = or(
-  eq(orders.status, "paid"),
+  inArray(orders.status, ["paid", "cancelled"]),
   and(eq(orders.status, "pending"), sql`${orders.holdExpiresAt} > clock_timestamp()`),
 );
 
@@ -114,7 +114,7 @@ function toListRow(order: OrderRecord, labels: string[], seatCount: number): Ord
   const name = `${order.buyerFirstName ?? ""} ${order.buyerLastName ?? ""}`.trim();
   return {
     orderId: order.id,
-    status: order.status === "paid" ? "paid" : "pending",
+    status: order.status === "paid" || order.status === "cancelled" ? order.status : "pending",
     pnr: order.pnr,
     buyerName: name === "" ? null : name,
     buyerEmail: order.buyerEmail,
@@ -180,7 +180,8 @@ export async function getOrdersOverview(
             tickets.orderId,
             orderRows.map((o) => o.id),
           ),
-          inArray(tickets.status, ["held", "issued"]),
+          // Açık ve iptal edilmiş biletler de sayılır: iptal edilen etkinlikte sipariş kaç kişilikti görünsün.
+          inArray(tickets.status, ["held", "issued", "open", "cancelled"]),
         ),
       );
     for (const t of ticketRows) {
@@ -255,9 +256,7 @@ export async function getOrderDetail(
       category: tickets.saleCategory,
       unitPrice: tickets.unitPrice,
       // Süresi dolmuş ama süpürülmemiş tutma `expired` okunur (DB saatiyle).
-      status: sql<
-        "held" | "issued" | "expired"
-      >`case when ${tickets.status} = 'held' and ${orders.status} = 'pending' and ${orders.holdExpiresAt} <= clock_timestamp() then 'expired' else ${tickets.status} end`,
+      status: sql<TicketStatus>`case when ${tickets.status} = 'held' and ${orders.status} = 'pending' and ${orders.holdExpiresAt} <= clock_timestamp() then 'expired' else ${tickets.status} end`,
       qrPayload: tickets.qrToken,
       checkedInAt: tickets.checkedInAt,
     })

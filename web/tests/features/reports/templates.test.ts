@@ -46,6 +46,7 @@ function row(over: Partial<Parameters<typeof toArchiveListRow>[0]> = {}): Archiv
     actualExpense: "2500.00",
     estimatedOtherIncome: "0.00",
     actualOtherIncome: "500.00",
+    casinoShare: "0.00",
     ...over,
   });
 }

@@ -302,6 +302,27 @@
       "when": 1796130453693,
       "tag": "0042_artist_fee_tax_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796162073978,
+      "tag": "0043_event_cancellation_ticket_states",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796163750994,
+      "tag": "0044_ticket_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796166392942,
+      "tag": "0045_archive_casino_share",
+      "breakpoints": true
     }
   ]
 }
