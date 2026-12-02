@@ -320,12 +320,43 @@ export async function approveTransfer(
   if (!request) throw new DomainError("not_found", MSG.requestNotFound);
   if (request.status === "rejected") throw new DomainError("conflict", MSG.alreadyRejected);
   const done = { id: request.id, orderId: request.targetOrderId, eventId: request.targetEventId };
-  if (request.status === "approved") return { ...done, emailSent: false };
+  const targetPaid = async () => {
+    const [target] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, request.targetOrderId));
+    return target?.status === "paid";
+  };
+  // Yinelenen onay yeni bilet kesmez. Onaylanmış ama hedefi kesilmemiş talep (yarıda kalmış onay) aşağıda tamamlanır.
+  if (request.status === "approved" && (await targetPaid())) return { ...done, emailSent: false };
 
-  const { order, open } = await loadSource(db, request.sourceOrderId);
-  if (open.length !== request.ticketCount) throw new DomainError("conflict", MSG.ticketsChanged);
+  const { order } = await loadSource(db, request.sourceOrderId);
   const email = order.email;
   if (!email) throw new DomainError("conflict", MSG.orderNotFound);
+
+  // Önce karar sahiplenilir: talep satırı kilitliyken "onaylandı" yazılır ve kaynak biletler aktarıldı yapılır.
+  // Böylece eşzamanlı ret ya da ikinci onay hedef biletler kesilmeden önce durur; aynı müşteride hem açık hem
+  // yeni bilet kalamaz.
+  const claimed = await db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ status: ticketTransferRequests.status })
+      .from(ticketTransferRequests)
+      .where(eq(ticketTransferRequests.id, request.id))
+      .for("update");
+    if (!locked) throw new DomainError("not_found", MSG.requestNotFound);
+    if (locked.status === "rejected") throw new DomainError("conflict", MSG.alreadyRejected);
+    if (locked.status === "approved") return false;
+    const moved = await tx
+      .update(tickets)
+      .set({ status: "transferred" })
+      .where(and(eq(tickets.orderId, request.sourceOrderId), eq(tickets.status, "open")))
+      .returning({ id: tickets.id });
+    if (moved.length !== request.ticketCount) throw new DomainError("conflict", MSG.ticketsChanged);
+    await tx
+      .update(ticketTransferRequests)
+      .set({ status: "approved", decidedBy: actor.id, decidedAt: new Date() })
+      .where(eq(ticketTransferRequests.id, request.id));
+    return true;
+  });
+  // Başka bir onay aynı anda sahiplendiyse ve hedefi kestiyse yapılacak iş kalmadı.
+  if (!claimed && (await targetPaid())) return { ...done, emailSent: false };
 
   try {
     await payOrder(
@@ -344,26 +375,28 @@ export async function approveTransfer(
       { provider: transferProvider },
     );
   } catch (error) {
+    // Hedef kesilemedi (tutma düşmüş, etkinlik iptal): sahiplenme geri alınır, biletler yeniden açık bilettir.
+    if (claimed) {
+      await db.transaction(async (tx) => {
+        const [locked] = await tx
+          .select({ status: ticketTransferRequests.status })
+          .from(ticketTransferRequests)
+          .where(eq(ticketTransferRequests.id, request.id))
+          .for("update");
+        if (locked?.status !== "approved") return;
+        await tx
+          .update(tickets)
+          .set({ status: "open" })
+          .where(and(eq(tickets.orderId, request.sourceOrderId), eq(tickets.status, "transferred")));
+        await tx
+          .update(ticketTransferRequests)
+          .set({ status: "pending", decidedBy: null, decidedAt: null })
+          .where(eq(ticketTransferRequests.id, request.id));
+      });
+    }
     if (error instanceof SalesError) throw new DomainError("conflict", MSG.holdGone);
     throw error;
   }
-
-  await db.transaction(async (tx) => {
-    const [locked] = await tx
-      .select({ status: ticketTransferRequests.status })
-      .from(ticketTransferRequests)
-      .where(eq(ticketTransferRequests.id, request.id))
-      .for("update");
-    if (locked?.status !== "pending") return;
-    await tx
-      .update(tickets)
-      .set({ status: "transferred" })
-      .where(and(eq(tickets.orderId, request.sourceOrderId), eq(tickets.status, "open")));
-    await tx
-      .update(ticketTransferRequests)
-      .set({ status: "approved", decidedBy: actor.id, decidedAt: new Date() })
-      .where(eq(ticketTransferRequests.id, request.id));
-  });
 
   let emailSent = false;
   try {
@@ -395,9 +428,11 @@ export async function rejectTransfer(db: Db, actor: Actor, input: { id: string; 
       .where(eq(ticketTransferRequests.id, input.id));
     return locked.targetOrderId;
   });
-  // Hedef sipariş bu arada kesildiyse (eşzamanlı onay) bırakılmaz; `already_paid` yutulur.
+  // Onay kararı talep satırı kilitliyken sahiplenildiğinden reddedilen talebin hedefi kesilmiş olamaz; yine de
+  // kesilmişse sessizce geçilmez, tutarsızlık hata olarak görünür.
   await releaseHold(db, targetOrderId).catch((error: unknown) => {
-    if (!(error instanceof SalesError)) throw error;
+    if (error instanceof SalesError && error.salesCode !== "already_paid") return;
+    throw error;
   });
   return { id: input.id };
 }

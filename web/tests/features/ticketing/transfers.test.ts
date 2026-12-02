@@ -178,6 +178,44 @@ describe("açık bilet aktarımı", () => {
     await expect(request(s, items)).resolves.toMatchObject({ id: expect.any(String) });
   });
 
+  it("eşzamanlı onay ve ret: müşteride hem açık hem yeni bilet kalmaz", async () => {
+    const s = await scenario();
+    const { items } = await freeItems(s);
+    const { id } = await request(s, items);
+
+    const [approved, rejected] = await Promise.allSettled([
+      approveTransfer(db, s.admin, { id }),
+      rejectTransfer(db, s.admin, { id }),
+    ]);
+    // Tam olarak biri kazanır.
+    expect([approved.status, rejected.status].filter((x) => x === "fulfilled")).toHaveLength(1);
+
+    const [row] = await db.select().from(ticketTransferRequests).where(eq(ticketTransferRequests.id, id));
+    const source = await db.select().from(tickets).where(eq(tickets.orderId, s.source.order.orderId));
+    const target = await db.select().from(tickets).where(eq(tickets.orderId, row!.targetOrderId));
+    if (row!.status === "approved") {
+      expect(source.every((t) => t.status === "transferred")).toBe(true);
+      expect(target.every((t) => t.status === "issued")).toBe(true);
+    } else {
+      expect(row!.status).toBe("rejected");
+      expect(source.every((t) => t.status === "open")).toBe(true);
+      expect(target.some((t) => t.status === "issued")).toBe(false);
+    }
+  });
+
+  it("yarıda kalmış onay (onaylandı ama hedef kesilmemiş) yeniden onayla tamamlanır", async () => {
+    const s = await scenario();
+    const { items } = await freeItems(s);
+    const { id } = await request(s, items);
+    await db.update(tickets).set({ status: "transferred" }).where(eq(tickets.orderId, s.source.order.orderId));
+    await db.update(ticketTransferRequests).set({ status: "approved" }).where(eq(ticketTransferRequests.id, id));
+
+    const result = await approveTransfer(db, s.admin, { id });
+    const issued = await db.select().from(tickets).where(eq(tickets.orderId, result.orderId));
+    expect(issued).toHaveLength(3);
+    expect(issued.every((t) => t.status === "issued")).toBe(true);
+  });
+
   it("hedef etkinlik iptal edilirse bekleyen talep onaylanamaz", async () => {
     const s = await scenario();
     const { items } = await freeItems(s);
