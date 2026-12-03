@@ -131,6 +131,7 @@ test.describe("Hesap akışları", () => {
       await expect(me.getByRole("button", { name: "Fotoğrafı değiştir" })).toBeVisible();
 
       await me.getByRole("button", { name: "Fotoğrafı kaldır" }).click();
+      await me.getByRole("alertdialog").or(me.getByRole("dialog")).getByRole("button", { name: "Kaldır", exact: true }).click();
             await expect(me.getByRole("img", { name: "Fotoğraf Kişisi profil fotoğrafı" })).toHaveCount(0);
       await expect(me.getByRole("button", { name: "Fotoğraf yükle" })).toBeVisible();
     } finally {
@@ -216,9 +217,10 @@ test.describe("Hesap akışları", () => {
       await expect(page.getByText("Etkin oturumlar", { exact: true })).toBeVisible();
       const row = page.getByRole("row").filter({ hasText: `@${username}` });
       await expect(row).toHaveCount(1);
-      await expect(page.getByRole("row").filter({ hasText: "(bu oturum)" })).toHaveCount(1);
+      await expect(page.getByRole("row").filter({ hasText: "bu oturum" })).toHaveCount(1);
 
       await row.getByRole("button", { name: `${username} oturumunu kapat` }).click();
+      await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Oturumu kapat", exact: true }).click();
       await expect(page.getByRole("row").filter({ hasText: `@${username}` })).toHaveCount(0);
 
       // Kapatılan oturum sunucu tarafında geçersizdir.

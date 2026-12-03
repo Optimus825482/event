@@ -94,8 +94,11 @@ test.describe("Arşiv, sanatçılar ve raporlar", () => {
 
   test("etkinlik oluşturulur, sanatçı yazılır, masa/rezervasyon eklenir; tamamlanmadan arşivde yok", async ({ page }) => {
     eventId = await createEvent(page, EVENT_NAME);
-    await page.getByLabel("Sanatçı").fill("e2e sanatçı");
-    await page.getByRole("button", { name: "Kaydet", exact: true }).click();
+    // Düzenleme formu "Düzenle" düğmesiyle açılan pencerededir.
+    await page.getByRole("button", { name: "Düzenle", exact: true }).click();
+    const editDialog = page.getByRole("dialog", { name: "Etkinliği düzenle" });
+    await editDialog.getByLabel("Sanatçı").fill("e2e sanatçı");
+    await editDialog.getByRole("button", { name: "Kaydet", exact: true }).click();
     // Kayıt başarılıysa sayfa yenilenir ve sanatçı satırı görünür.
     await expect(page.getByText(`Sanatçı: ${ARTIST}`)).toBeVisible();
     await page.reload();
@@ -113,12 +116,15 @@ test.describe("Arşiv, sanatçılar ve raporlar", () => {
 
     await page.goto("/archive");
     await expect(page.getByRole("heading", { name: "Arşiv", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: EVENT_NAME })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: EVENT_NAME, exact: true })).toHaveCount(0);
   });
 
   test("etkinlik başlatılıp tamamlanır", async ({ page }) => {
+    // Başlatma elle yapılmaz, sistemin zamanlanmış geçişidir (düğmesi yoktur); başlangıç saati 2030'da olduğundan
+    // zamanlayıcının yaptığı geçiş burada doğrudan veritabanında uygulanır.
+    await withDb((pool) => pool.query("update events set status = 'active' where id = $1 and status = 'published'", [eventId]));
     await page.goto(`/events/${eventId}`);
-    await page.getByRole("button", { name: "Başlat", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Başlat", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Tamamla", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Tamamla", exact: true }).click();
     await expect(page.getByText("Tamamlandı", { exact: true }).first()).toBeVisible();
@@ -126,7 +132,7 @@ test.describe("Arşiv, sanatçılar ve raporlar", () => {
 
   test("arşiv listesi ve ayrıntı; değişmezlik ve yeniden oluşturma", async ({ page }) => {
     await page.goto("/archive");
-    const link = page.getByRole("link", { name: EVENT_NAME });
+    const link = page.getByRole("link", { name: EVENT_NAME, exact: true });
     await expect(link).toBeVisible();
     expect(await minContrast(page, "main td, main th, main p, main h1, main a")).toBeGreaterThanOrEqual(4.5);
     await link.click();
@@ -205,7 +211,7 @@ test.describe("Arşiv, sanatçılar ve raporlar", () => {
     await expect(row.getByRole("cell").nth(2)).toHaveText("1");
     await row.getByRole("link", { name: ARTIST }).click();
     await page.waitForURL(/\/artists\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("link", { name: EVENT_NAME })).toBeVisible();
+    await expect(page.getByRole("link", { name: EVENT_NAME, exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Sil", exact: true }).click();
     const dialog = page.getByRole("alertdialog");

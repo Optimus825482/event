@@ -5,6 +5,7 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { withDb } from "./support/db";
 import { createManager, openSession, type Dept } from "./support/departments";
 import { expect, test } from "./support/fixtures";
+import { pngFile } from "./support/ss-p1";
 import { addTablesAndSave, createEvent, fillReservation, publishEvent } from "./support/ui";
 
 // Senaryo tek etkinliğin aşama zincirini sırayla yürütür: her adım bir öncekinin sonucuna dayanır.
@@ -189,6 +190,16 @@ test.describe("Planlama aşamaları", () => {
     await ent.getByRole("button", { name: "Satışa aç" }).click();
     await expect(ent.getByRole("row").filter({ hasText: "T2" })).toContainText("Online satış");
 
+    // Satışı açmanın önkoşulu: satış sitesinde kapak ve hero görseli ile tanıtım metni.
+    await ent.goto(`/sales-site/${eventId}`);
+    await ent.getByLabel("Kapak görseli yükle").setInputFiles(await pngFile("kapak.png"));
+    await expect(ent.locator('img[alt="Kapak görseli"]')).toBeVisible();
+    await ent.getByLabel("Hero görseli yükle").setInputFiles(await pngFile("hero.png"));
+    await expect(ent.locator('img[alt="Hero görseli"]')).toBeVisible();
+    await ent.getByLabel("Tanıtım metni").fill("Aşama zinciri etkinliği.");
+    await ent.getByRole("button", { name: "Kaydet" }).click();
+    await expect(ent.getByRole("status").filter({ hasText: "Site içeriği kaydedildi" })).toBeVisible();
+
     await ent.goto(`/events/${eventId}`);
     await stageButton(ent, "Satışı aç");
     const dialog = ent.getByRole("alertdialog");
@@ -198,7 +209,7 @@ test.describe("Planlama aşamaları", () => {
 
     const fnb = await sessionFor(browser, FNB);
     await fnb.goto(`/events/${eventId}/venue`);
-    await expect(fnb.getByRole("status").filter({ hasText: "taahhütlü (rezervasyonlu) masalar kilitli" })).toBeVisible();
+    await expect(fnb.getByRole("status").filter({ hasText: "taahhütlü (rezervasyonlu, biletli, Casino) masalar kilitli" })).toBeVisible();
 
     // Kilitli masa taşınamaz; taahhütsüz masa taşınır.
     await expect.poll(async () => (await tableBoxes(fnb)).length).toBe(2);

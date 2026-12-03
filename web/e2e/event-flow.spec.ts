@@ -15,7 +15,8 @@ test.describe("Etkinlik ve masa yerleşimi", () => {
     eventId = await createEvent(page, EVENT_NAME);
     await expect(page.getByText("Taslak", { exact: true })).toBeVisible();
 
-    await page.getByRole("link", { name: "Masa yerleşimi" }).click();
+    // Masa yerleşimi editörüne etkinlik sayfasından bağlantı yoktur (F&B ekranından ya da sihirbazdan açılır); doğrudan gidilir.
+    await page.goto(`/events/${eventId}/venue`);
     await expect(page.getByRole("heading", { name: "Masa yerleşimi", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Masa ekle" })).toBeVisible();
 
@@ -46,10 +47,12 @@ test.describe("Etkinlik ve masa yerleşimi", () => {
     await expect(summary.getByText("Toplam Masa", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText("3");
     await expect(summary.getByText("Toplam Kapasite", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText("18");
 
-    // Etkinlik sayfasında da kalıcı masalar listelenir.
+    // Organizasyon alanında kalıcı masalar listelenir; etkinlik sayfasında toplam kapasite görünür.
+    await page.goto(`/events/${eventId}/organization`);
+    const tableList = page.getByRole("table", { name: "Masalar" });
+    await expect(tableList).toBeVisible();
+    for (const spec of specs) await expect(tableList.getByRole("row").filter({ hasText: spec.label })).toContainText(`${spec.capacity} kişilik`);
     await page.goto(`/events/${eventId}`);
-    await expect(page.getByRole("heading", { name: "Masalar" })).toBeVisible();
-    for (const spec of specs) await expect(page.getByText(`${spec.capacity} kişilik`, { exact: true })).toBeVisible();
     await expect(page.getByText("Toplam kapasite").locator("xpath=following-sibling::dd")).toHaveText("18");
 
     await page.getByRole("button", { name: "Yayınla" }).click();

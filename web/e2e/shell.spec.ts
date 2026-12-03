@@ -46,7 +46,7 @@ test.describe("Uygulama kabuğu", () => {
         await expect(page.getByRole("heading", { name: "Sayfa bulunamadı" })).toHaveCount(0);
         await expect(page.getByRole("heading", { name: "Bu sayfaya erişim yetkiniz yok" })).toHaveCount(0);
         // Etkin menü öğesi bu sayfayı gösterir.
-        await expect(page.getByRole("navigation", { name: "Ana menü" }).locator(`a[href="${href}"]`)).toHaveAttribute("aria-current", "page");
+        await expect(page.getByRole("navigation", { name: "Ana menü" }).locator(`a[href="${href}"]:not([aria-label])`)).toHaveAttribute("aria-current", "page");
       }
     }
 

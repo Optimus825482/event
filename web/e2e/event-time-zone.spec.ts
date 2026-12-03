@@ -15,6 +15,7 @@ for (const { season, input, dateText } of CASES) {
     await createEvent(page, name, input);
     await expect(page.getByText(dateText).filter({ hasText: "20:00" }).first()).toBeVisible();
     // Düzenleme formu aynı duvar saatini gösterir (tarayıcı dilimine kaymaz).
-    await expect(page.getByLabel("Başlangıç", { exact: true })).toHaveValue(input);
+    await page.getByRole("button", { name: "Düzenle", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Etkinliği düzenle" }).getByLabel("Başlangıç", { exact: true })).toHaveValue(input);
   });
 }

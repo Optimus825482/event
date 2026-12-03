@@ -13,10 +13,11 @@ test.describe("Satış Sitesi yönetimi", () => {
 
   let eventId = "";
 
-  test("menü: Entertainment grubunda Satış Sitesi bağlantısı liste sayfasını açar", async ({ page }) => {
+  test("menü: Entertainment grubunda Bilet Satış bölümünden Satış Sitesi sekmesi liste sayfasını açar", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Ana menü" });
-    await nav.getByRole("link", { name: "Satış Sitesi" }).click();
+    await nav.getByRole("link", { name: "Bilet Satış" }).click();
+    await page.getByRole("navigation", { name: "Bilet satış bölümleri" }).getByRole("link", { name: "Satış Sitesi" }).click();
     await page.waitForURL(/\/sales-site$/);
     await expect(page.getByRole("heading", { name: "Satış Sitesi", level: 1 })).toBeVisible();
   });
@@ -39,7 +40,6 @@ test.describe("Satış Sitesi yönetimi", () => {
     await page.getByLabel("Tanıtım metni").fill("Yılbaşı gecesine özel gala.");
     await page.getByLabel("Kapı saati").fill("2030-06-15T18:30");
     await page.getByLabel("Yaş sınırı").fill("18+");
-    await page.getByLabel("Kıyafet").fill("Şık");
     await page.getByLabel("Sahne görüşü").selectOption("diamond");
     await page.getByRole("button", { name: "Kaydet" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Site içeriği kaydedildi" })).toBeVisible();
@@ -48,7 +48,6 @@ test.describe("Satış Sitesi yönetimi", () => {
     await expect(page.getByLabel("Tanıtım metni")).toHaveValue("Yılbaşı gecesine özel gala.");
     await expect(page.getByLabel("Kapı saati")).toHaveValue("2030-06-15T18:30");
     await expect(page.getByLabel("Yaş sınırı")).toHaveValue("18+");
-    await expect(page.getByLabel("Kıyafet")).toHaveValue("Şık");
     await expect(page.getByLabel("Sahne görüşü")).toHaveValue("diamond");
   });
 
@@ -100,21 +99,23 @@ test.describe("Satış Sitesi yönetimi", () => {
     await expect(row).toContainText("5");
   });
 
-  test("F&B yöneticisi adresi yazınca rakamları ve Siparişler sekmesini göremez", async ({ page, browser }) => {
+  test("F&B yöneticisi adresi yazınca Satış Sitesi sayfalarını, rakamları ve Siparişler sekmesini göremez", async ({ page, browser }) => {
     const fnbDept = { username: "e2e-fnb-ss", fullName: "F&B Müdürü", label: "Food & Beverage" };
     await createManager(page, fnbDept, FNB_PASS);
 
     const { context, page: fnbPage } = await openSession(browser, fnbDept, FNB_PASS);
     try {
+      // Satış Sitesi yalnızca Entertainment'ın alanıdır: F&B yöneticisi için sayfa hiç var olmaz.
       await fnbPage.goto("/sales-site");
+      await expect(fnbPage.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeVisible();
       await expect(fnbPage.getByText("Gerçek satış")).toHaveCount(0);
       await expect(fnbPage.getByText("Demo satış")).toHaveCount(0);
-      const row = fnbPage.getByRole("row").filter({ hasText: EVENT_NAME });
-      await expect(row).toContainText("—");
+      await expect(fnbPage.getByRole("row").filter({ hasText: EVENT_NAME })).toHaveCount(0);
 
       await fnbPage.goto(`/sales-site/${eventId}?tab=siparisler`);
+      await expect(fnbPage.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeVisible();
       await expect(fnbPage.getByRole("link", { name: "Siparişler" })).toHaveCount(0);
-      await expect(fnbPage.getByLabel("Tanıtım metni")).toBeDisabled();
+      await expect(fnbPage.getByLabel("Tanıtım metni")).toHaveCount(0);
     } finally {
       await context.close();
     }

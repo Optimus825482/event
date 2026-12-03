@@ -62,7 +62,7 @@ test.describe("Excel içe aktarma", () => {
     ]);
 
     await page.goto(`/reservations/${eventId}`);
-    await expect(page.getByText("Excel Misafir Bir")).toBeVisible();
-    await expect(page.getByText("Excel Misafir İki")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Excel Misafir Bir", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Excel Misafir İki", exact: true })).toBeVisible();
   });
 });

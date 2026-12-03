@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
-import { expect, test, EMPTY_STATE, loginAs } from "./support/fixtures";
+import { expect, test, EMPTY_STATE } from "./support/fixtures";
+import { signIn } from "./support/offline";
 
 const USERNAME = "e2e-kapi";
 const FNB_USERNAME = "e2e-fnb";
@@ -31,12 +32,12 @@ test.describe("Yetkiler", () => {
     const context = await browser.newContext({ storageState: EMPTY_STATE });
     const restricted = await context.newPage();
     try {
-      await loginAs(restricted, USERNAME, PASSWORD);
+      await signIn(restricted, USERNAME, PASSWORD);
       const nav = restricted.getByRole("navigation", { name: "Ana menü" });
       await expect(nav).toBeVisible();
 
       // Yalnızca check-in menüde.
-      await expect(nav.getByRole("link", { name: "Check-in" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Check-in", exact: true })).toBeVisible();
       for (const hidden of ["Etkinlikler", "Rezervasyonlar", "Müşteriler", "Personel", "Kullanıcılar", "Ayarlar", "Masa Tipleri"]) {
         await expect(nav.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
       }
@@ -54,7 +55,7 @@ test.describe("Yetkiler", () => {
       await expect(restricted.getByRole("heading", { name: "Bu sayfaya erişim yetkiniz yok", level: 1 })).toBeVisible();
       await expect(restricted.getByRole("heading", { name: "Bir şeyler ters gitti" })).toHaveCount(0);
       // Menü ve oturum çalışmaya devam eder (yalnızca sayfa içeriği değişir).
-      await expect(nav.getByRole("link", { name: "Check-in" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Check-in", exact: true })).toBeVisible();
 
       // İzinli sayfa açılır.
       await restricted.goto("/check-in");
@@ -70,7 +71,7 @@ test.describe("Yetkiler", () => {
     const context = await browser.newContext({ storageState: EMPTY_STATE });
     const restricted = await context.newPage();
     try {
-      await loginAs(restricted, USERNAME, PASSWORD);
+      await signIn(restricted, USERNAME, PASSWORD);
       await expect(restricted.getByRole("navigation", { name: "Ana menü" })).toBeVisible();
       const response = await restricted.goto("/events");
       await expect(restricted.getByRole("heading", { name: "Bir şeyler ters gitti" })).toHaveCount(0);
@@ -101,10 +102,10 @@ test.describe("Yetkiler", () => {
     const context = await browser.newContext({ storageState: EMPTY_STATE });
     const fnb = await context.newPage();
     try {
-      await loginAs(fnb, FNB_USERNAME, FNB_PASSWORD);
+      await signIn(fnb, FNB_USERNAME, FNB_PASSWORD);
       const nav = fnb.getByRole("navigation", { name: "Ana menü" });
       await expect(nav).toBeVisible();
-      await expect(nav.getByRole("link", { name: "Yerleşim Şablonları" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Şablonlar", exact: true })).toBeVisible();
 
       await fnb.goto("/sales-site");
       await expect(fnb.getByRole("heading", { name: "Satış Sitesi", level: 1 })).toHaveCount(0);

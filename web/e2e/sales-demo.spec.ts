@@ -13,12 +13,13 @@ test.describe("Satış sitesi demo modu", () => {
     await clearDemo();
   });
 
-  test("yönetici demo modunu açar: on demo etkinlik tohumlanır ve rozetle listelenir", async ({ page }) => {
+  test("yönetici demo modunu açar: on demo etkinlik tohumlanır ve listelenir", async ({ page }) => {
     test.setTimeout(150_000);
     await page.goto("/dashboard");
     const totalCard = page.getByText("Toplam Etkinlik").locator("..");
     await expect(totalCard).toBeVisible();
-    const beforeText = await totalCard.textContent();
+    const before = Number(/\d+/.exec((await totalCard.textContent()) ?? "")?.[0]);
+    expect(Number.isFinite(before)).toBe(true);
 
     await page.goto("/admin/settings");
     await page.getByRole("tab", { name: "Satış sitesi" }).click();
@@ -29,13 +30,16 @@ test.describe("Satış sitesi demo modu", () => {
     expect(await demoEventCount()).toBe(DEMO_CONCERTS.length);
     expect(await salesDemoFlag()).toBe(true);
 
-    await page.goto("/events");
+    // Gelecekteki demo etkinlikler "Gelecek Etkinlikler" sekmesindedir (varsayılan sekme planlama aşamasındakilerdir).
+    await page.goto("/events?tab=upcoming");
     const row = page.locator("li").filter({ hasText: "Levent Yüksel · Aralık Galası" });
     await expect(row).toBeVisible();
-    await expect(row.getByText("DEMO", { exact: true })).toBeVisible();
+    // Arayüzde DEMO rozeti gösterilmez (demo etkinlikler gerçek organizasyon gibi yönetilir); kayıt listede görünür.
+    await expect(row.getByText("DEMO", { exact: true })).toHaveCount(0);
 
     await page.goto("/dashboard");
-    await expect(totalCard).toHaveText(beforeText ?? "");
+    // Demo anahtarı açıkken demo etkinlikler pano toplamına da dahildir (tutarlı demo görünürlüğü).
+    await expect(totalCard).toHaveText(`${before + DEMO_CONCERTS.length}Toplam Etkinlik`);
   });
 
   test("kapatmak veriyi silmez", async ({ page }) => {
@@ -64,7 +68,7 @@ test.describe("Satış sitesi demo modu", () => {
     expect(await demoEventCount()).toBe(0);
     expect(await salesDemoFlag()).toBe(false);
 
-    await page.goto("/events");
+    await page.goto("/events?tab=upcoming");
     await expect(page.getByText("DEMO", { exact: true })).toHaveCount(0);
   });
 

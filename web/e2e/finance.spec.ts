@@ -36,7 +36,7 @@ test.describe("Finans", () => {
       { label: "T2", capacity: 4 },
     ]);
     await page.goto(`/events/${eventId}`);
-    await page.getByRole("link", { name: "Finans" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Finans" }).click();
     await page.waitForURL(`**/events/${eventId}/finance`);
     await expect(page.getByRole("heading", { name: "Finans", level: 1 })).toBeVisible();
   });
@@ -46,7 +46,7 @@ test.describe("Finans", () => {
 
     await page.getByRole("button", { name: "Kalem ekle" }).click();
     let dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Yön").click();
+    await dialog.getByLabel("Yön", { exact: true }).click();
     await page.getByRole("option", { name: "Gider" }).click();
     await dialog.getByLabel("Kategori").click();
     await page.getByRole("option", { name: "Sanatçı ücreti" }).click();
@@ -57,7 +57,7 @@ test.describe("Finans", () => {
 
     await page.getByRole("button", { name: "Kalem ekle" }).click();
     dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Yön").click();
+    await dialog.getByLabel("Yön", { exact: true }).click();
     await page.getByRole("option", { name: "Gelir" }).click();
     await dialog.getByLabel("Kategori").click();
     await page.getByRole("option", { name: "Sponsorluk" }).click();
@@ -69,7 +69,7 @@ test.describe("Finans", () => {
     // Özet kartları Grafikler sekmesindedir.
     await page.getByRole("tab", { name: "Grafikler" }).click();
     await expect(card(page, "Tahmini gider")).toContainText("₺100.000,00");
-    await expect(card(page, "Tahmini diğer gelir")).toContainText("₺20.000,00");
+    await expect(card(page, "Öngörülen gelir")).toContainText("Diğer ₺20.000,00");
 
     await page.getByRole("tab", { name: "Gelir – Gider" }).click();
     await page.getByRole("button", { name: "Sahne sanatçısı kalemini düzenle" }).click();
@@ -94,7 +94,7 @@ test.describe("Finans", () => {
 
     const pricing = page.getByRole("region", { name: "Fiyatlandırma" });
     await expect(pricing.getByRole("row").filter({ hasText: "Standart" })).toContainText("12.500,00");
-    await expect(pricing).toContainText("Dağıtılacak tutar: 100.000,00");
+    await expect(pricing).toContainText("Dağıtılacak tutar: ₺100.000,00");
     await expect(page.getByLabel("Standart kesin fiyat")).toHaveValue("");
     await expect(page.getByText("Kesin fiyat gerekli")).toBeVisible();
   });

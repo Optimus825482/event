@@ -135,7 +135,8 @@ test.describe("F&B hiyerarşik değerlendirme", () => {
     await seedStructure();
 
     // Değerlendirme Entertainment tarafından (yönetici arayüzünden) etkinlik bazında açılır.
-    await page.goto(`/events/${eventId}`);
+    // Değerlendirme anahtarları ekip organizasyonu sayfasındadır.
+    await page.goto(`/events/${eventId}/team-organization`);
     const toggle = page.getByRole("switch", { name: "Personel değerlendirmesi açık" });
     await toggle.click();
     await expect(toggle).toBeChecked();
@@ -215,15 +216,16 @@ test.describe("F&B hiyerarşik değerlendirme", () => {
       await expect(done.getByRole("button", { name: "Tamamla", exact: true })).toHaveCount(0);
       await expectNoHorizontalOverflow(page);
 
-      // Masaüstü genişliğinde menüde Food & Beverage › Değerlendirmeler görünür.
+      // Masaüstü genişliğinde menüde Food & Beverage › Ekip etkindir; Değerlendirmeler ekip bölümü sekmesidir.
       await page.setViewportSize({ width: 1280, height: 800 });
       const nav = page.getByRole("navigation", { name: "Ana menü" });
-      await expect(nav.getByRole("link", { name: "Değerlendirmeler", exact: true })).toBeVisible();
-      // Menü öğesi /fnb/team altında etkindir; sayfa yolu modülü ve "Ekip Panosu"nu gösterir.
-      await expect(nav.getByRole("link", { name: "Değerlendirmeler", exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(nav.getByRole("link", { name: "Ekip", exact: true })).toHaveAttribute("aria-current", "page");
+      const tabs = page.getByRole("navigation", { name: "Ekip bölümleri" });
+      await expect(tabs.getByRole("link", { name: "Değerlendirmeler", exact: true })).toBeVisible();
       const crumbs = page.getByRole("navigation", { name: "Sayfa yolu" });
       await expect(crumbs).toContainText("Food & Beverage");
-      await expect(crumbs).toContainText("Ekip Panosu");
+      await expect(crumbs).toContainText("Ekip");
+      await expect(crumbs).toContainText("Değerlendirmeler");
     } finally {
       await context.close();
     }
@@ -243,7 +245,11 @@ test.describe("F&B hiyerarşik değerlendirme", () => {
       await page.goto("/leader/reviews");
       await expect(page).toHaveURL(/\/fnb\/team\/reviews$/);
       await expect(page.getByRole("heading", { name: "Değerlendirmeler", level: 1 })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Değerlendirmeler", exact: true })).toHaveAttribute(
+      await expect(page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Ekip", exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(page.getByRole("navigation", { name: "Ekip bölümleri" }).getByRole("link", { name: "Değerlendirmeler", exact: true })).toHaveAttribute(
         "aria-current",
         "page",
       );
@@ -253,12 +259,12 @@ test.describe("F&B hiyerarşik değerlendirme", () => {
       await expect(page.getByRole("listitem").filter({ hasText: NAMES.waiter })).toBeVisible();
       await expect(page.getByText(NAMES.supervisor)).toHaveCount(0);
 
-      // Taşınan sayfaların sayfa yolu: "Ekip Panosu" ve "Ekibim".
+      // Taşınan sayfaların sayfa yolu: "Ekip" ve "Üyeler".
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto("/fnb/team/members");
       const crumbs = page.getByRole("navigation", { name: "Sayfa yolu" });
-      await expect(crumbs).toContainText("Ekip Panosu");
-      await expect(crumbs).toContainText("Ekibim");
+      await expect(crumbs).toContainText("Ekip");
+      await expect(crumbs).toContainText("Üyeler");
     } finally {
       await context.close();
     }
