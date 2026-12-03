@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { RotateCcw, RotateCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -141,9 +142,7 @@ export function ImageStudio({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" disabled={disabled}>
-          Düzenle
-        </Button>
+        <ActionButton action="edit" size="sm" disabled={disabled} />
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
@@ -169,7 +168,7 @@ export function ImageStudio({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="neutral"
               size="sm"
               onClick={() => update("rotate", turnLeft(state.rotate))}
               disabled={pending}
@@ -179,7 +178,7 @@ export function ImageStudio({
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="neutral"
               size="sm"
               onClick={() => update("rotate", turnRight(state.rotate))}
               disabled={pending}
@@ -205,9 +204,9 @@ export function ImageStudio({
           </p>
         ) : null}
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onReset} disabled={pending}>
+          <ActionButton action="undo" onClick={onReset} disabled={pending}>
             Sıfırla
-          </Button>
+          </ActionButton>
           <Button type="button" onClick={onSave} disabled={pending} aria-describedby={noteId}>
             {pending ? "Kaydediliyor…" : "Kaydet"}
           </Button>

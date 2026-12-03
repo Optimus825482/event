@@ -1,7 +1,7 @@
-import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
 import { TemplateList } from "@/features/invitations/components/template-list";
@@ -19,7 +19,7 @@ export default async function TemplatesPage() {
       <PageHeader
         title="Davetiye şablonları"
         description="Etkinliklerde başlangıç noktası olarak kullanılan davetiye tasarımları."
-        icon={<Mail className="h-8 w-8 text-blue-400" aria-hidden="true" />}
+        icon={<ENTITY_ICONS.invitation className="text-blue-400" />}
       />
       <TemplateList
         templates={templates.map((t) => ({

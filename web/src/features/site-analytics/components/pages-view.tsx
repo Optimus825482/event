@@ -1,4 +1,14 @@
 import Link from "next/link";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { TAB_BAR, tabLinkClass } from "@/components/ui/tab-styles";
 import type { SiteDevice } from "@/db/schema";
 import { cn } from "@/lib/utils";
 import type { PageRow, ZoneReport } from "../pages";
@@ -8,22 +18,13 @@ import {
   DEVICE_LABELS,
   EmptyNote,
   ExportLink,
-  firstColClass,
-  focusRing,
   formatDuration,
   formatPercent,
   formatScroll,
-  lastColClass,
   linkClass,
   numberFormat,
   Panel,
-  rowClass,
-  TableScroll,
-  tdClass,
-  thClass,
 } from "./report-ui";
-
-const selectedRowClass = "bg-blue-500/10";
 
 /** Sayfa raporu: normalize yol başına görüntüleme ve ilgi. Sayfa adına tıklamak bölge raporunu açar. */
 export function PageTable({ pages, state }: { pages: readonly PageRow[]; state: InsightsState }) {
@@ -31,67 +32,51 @@ export function PageTable({ pages, state }: { pages: readonly PageRow[]; state: 
     <Panel
       id="page-report-heading"
       title="Sayfalar"
+      icon={<ENTITY_ICONS.document />}
       description="Değişken kimlikler “:id” olarak birleştirilir. Bölge raporu için bir sayfa seçin. Çıkış payı: görüntülemelerin ne kadarında bu sayfa oturumun son sayfasıydı."
       aside={pages.length > 0 ? <ExportLink href={exportHref(state, "sayfalar")} /> : undefined}
     >
       {pages.length === 0 ? (
         <EmptyNote>Bu dönemde sayfa görüntüleme kaydı yok.</EmptyNote>
       ) : (
-        <TableScroll label="Sayfa raporu tablosu">
-          <table className="w-full min-w-[46rem] border-collapse text-sm">
-            <caption className="sr-only">Sayfa başına görüntüleme, tekil ziyaretçi, ilgi süresi, kaydırma, etkileşim oranı ve çıkış payı</caption>
-            <thead>
-              <tr className="border-b border-slate-700">
-                <th scope="col" className={cn(thClass, firstColClass)}>
-                  Sayfa
-                </th>
-                <th scope="col" className={thClass}>
-                  Görüntüleme
-                </th>
-                <th scope="col" className={thClass}>
-                  Tekil ziyaretçi
-                </th>
-                <th scope="col" className={thClass}>
-                  Ort. ilgi
-                </th>
-                <th scope="col" className={thClass}>
-                  Ort. kaydırma
-                </th>
-                <th scope="col" className={thClass}>
-                  Etkileşim
-                </th>
-                <th scope="col" className={cn(thClass, lastColClass)}>
-                  Çıkış payı
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pages.map((page) => {
-                const selected = page.path === state.path;
-                return (
-                  <tr key={page.path} className={cn(rowClass, selected && selectedRowClass)}>
-                    <th scope="row" className={cn("max-w-72 py-2.5 pr-3 font-normal", firstColClass)}>
-                      <Link
-                        href={insightsHref(state, { path: page.path, zone: null, device: null })}
-                        aria-current={selected ? "true" : undefined}
-                        title={page.path}
-                        className={cn("block truncate font-mono text-[13px]", linkClass)}
-                      >
-                        {page.path}
-                      </Link>
-                    </th>
-                    <td className={tdClass}>{numberFormat.format(page.views)}</td>
-                    <td className={tdClass}>{numberFormat.format(page.visitors)}</td>
-                    <td className={tdClass}>{formatDuration(page.avgEngagedMs)}</td>
-                    <td className={tdClass}>{formatScroll(page.avgScrollPct)}</td>
-                    <td className={tdClass}>{formatPercent(page.engagedRate)}</td>
-                    <td className={cn(tdClass, lastColClass)}>{formatPercent(page.exitRate)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
+        <DataTable label="Sayfa raporu tablosu" embedded minWidth="46rem" stickyFirst>
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Sayfa</DataTableHead>
+              <DataTableHead numeric>Görüntüleme</DataTableHead>
+              <DataTableHead numeric>Tekil ziyaretçi</DataTableHead>
+              <DataTableHead numeric>Ort. ilgi</DataTableHead>
+              <DataTableHead numeric>Ort. kaydırma</DataTableHead>
+              <DataTableHead numeric>Etkileşim</DataTableHead>
+              <DataTableHead numeric>Çıkış payı</DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            {pages.map((page) => {
+              const selected = page.path === state.path;
+              return (
+                <DataTableRow key={page.path} current={selected}>
+                  <DataTableCell primary className="max-w-72">
+                    <Link
+                      href={insightsHref(state, { path: page.path, zone: null, device: null })}
+                      aria-current={selected ? "true" : undefined}
+                      title={page.path}
+                      className={cn("block truncate font-mono text-[13px]", linkClass)}
+                    >
+                      {page.path}
+                    </Link>
+                  </DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(page.views)}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(page.visitors)}</DataTableCell>
+                  <DataTableCell numeric>{formatDuration(page.avgEngagedMs)}</DataTableCell>
+                  <DataTableCell numeric>{formatScroll(page.avgScrollPct)}</DataTableCell>
+                  <DataTableCell numeric>{formatPercent(page.engagedRate)}</DataTableCell>
+                  <DataTableCell numeric>{formatPercent(page.exitRate)}</DataTableCell>
+                </DataTableRow>
+              );
+            })}
+          </DataTableBody>
+        </DataTable>
       )}
     </Panel>
   );
@@ -103,6 +88,7 @@ export function ZoneTable({ report, state }: { report: ZoneReport; state: Insigh
     <Panel
       id="zone-report-heading"
       title="Bölgeler"
+      icon={<ENTITY_ICONS.dashboard />}
       description={
         <>
           <span className="font-mono text-slate-300">{report.path}</span> sayfasını bu dönemde{" "}
@@ -115,58 +101,45 @@ export function ZoneTable({ report, state }: { report: ZoneReport; state: Insigh
       {report.zones.length === 0 ? (
         <EmptyNote>Bu sayfada henüz bölge tıklaması kaydı yok. Tıklama ölçümü satış sitesinin yeni sürümüyle gelir.</EmptyNote>
       ) : (
-        <TableScroll label="Bölge raporu tablosu">
-          <table className="w-full min-w-[38rem] border-collapse text-sm">
-            <caption className="sr-only">Bölge başına tıklama, tekil ziyaretçi, sayfa ziyaretçilerine oranı, ölü ve öfke tıklamaları</caption>
-            <thead>
-              <tr className="border-b border-slate-700">
-                <th scope="col" className={cn(thClass, firstColClass)}>
-                  Bölge
-                </th>
-                <th scope="col" className={thClass}>
-                  Tıklama
-                </th>
-                <th scope="col" className={thClass}>
-                  Tekil ziyaretçi
-                </th>
-                <th scope="col" className={thClass}>
-                  Tıklayanların payı
-                </th>
-                <th scope="col" className={thClass}>
-                  Ölü tıklama
-                </th>
-                <th scope="col" className={cn(thClass, lastColClass)}>
-                  Öfke tıklaması
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.zones.map((zone) => {
-                const selected = zone.zone === state.zone;
-                return (
-                  <tr key={zone.zone} className={cn(rowClass, selected && selectedRowClass)}>
-                    <th scope="row" className={cn("py-2.5 pr-3 font-normal", firstColClass)}>
-                      <Link
-                        href={insightsHref(state, { zone: zone.zone })}
-                        aria-current={selected ? "true" : undefined}
-                        className={cn("font-mono text-[13px]", linkClass)}
-                      >
-                        {zone.zone}
-                      </Link>
-                    </th>
-                    <td className={tdClass}>{numberFormat.format(zone.clicks)}</td>
-                    <td className={tdClass}>{numberFormat.format(zone.visitors)}</td>
-                    <td className={tdClass}>{formatPercent(zone.visitorShare)}</td>
-                    <td className={cn(tdClass, zone.deadClicks > 0 && "text-amber-300")}>{numberFormat.format(zone.deadClicks)}</td>
-                    <td className={cn(tdClass, lastColClass, zone.rageClicks > 0 && "text-rose-300")}>
-                      {numberFormat.format(zone.rageClicks)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
+        <DataTable label="Bölge raporu tablosu" embedded minWidth="38rem" stickyFirst>
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Bölge</DataTableHead>
+              <DataTableHead numeric>Tıklama</DataTableHead>
+              <DataTableHead numeric>Tekil ziyaretçi</DataTableHead>
+              <DataTableHead numeric>Tıklayanların payı</DataTableHead>
+              <DataTableHead numeric>Ölü tıklama</DataTableHead>
+              <DataTableHead numeric>Öfke tıklaması</DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            {report.zones.map((zone) => {
+              const selected = zone.zone === state.zone;
+              return (
+                <DataTableRow key={zone.zone} current={selected}>
+                  <DataTableCell primary>
+                    <Link
+                      href={insightsHref(state, { zone: zone.zone })}
+                      aria-current={selected ? "true" : undefined}
+                      className={cn("font-mono text-[13px]", linkClass)}
+                    >
+                      {zone.zone}
+                    </Link>
+                  </DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(zone.clicks)}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(zone.visitors)}</DataTableCell>
+                  <DataTableCell numeric>{formatPercent(zone.visitorShare)}</DataTableCell>
+                  <DataTableCell numeric className={cn(zone.deadClicks > 0 && "text-amber-300")}>
+                    {numberFormat.format(zone.deadClicks)}
+                  </DataTableCell>
+                  <DataTableCell numeric className={cn(zone.rageClicks > 0 && "text-rose-300")}>
+                    {numberFormat.format(zone.rageClicks)}
+                  </DataTableCell>
+                </DataTableRow>
+              );
+            })}
+          </DataTableBody>
+        </DataTable>
       )}
     </Panel>
   );
@@ -198,6 +171,7 @@ export function ZoneHeatmap({ grid, state }: { grid: HeatGrid; state: InsightsSt
     <Panel
       id="zone-heatmap-heading"
       title="Tıklama ısı haritası"
+      icon={<ENTITY_ICONS.chart />}
       description={
         <>
           <span className="font-mono text-slate-300">{state.zone}</span> bölgesindeki tıklama noktaları. Konumlar sayfaya değil,
@@ -206,18 +180,14 @@ export function ZoneHeatmap({ grid, state }: { grid: HeatGrid; state: InsightsSt
         </>
       }
     >
-      <nav aria-label="Cihaz süzgeci" className="mb-4 inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-700 bg-slate-900/60 p-1">
+      <nav aria-label="Cihaz süzgeci" className={cn("mb-4 inline-flex", TAB_BAR)}>
         {DEVICE_FILTERS.map((device) => (
           <Link
             key={device ?? "all"}
             href={insightsHref(state, { device })}
             scroll={false}
             aria-current={device === state.device ? "true" : undefined}
-            className={cn(
-              "inline-flex min-h-9 shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors duration-200 ease-out-quint max-sm:min-h-11",
-              focusRing,
-              device === state.device ? "bg-blue-500/20 font-medium text-blue-200" : "text-slate-400 hover:text-slate-200",
-            )}
+            className={tabLinkClass(device === state.device, "blue")}
           >
             {device ? DEVICE_LABELS[device] : "Tüm cihazlar"}
           </Link>

@@ -1,10 +1,10 @@
-import { ArrowRight, Search, Ticket, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionButton } from "@/components/ui/actions";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { formatMoney } from "@/features/archive/format";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -18,7 +18,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const linkClass =
-  "rounded-sm font-medium text-blue-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
+  "rounded-sm font-medium text-blue-400 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
 
 function totalText(row: BuyerRow) {
   return row.totals.length === 0 ? "—" : row.totals.map((t) => formatMoney(t.amount, t.currency)).join(" + ");
@@ -41,7 +41,7 @@ export default async function BuyersPage({ searchParams }: { searchParams: Searc
       <PageHeader
         title="Müşteriler"
         description="Satış sitesinden bilet alan kişiler"
-        icon={<Users className="size-8 text-blue-400" aria-hidden />}
+        icon={<ENTITY_ICONS.guest className="text-blue-400" />}
       />
 
       <form action="/buyers" method="get" role="search" className="flex flex-wrap gap-2">
@@ -54,20 +54,13 @@ export default async function BuyersPage({ searchParams }: { searchParams: Searc
           aria-label="Müşterilerde ara"
           className="h-10 min-w-0 flex-1 rounded-lg border border-slate-500 bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:max-w-md"
         />
-        <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), "gap-2")}>
-          <Search aria-hidden className="size-4" />
-          Ara
-        </button>
-        {q ? (
-          <Link href="/buyers" className={buttonVariants({ variant: "ghost" })}>
-            Temizle
-          </Link>
-        ) : null}
+        <ActionButton action="search" type="submit" />
+        {q ? <ActionButton action="clear" href="/buyers" /> : null}
       </form>
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<Ticket aria-hidden />}
+          icon={<ENTITY_ICONS.ticket aria-hidden />}
           title={q ? "Aramayla eşleşen müşteri yok" : "Henüz bilet alan müşteri yok"}
           description={
             q
@@ -76,102 +69,65 @@ export default async function BuyersPage({ searchParams }: { searchParams: Searc
           }
           action={
             q ? (
-              <Link href="/buyers" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <ActionButton action="clear" href="/buyers" size="sm">
                 Aramayı temizle
-              </Link>
+              </ActionButton>
             ) : canSalesSite ? (
-              <Link href="/sales-site" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <ActionButton action="open" href="/sales-site" size="sm">
                 Satış sitesine git
-              </Link>
+              </ActionButton>
             ) : undefined
           }
         />
       ) : (
-        <>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {truncated
-              ? `Son siparişi en yeni ${BUYER_LIST_LIMIT} müşteri gösteriliyor; diğerleri için arama yapın.`
-              : `${rows.length} müşteri`}
-          </p>
-
-          {/* Dar ekran: kart listesi */}
-          <ul className="space-y-3 md:hidden">
-            {rows.map((row) => (
-              <li key={row.email} className="min-w-0 rounded-xl border border-border bg-card p-4">
-                <p className="truncate text-sm font-semibold text-foreground">{row.name || "—"}</p>
-                <p className="truncate text-xs text-muted-foreground">{row.email}</p>
-                {row.phone ? <p className="truncate text-xs text-muted-foreground">{row.phone}</p> : null}
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div className="min-w-0">
-                    <dt className="text-muted-foreground">Sipariş</dt>
-                    <dd className="font-medium text-foreground tabular-nums">{row.orderCount}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-muted-foreground">Bilet</dt>
-                    <dd className="font-medium text-foreground tabular-nums">{row.ticketCount}</dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-muted-foreground">Toplam</dt>
-                    <dd className="font-medium break-words text-foreground tabular-nums">{totalText(row)}</dd>
-                  </div>
-                </dl>
-                <Link
-                  href={orderHref(row)}
-                  className={cn(linkClass, "mt-3 flex min-h-11 min-w-0 items-center gap-1 text-sm")}
-                  aria-label={`${row.name || row.email} son siparişi: ${row.lastOrder.eventName}`}
-                >
-                  <span className="min-w-0 truncate">
-                    Son sipariş: {row.lastOrder.eventName} · {formatDate(row.lastOrder.paidAt, "short")}
-                  </span>
-                  <ArrowRight aria-hidden className="size-3.5 shrink-0" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          {/* Geniş ekran: tablo */}
-          <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
-            <Table className="min-w-[56rem]">
-              <caption className="sr-only">Bilet alan müşteriler</caption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">Müşteri</TableHead>
-                  <TableHead scope="col">Telefon</TableHead>
-                  <TableHead scope="col" className="text-right">Sipariş</TableHead>
-                  <TableHead scope="col" className="text-right">Bilet</TableHead>
-                  <TableHead scope="col" className="text-right">Toplam tutar</TableHead>
-                  <TableHead scope="col">Son sipariş</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.email}>
-                    <TableCell className="max-w-64 whitespace-normal">
-                      <p className="truncate font-medium text-foreground">{row.name || "—"}</p>
-                      <p className="truncate text-xs text-muted-foreground">{row.email}</p>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-foreground">{row.phone ?? "—"}</TableCell>
-                    <TableCell className="text-right text-foreground tabular-nums">{row.orderCount}</TableCell>
-                    <TableCell className="text-right text-foreground tabular-nums">{row.ticketCount}</TableCell>
-                    <TableCell className="text-right whitespace-nowrap text-foreground tabular-nums">{totalText(row)}</TableCell>
-                    <TableCell className="max-w-72 whitespace-normal">
-                      <Link
-                        href={orderHref(row)}
-                        className={cn(linkClass, "block truncate")}
-                        aria-label={`${row.name || row.email} son siparişi: ${row.lastOrder.eventName}`}
-                      >
-                        {row.lastOrder.eventName}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {formatDate(row.lastOrder.paidAt, "datetime")} · PNR {row.lastOrder.pnr}
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
+        <SimpleDataTable
+          label="Bilet alan müşteriler"
+          toolbar={
+            <DataTableToolbar title="Bilet alan müşteriler" icon={<ENTITY_ICONS.guest />} count={rows.length}>
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {truncated ? `Son siparişi en yeni ${BUYER_LIST_LIMIT} müşteri gösteriliyor; diğerleri için arama yapın.` : null}
+              </p>
+            </DataTableToolbar>
+          }
+          minWidth={896}
+          stickyFirst
+          rows={rows}
+          rowKey="email"
+          columns={[
+            {
+              key: "buyer",
+              header: "Müşteri",
+              cell: (row) => (
+                <div className="max-w-64 min-w-0">
+                  <p className="truncate font-medium text-foreground">{row.name || "—"}</p>
+                  <p className="truncate text-xs text-muted-foreground">{row.email}</p>
+                </div>
+              ),
+            },
+            { key: "phone", header: "Telefon", hideBelow: "md", cell: (row) => <span className="whitespace-nowrap">{row.phone ?? "—"}</span> },
+            { key: "orders", header: "Sipariş", numeric: true, cell: (row) => row.orderCount },
+            { key: "tickets", header: "Bilet", numeric: true, cell: (row) => row.ticketCount },
+            { key: "total", header: "Toplam tutar", numeric: true, cell: (row) => <span className="whitespace-nowrap">{totalText(row)}</span> },
+            {
+              key: "last",
+              header: "Son sipariş",
+              cell: (row) => (
+                <div className="max-w-72 min-w-0">
+                  <Link
+                    href={orderHref(row)}
+                    className={cn(linkClass, "block truncate")}
+                    aria-label={`${row.name || row.email} son siparişi: ${row.lastOrder.eventName}`}
+                  >
+                    {row.lastOrder.eventName}
+                  </Link>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {formatDate(row.lastOrder.paidAt, "datetime")} · PNR {row.lastOrder.pnr}
+                  </p>
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
     </div>
   );

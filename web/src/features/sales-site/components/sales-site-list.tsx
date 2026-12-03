@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ImageIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DATA_TABLE_CELL_LINK, DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { SALE_MODE_LABELS } from "@/domain/seating";
 import { formatMoney } from "@/features/ticketing/view-model";
 import { formatDate } from "@/lib/utils";
@@ -20,7 +21,7 @@ function SummaryGroup({ title, items }: { title: string; items: SalesSummaryRow[
         {items.map((row) => (
           <div
             key={`${row.isDemo ? "demo" : "real"}-${row.currency}`}
-            className="grid grid-cols-2 gap-4 rounded-lg border bg-card p-4"
+            className={cn(SURFACE, SURFACE_PADDING.md, "grid grid-cols-2 gap-4")}
           >
             <div>
               <p className="text-xs text-muted-foreground">Bugün ({row.currency})</p>
@@ -39,16 +40,25 @@ function SummaryGroup({ title, items }: { title: string; items: SalesSummaryRow[
   );
 }
 
-const STATE_BADGE: Record<NonNullable<SaleState>, string> = {
-  open: "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
-  not_started: "border-blue-500/30 bg-blue-500/15 text-blue-400",
-  ended: "border-amber-500/30 bg-amber-500/15 text-amber-400",
-  closed: "border-slate-500/30 bg-slate-500/15 text-slate-400",
-};
+const STATE_BADGE = {
+  open: { variant: "success", Icon: STATUS_ICONS.live },
+  not_started: { variant: "info", Icon: STATUS_ICONS.pending },
+  ended: { variant: "warning", Icon: STATUS_ICONS.completed },
+  closed: { variant: "secondary", Icon: STATUS_ICONS.locked },
+} as const satisfies Record<NonNullable<SaleState>, { variant: "success" | "info" | "warning" | "secondary"; Icon: unknown }>;
 
 function StateBadge({ state }: { state: SaleState | null }) {
+  if (!state) {
+    return (
+      <Badge variant="outline" className="whitespace-nowrap text-muted-foreground">
+        {siteStateLabel(state)}
+      </Badge>
+    );
+  }
+  const { variant, Icon } = STATE_BADGE[state];
   return (
-    <Badge variant="outline" className={cn("whitespace-nowrap", state ? STATE_BADGE[state] : "border-border text-muted-foreground")}>
+    <Badge variant={variant} className="whitespace-nowrap">
+      <Icon aria-hidden />
       {siteStateLabel(state)}
     </Badge>
   );
@@ -73,16 +83,17 @@ function OccupancyCell({ percent }: { percent: number | null }) {
 function ImagesCell({ status }: { status: SalesSiteOverview["rows"][number]["images"] }) {
   if (status.status === "complete") {
     return (
-      <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+      <Badge variant="success">
+        <STATUS_ICONS.success aria-hidden />
         Tam
       </Badge>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-400">
-      <ImageIcon aria-hidden className="size-3" />
+    <Badge variant="warning" className="h-auto whitespace-normal text-left">
+      <STATUS_ICONS.warning aria-hidden />
       Eksik: {status.missing.map((slot) => IMAGE_SLOT_LABELS[slot]).join(", ")}
-    </span>
+    </Badge>
   );
 }
 
@@ -100,55 +111,31 @@ export function SalesSiteList({ overview }: { overview: SalesSiteOverview }) {
       {overview.rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Henüz etkinlik yok</p>
       ) : (
-        <div className="rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Etkinlik</TableHead>
-                <TableHead>Tarih</TableHead>
-                <TableHead>Sitedeki durum</TableHead>
-                <TableHead>Doluluk</TableHead>
-                <TableHead>Satılan</TableHead>
-                <TableHead>Satış şekli</TableHead>
-                <TableHead>Görseller</TableHead>
-                <TableHead aria-label="İşlem" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {overview.rows.map((row) => (
-                <TableRow key={row.eventId}>
-                  <TableCell className="font-medium">
-                    <Link href={`/sales-site/${row.eventId}`} className="hover:underline">
-                      {row.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{formatDate(row.startsAt)}</TableCell>
-                  <TableCell>
-                    <StateBadge state={row.siteState} />
-                  </TableCell>
-                  <TableCell>
-                    <OccupancyCell percent={row.occupancyPercent} />
-                  </TableCell>
-                  <TableCell className="tabular-nums">{row.sold !== null ? String(row.sold) : "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap">{SALE_MODE_LABELS[row.saleMode]}</TableCell>
-                  <TableCell>
-                    <ImagesCell status={row.images} />
-                  </TableCell>
-                  <TableCell>
-                    <Link
-                      href={`/sales-site/${row.eventId}`}
-                      aria-label={`${row.name} satış sitesini yönet`}
-                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:border-slate-500/60 hover:text-foreground"
-                    >
-                      Yönet
-                      <ArrowRight aria-hidden className="size-3.5" />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <SimpleDataTable
+          label="Satış sitesi etkinlikleri"
+          toolbar={<DataTableToolbar title="Etkinlikler" icon={<ENTITY_ICONS.event />} count={overview.rows.length} />}
+          minWidth={960}
+          stickyFirst
+          rows={overview.rows}
+          rowKey="eventId"
+          columns={[
+            {
+              key: "name",
+              header: "Etkinlik",
+              cell: (row) => (
+                <Link href={`/sales-site/${row.eventId}`} className={DATA_TABLE_CELL_LINK}>
+                  {row.name}
+                </Link>
+              ),
+            },
+            { key: "date", header: "Tarih", cell: (row) => <span className="whitespace-nowrap">{formatDate(row.startsAt)}</span> },
+            { key: "state", header: "Sitedeki durum", cell: (row) => <StateBadge state={row.siteState} /> },
+            { key: "occupancy", header: "Doluluk", hideBelow: "md", cell: (row) => <OccupancyCell percent={row.occupancyPercent} /> },
+            { key: "sold", header: "Satılan", numeric: true, cell: (row) => (row.sold !== null ? String(row.sold) : "—") },
+            { key: "mode", header: "Satış şekli", hideBelow: "lg", cell: (row) => <span className="whitespace-nowrap">{SALE_MODE_LABELS[row.saleMode]}</span> },
+            { key: "images", header: "Görseller", hideBelow: "md", cell: (row) => <ImagesCell status={row.images} /> },
+          ]}
+        />
       )}
     </div>
   );

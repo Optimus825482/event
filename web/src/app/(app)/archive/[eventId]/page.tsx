@@ -1,9 +1,8 @@
-import { Archive } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { ArchiveDetail } from "@/features/archive/components/archive-detail";
 import { DownloadLink } from "@/features/archive/components/download-link";
@@ -29,12 +28,12 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
       <PageHeader
         title={archive.eventName}
         description={`Sürüm ${archive.revision} · ${formatDate(archive.archivedAt, "datetime")}`}
-        icon={<Archive className="size-8 text-blue-400" aria-hidden />}
+        icon={<ENTITY_ICONS.archive className="size-8 text-blue-400" aria-hidden />}
         actions={
           <>
-            <Link className={buttonVariants({ variant: "outline" })} href="/archive">
+            <ActionButton action="back" href="/archive">
               Arşive dön
-            </Link>
+            </ActionButton>
             <DownloadLink
               href={`/api/reports/organization/${archive.eventId}/pdf?departman=entertainment`}
               label="PDF raporu indir"

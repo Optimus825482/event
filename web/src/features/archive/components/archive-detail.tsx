@@ -1,24 +1,43 @@
 import type { ReactNode } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionHeading } from "@/components/layout/section-heading";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import { DEMO_NOTICE, formatMoney, formatRate } from "../format";
 import type { ArchiveSummary } from "../read";
 import { DemoBadge } from "./demo-badge";
 import { NetAmount } from "./net-amount";
 
-function Section({ id, title, className, children }: { id: string; title: string; className?: string; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  icon,
+  className,
+  children,
+}: {
+  id: string;
+  title: string;
+  icon?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("space-y-3 rounded-xl border border-border bg-card p-5 text-card-foreground", className)}
-    >
-      <h2 id={id} className="text-lg font-medium text-foreground">
-        {title}
-      </h2>
+    <section aria-labelledby={id} className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3", className)}>
+      <SectionHeading id={id} title={title} icon={icon} />
       {children}
     </section>
   );
 }
+
+/** Bölüm paneli içindeki tablo: iç içe panel olmasın diye gölgesiz, zeminden koyu çukur. */
 
 function Stats({ items }: { items: { label: string; value: ReactNode }[] }) {
   return (
@@ -39,7 +58,7 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
   const cur = a.currency;
   return (
     <div className="space-y-6">
-      <Section id="attendance" title="Katılım ve oranlar">
+      <Section id="attendance" icon={<ENTITY_ICONS.guest />} title="Katılım ve oranlar">
         <Stats
           items={[
             { label: "Doluluk", value: formatRate(a.rates.occupancy) },
@@ -53,7 +72,7 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
         />
       </Section>
 
-      <Section id="tables" title="Masalar">
+      <Section id="tables" icon={<ENTITY_ICONS.table />} title="Masalar">
         <Stats
           items={[
             { label: "Masa sayısı", value: a.tableCount },
@@ -66,7 +85,7 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
         />
       </Section>
 
-      <Section id="tickets" title="Bilet satışı (gerçek)">
+      <Section id="tickets" icon={<ENTITY_ICONS.ticket />} title="Bilet satışı (gerçek)">
         <Stats
           items={[
             { label: "Satılan bilet", value: a.ticketsSold },
@@ -76,7 +95,7 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
       </Section>
 
       {a.hasDemo ? (
-        <Section id="demo" title="Demo satış" className="border-amber-700 dark:border-amber-400">
+        <Section id="demo" icon={<STATUS_ICONS.warning />} title="Demo satış" className="border-amber-700 dark:border-amber-400">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-amber-900 dark:text-amber-200">
             <DemoBadge count={a.demoTicketsSold} />
             <span>{DEMO_NOTICE}</span>
@@ -90,7 +109,7 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
         </Section>
       ) : null}
 
-      <Section id="reservations" title="Rezervasyonlar">
+      <Section id="reservations" icon={<ENTITY_ICONS.reservation />} title="Rezervasyonlar">
         <Stats
           items={[
             { label: "Rezervasyon", value: a.reservationCount },
@@ -100,36 +119,35 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
         />
       </Section>
 
-      <Section id="finance" title="Finans">
+      <Section id="finance" icon={<ENTITY_ICONS.finance />} title="Finans">
         {a.artistFee !== null ? <Stats items={[{ label: "Sanatçı ücreti", value: formatMoney(a.artistFee, cur) }]} /> : null}
         {financeItems.length > 0 ? (
-          <Table>
-            <caption className="sr-only">Finans kalemleri</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Yön</TableHead>
-                <TableHead scope="col">Kategori</TableHead>
-                <TableHead scope="col">Kalem</TableHead>
-                <TableHead scope="col" className="text-right">Tahmini</TableHead>
-                <TableHead scope="col" className="text-right">Gerçekleşen</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <DataTable label="Finans kalemleri" embedded minWidth={560}>
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Yön</DataTableHead>
+                <DataTableHead>Kategori</DataTableHead>
+                <DataTableHead>Kalem</DataTableHead>
+                <DataTableHead numeric>Tahmini</DataTableHead>
+                <DataTableHead numeric>Gerçekleşen</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
               {financeItems.map((item, i) => (
-                <TableRow key={`${item.direction}-${item.category}-${item.label}-${i}`}>
-                  <TableCell className="text-foreground">{item.direction === "expense" ? "Gider" : "Gelir"}</TableCell>
-                  <TableCell className="text-foreground">{item.category}</TableCell>
-                  <TableCell className="text-foreground">{item.label}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums text-foreground">
+                <DataTableRow key={`${item.direction}-${item.category}-${item.label}-${i}`}>
+                  <DataTableCell>{item.direction === "expense" ? "Gider" : "Gelir"}</DataTableCell>
+                  <DataTableCell>{item.category}</DataTableCell>
+                  <DataTableCell primary>{item.label}</DataTableCell>
+                  <DataTableCell numeric className="whitespace-nowrap">
                     {formatMoney(item.estimatedAmount, cur)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums text-foreground">
+                  </DataTableCell>
+                  <DataTableCell numeric className="whitespace-nowrap">
                     {item.actualAmount === null ? "—" : formatMoney(item.actualAmount, cur)}
-                  </TableCell>
-                </TableRow>
+                  </DataTableCell>
+                </DataTableRow>
               ))}
-            </TableBody>
-          </Table>
+            </DataTableBody>
+          </DataTable>
         ) : (
           <p className="text-sm text-muted-foreground">Finans kalemi yok.</p>
         )}
@@ -145,55 +163,53 @@ export function ArchiveDetail({ archive: a }: { archive: ArchiveSummary }) {
         />
       </Section>
 
-      <Section id="categories" title="Kategoriler">
+      <Section id="categories" icon={<ENTITY_ICONS.price />} title="Kategoriler">
         {categories.length > 0 ? (
-          <Table>
-            <caption className="sr-only">Bilet kategorileri</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Kategori</TableHead>
-                <TableHead scope="col" className="text-right">Satılan</TableHead>
-                <TableHead scope="col" className="text-right">Gelir</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <DataTable label="Bilet kategorileri" embedded minWidth={360}>
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Kategori</DataTableHead>
+                <DataTableHead numeric>Satılan</DataTableHead>
+                <DataTableHead numeric>Gelir</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
               {categories.map((c) => (
-                <TableRow key={c.category}>
-                  <TableCell className="text-foreground">{c.label}</TableCell>
-                  <TableCell className="text-right tabular-nums text-foreground">{c.issued}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums text-foreground">
+                <DataTableRow key={c.category}>
+                  <DataTableCell primary>{c.label}</DataTableCell>
+                  <DataTableCell numeric>{c.issued}</DataTableCell>
+                  <DataTableCell numeric className="whitespace-nowrap">
                     {formatMoney(c.revenue, cur)}
-                  </TableCell>
-                </TableRow>
+                  </DataTableCell>
+                </DataTableRow>
               ))}
-            </TableBody>
-          </Table>
+            </DataTableBody>
+          </DataTable>
         ) : (
           <p className="text-sm text-muted-foreground">Kategori verisi yok.</p>
         )}
       </Section>
 
-      <Section id="gates" title="Kapılar">
+      <Section id="gates" icon={<ENTITY_ICONS.checkIn />} title="Kapılar">
         {gates.length > 0 ? (
-          <Table>
-            <caption className="sr-only">Kapı dağılımı</caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Kapı</TableHead>
-                <TableHead scope="col" className="text-right">Bilet</TableHead>
-                <TableHead scope="col" className="text-right">Rezervasyon</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <DataTable label="Kapı dağılımı" embedded minWidth={360}>
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Kapı</DataTableHead>
+                <DataTableHead numeric>Bilet</DataTableHead>
+                <DataTableHead numeric>Rezervasyon</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
               {gates.map((g) => (
-                <TableRow key={g.gate ?? "none"}>
-                  <TableCell className="text-foreground">{g.gate === null ? "Kapı belirtilmedi" : `Kapı ${g.gate}`}</TableCell>
-                  <TableCell className="text-right tabular-nums text-foreground">{g.tickets}</TableCell>
-                  <TableCell className="text-right tabular-nums text-foreground">{g.reservations}</TableCell>
-                </TableRow>
+                <DataTableRow key={g.gate ?? "none"}>
+                  <DataTableCell primary>{g.gate === null ? "Kapı belirtilmedi" : `Kapı ${g.gate}`}</DataTableCell>
+                  <DataTableCell numeric>{g.tickets}</DataTableCell>
+                  <DataTableCell numeric>{g.reservations}</DataTableCell>
+                </DataTableRow>
               ))}
-            </TableBody>
-          </Table>
+            </DataTableBody>
+          </DataTable>
         ) : (
           <p className="text-sm text-muted-foreground">Kapı verisi yok.</p>
         )}

@@ -1,4 +1,13 @@
 import Link from "next/link";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { DaysOutCurve, EventFunnelRow, ReportEventOption } from "../funnel";
 import { funnelSteps, type DaysOutPoint } from "../report-math";
@@ -7,18 +16,12 @@ import {
   Dash,
   EmptyNote,
   eventDateFormat,
-  firstColClass,
   formatPercent,
-  lastColClass,
   linkClass,
   numberFormat,
   Panel,
   percentFormat,
   PickerForm,
-  rowClass,
-  TableScroll,
-  tdClass,
-  thClass,
 } from "./report-ui";
 
 const STEP_LABELS = ["Görüntüleyen", "Plan açan", "Seçim yapan", "Ödemeye başlayan", "Satın alan"] as const;
@@ -29,70 +32,66 @@ export function EventFunnel({ events }: { events: readonly EventFunnelRow[] }) {
     <Panel
       id="event-funnel-heading"
       title="Etkinlik hunisi"
+      icon={<ENTITY_ICONS.event />}
       description="Her adım o adıma ulaşan tekil ziyaretçidir; altındaki oran bir önceki adımdan kaybı gösterir. Dönüşüm = satın alan ÷ görüntüleyen. “Ödenen sipariş” ayrı bir ölçüdür: ziyaretçi değil sipariş sayar ve huninin parçası değildir."
     >
       {events.length === 0 ? (
         <EmptyNote>Bu dönemde etkinlik sayfası ziyareti yok.</EmptyNote>
       ) : (
-        <TableScroll label="Etkinlik hunisi tablosu">
-          <table className="w-full min-w-[52rem] border-collapse text-sm">
-            <caption className="sr-only">
-              Etkinlik başına tekil ziyaretçi hunisi: görüntüleyen, plan açan, seçim yapan, ödemeye başlayan, satın alan; dönüşüm
-              oranı ve ayrıca ödenen sipariş sayısı
-            </caption>
-            <thead>
-              <tr className="border-b border-slate-700">
-                <th scope="col" className={cn(thClass, firstColClass)}>
-                  Etkinlik
-                </th>
-                {STEP_LABELS.map((label) => (
-                  <th key={label} scope="col" className={thClass}>
-                    {label}
-                  </th>
-                ))}
-                <th scope="col" className={thClass}>
-                  Dönüşüm
-                </th>
-                <th scope="col" className={cn(thClass, lastColClass, "border-l border-slate-700")}>
-                  Ödenen sipariş
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((event) => {
-                const steps = funnelSteps([event.viewers, event.planOpeners, event.selectors, event.checkoutStarters, event.purchasers]);
-                return (
-                  <tr key={event.eventId} className={rowClass}>
-                    <th scope="row" className={cn("max-w-64 py-2.5 pr-3 font-normal", firstColClass)}>
-                      <Link href={`/sales-site/${event.eventId}`} title={event.name} className={cn("block truncate", linkClass)}>
-                        {event.name}
-                      </Link>
-                      <span className="block truncate text-xs text-slate-500">{eventDateFormat.format(new Date(event.startsAt))}</span>
-                    </th>
-                    {steps.map((step, index) => (
-                      <td key={STEP_LABELS[index]} className={tdClass}>
-                        {numberFormat.format(step.count)}
-                        {step.dropOff !== null && (
-                          <span className="block text-xs text-slate-500">
-                            <span className="sr-only">Önceki adımdan kayıp: </span>
-                            <span aria-hidden="true">−</span>
-                            {percentFormat.format(step.dropOff)}
-                          </span>
-                        )}
-                      </td>
-                    ))}
-                    <td className={cn(tdClass, "font-medium", event.conversionRate ? "text-emerald-300" : "text-slate-400")}>
-                      {event.conversionRate === null ? <Dash /> : formatPercent(event.conversionRate)}
-                    </td>
-                    <td className={cn(tdClass, lastColClass, "border-l border-slate-800 text-slate-300")}>
-                      {numberFormat.format(event.paidOrders)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
+        <DataTable label="Etkinlik hunisi tablosu" embedded minWidth="52rem" stickyFirst>
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Etkinlik</DataTableHead>
+              {STEP_LABELS.map((label) => (
+                <DataTableHead key={label} numeric>
+                  {label}
+                </DataTableHead>
+              ))}
+              <DataTableHead numeric>Dönüşüm</DataTableHead>
+              <DataTableHead numeric className="border-l border-border">
+                Ödenen sipariş
+              </DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            {events.map((event) => {
+              const steps = funnelSteps([event.viewers, event.planOpeners, event.selectors, event.checkoutStarters, event.purchasers]);
+              return (
+                <DataTableRow key={event.eventId}>
+                  <DataTableCell primary className="max-w-64">
+                    <Link href={`/sales-site/${event.eventId}`} title={event.name} className={cn("block truncate", linkClass)}>
+                      {event.name}
+                    </Link>
+                    <span className="block truncate text-xs font-normal text-muted-foreground">
+                      {eventDateFormat.format(new Date(event.startsAt))}
+                    </span>
+                  </DataTableCell>
+                  {steps.map((step, index) => (
+                    <DataTableCell key={STEP_LABELS[index]} numeric>
+                      {numberFormat.format(step.count)}
+                      {step.dropOff !== null && (
+                        <span className="block text-xs text-muted-foreground">
+                          <span className="sr-only">Önceki adımdan kayıp: </span>
+                          <span aria-hidden="true">−</span>
+                          {percentFormat.format(step.dropOff)}
+                        </span>
+                      )}
+                    </DataTableCell>
+                  ))}
+                  <DataTableCell
+                    numeric
+                    className={cn("font-medium", event.conversionRate ? "text-emerald-400" : "text-muted-foreground")}
+                  >
+                    {event.conversionRate === null ? <Dash /> : formatPercent(event.conversionRate)}
+                  </DataTableCell>
+                  <DataTableCell numeric className="border-l border-border text-muted-foreground">
+                    {numberFormat.format(event.paidOrders)}
+                  </DataTableCell>
+                </DataTableRow>
+              );
+            })}
+          </DataTableBody>
+        </DataTable>
       )}
     </Panel>
   );
@@ -143,6 +142,7 @@ export function DaysOutPanel({
     <Panel
       id="days-out-heading"
       title="Etkinliğe kalan güne göre ilgi"
+      icon={<ENTITY_ICONS.chart />}
       description="Birikimli tekil görüntüleyen ve satın alma, etkinlik tarihine kalan güne göre dizilir; böylece farklı tarihli etkinlikler aynı uzaklıkta kıyaslanır. Saklanan tüm kayıtlar kullanılır, dönem seçiminden bağımsızdır."
     >
       <div className="grid gap-3 lg:grid-cols-2">
@@ -215,44 +215,37 @@ export function DaysOutPanel({
               </div>
             </figure>
 
-            <TableScroll label="Kalan güne göre birikimli sayılar">
-              <table className="w-full border-collapse text-sm">
-                <caption className="sr-only">Etkinliğe kalan güne göre birikimli tekil görüntüleyen ve satın alma</caption>
-                <thead>
-                  <tr className="border-b border-slate-700">
-                    <th scope="col" className={cn(thClass, firstColClass)}>
-                      Kalan gün
-                    </th>
-                    {curves.map((item) => (
-                      <th key={item.eventId} scope="colgroup" colSpan={2} className={cn(thClass, "max-w-48 truncate")} title={item.name}>
-                        {item.name}
-                      </th>
-                    ))}
-                  </tr>
-                  <tr className="border-b border-slate-700">
-                    <td className={firstColClass} />
-                    {curves.map((item) => (
-                      <FragmentHeaders key={item.eventId} />
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {milestones.map((day) => (
-                    <tr key={day} className={rowClass}>
-                      <th scope="row" className={cn("py-2.5 pr-3 font-normal whitespace-nowrap text-slate-100", firstColClass)}>
-                        {day === 0 ? "Etkinlik günü" : `${day} gün kala`}
-                      </th>
-                      {curves.map((item) => {
-                        const point = valueAt(item.points, day);
-                        return (
-                          <FragmentCells key={item.eventId} viewers={point.viewers} purchases={point.purchases} />
-                        );
-                      })}
-                    </tr>
+            <DataTable label="Kalan güne göre birikimli sayılar" embedded>
+              <DataTableHeader>
+                <DataTableRow>
+                  <DataTableHead>Kalan gün</DataTableHead>
+                  {curves.map((item) => (
+                    <DataTableHead key={item.eventId} scope="colgroup" colSpan={2} className="max-w-48 truncate" title={item.name}>
+                      {item.name}
+                    </DataTableHead>
                   ))}
-                </tbody>
-              </table>
-            </TableScroll>
+                </DataTableRow>
+                <DataTableRow>
+                  <DataTableHead aria-hidden="true" />
+                  {curves.map((item) => (
+                    <FragmentHeaders key={item.eventId} />
+                  ))}
+                </DataTableRow>
+              </DataTableHeader>
+              <DataTableBody>
+                {milestones.map((day) => (
+                  <DataTableRow key={day}>
+                    <DataTableCell primary className="whitespace-nowrap">
+                      {day === 0 ? "Etkinlik günü" : `${day} gün kala`}
+                    </DataTableCell>
+                    {curves.map((item) => {
+                      const point = valueAt(item.points, day);
+                      return <FragmentCells key={item.eventId} viewers={point.viewers} purchases={point.purchases} />;
+                    })}
+                  </DataTableRow>
+                ))}
+              </DataTableBody>
+            </DataTable>
           </div>
         )}
       </div>
@@ -263,12 +256,8 @@ export function DaysOutPanel({
 function FragmentHeaders() {
   return (
     <>
-      <th scope="col" className={thClass}>
-        Görüntüleyen
-      </th>
-      <th scope="col" className={thClass}>
-        Satın alma
-      </th>
+      <DataTableHead numeric>Görüntüleyen</DataTableHead>
+      <DataTableHead numeric>Satın alma</DataTableHead>
     </>
   );
 }
@@ -276,8 +265,8 @@ function FragmentHeaders() {
 function FragmentCells({ viewers, purchases }: { viewers: number; purchases: number }) {
   return (
     <>
-      <td className={tdClass}>{numberFormat.format(viewers)}</td>
-      <td className={tdClass}>{numberFormat.format(purchases)}</td>
+      <DataTableCell numeric>{numberFormat.format(viewers)}</DataTableCell>
+      <DataTableCell numeric>{numberFormat.format(purchases)}</DataTableCell>
     </>
   );
 }

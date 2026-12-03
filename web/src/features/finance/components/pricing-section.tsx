@@ -2,11 +2,22 @@
 
 import { formatCurrency, withCurrency } from "@/lib/money-format";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { SALE_CATEGORIES, type SaleCategory } from "@/domain/seating";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { computeRecommendationAction, saveCoefficientsAction, saveFinalPricesAction } from "../actions";
 import { CASINO_COST_MODE_LABELS } from "../constants";
 import { parseMoneyInput, toMilli } from "../money";
@@ -186,33 +197,30 @@ export function PricingSection({
   }
 
   return (
-    <section
-      role="region"
-      aria-labelledby="finance-pricing-heading"
-      aria-busy={busy}
-      className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground"
-    >
-      <h2 id="finance-pricing-heading" className="text-lg font-semibold">
-        Fiyatlandırma
-      </h2>
-      <p className="text-sm text-muted-foreground">Tavsiye yalnızca öneridir; kesin fiyatı siz girersiniz.</p>
+    <section role="region" aria-labelledby="finance-pricing-heading" aria-busy={busy} className="min-w-0 space-y-4">
+      <SectionHeading
+        id="finance-pricing-heading"
+        title="Fiyatlandırma"
+        icon={<SECTION_ICONS.pricing />}
+        description="Tavsiye yalnızca öneridir; kesin fiyatı siz girersiniz."
+      />
       {pricesLocked ? (
         <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-400">
           Tamamlanmış veya iptal edilmiş etkinliğin fiyatı değiştirilemez.
         </p>
       ) : null}
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Kategori</TableHead>
-            <TableHead className="text-right">Satılabilir sandalye</TableHead>
-            <TableHead>Katsayı</TableHead>
-            <TableHead className="text-right">Tavsiye</TableHead>
-            <TableHead>Kesin fiyat ({currency})</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      <DataTable label="Kategori fiyatları" minWidth="44rem" stickyFirst>
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Kategori</DataTableHead>
+            <DataTableHead numeric>Satılabilir sandalye</DataTableHead>
+            <DataTableHead>Katsayı</DataTableHead>
+            <DataTableHead numeric>Tavsiye</DataTableHead>
+            <DataTableHead>Kesin fiyat ({currency})</DataTableHead>
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
           {rows.map((row) => {
             const coefficientError = coefficientErrors[row.category];
             const finalError = finalErrors[row.category];
@@ -221,13 +229,17 @@ export function PricingSection({
               .filter(Boolean)
               .join(" ");
             return (
-              <TableRow key={row.category}>
-                <TableCell className="font-medium">{row.label}</TableCell>
-                <TableCell className="text-right tabular-nums">{row.seats}</TableCell>
-                <TableCell className="align-top">
+              <DataTableRow key={row.category}>
+                <DataTableCell primary className="align-top">
+                  {row.label}
+                </DataTableCell>
+                <DataTableCell numeric className="align-top">
+                  {row.seats}
+                </DataTableCell>
+                <DataTableCell className="align-top">
                   <Input
                     aria-label={`${row.label} katsayı`}
-                    className="h-11 w-28"
+                    className="h-9 w-28"
                     inputMode="decimal"
                     value={coefficients[row.category]}
                     readOnly={readOnly || busy}
@@ -244,8 +256,8 @@ export function PricingSection({
                       {coefficientError}
                     </p>
                   ) : null}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
+                </DataTableCell>
+                <DataTableCell numeric className="align-top">
                   {row.recommended === null ? (
                     <>
                       <span aria-hidden="true">—</span>
@@ -254,12 +266,12 @@ export function PricingSection({
                   ) : (
                     withCurrency(row.recommended, currency)
                   )}
-                </TableCell>
-                <TableCell className="align-top">
+                </DataTableCell>
+                <DataTableCell className="align-top">
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
                       aria-label={`${row.label} kesin fiyat`}
-                      className="h-11 w-36"
+                      className="h-9 w-36"
                       inputMode="decimal"
                       value={finals[row.category]}
                       readOnly={readOnly || busy}
@@ -272,9 +284,10 @@ export function PricingSection({
                       aria-describedby={finalDescribedBy || undefined}
                     />
                     {row.required ? (
-                      <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-400">
+                      <Badge variant="warning">
+                        <STATUS_ICONS.warning aria-hidden />
                         Kesin fiyat gerekli
-                      </span>
+                      </Badge>
                     ) : null}
                   </div>
                   {finalError ? (
@@ -287,25 +300,25 @@ export function PricingSection({
                       Boş bırakıp kaydederseniz bu kategorinin fiyatı kaldırılır.
                     </p>
                   ) : null}
-                </TableCell>
-              </TableRow>
+                </DataTableCell>
+              </DataTableRow>
             );
           })}
-        </TableBody>
-      </Table>
+        </DataTableBody>
+      </DataTable>
 
       {canEdit ? (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={saveCoefficients}>
+            <ActionButton action="save" disabled={busy} onClick={saveCoefficients}>
               {coefficientsAction.busy ? "Kaydediliyor…" : "Katsayıları kaydet"}
-            </Button>
-            <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={compute}>
+            </ActionButton>
+            <ActionButton action="refresh" disabled={busy} onClick={compute}>
               {computeAction.busy ? "Hesaplanıyor…" : "Tavsiye fiyatı hesapla"}
-            </Button>
-            <Button type="button" className="h-11" disabled={busy || !hasAnyFinals} onClick={saveFinals}>
+            </ActionButton>
+            <ActionButton action="save" disabled={busy || !hasAnyFinals} onClick={saveFinals}>
               {finalsAction.busy ? "Kaydediliyor…" : "Fiyatları kaydet"}
-            </Button>
+            </ActionButton>
           </div>
           {dirty ? (
             <p className="text-sm text-muted-foreground">Kaydedilmemiş katsayılar tavsiye hesabına girmez.</p>
@@ -335,7 +348,7 @@ export function PricingSection({
       ) : null}
 
       {assumptions ? (
-        <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className={cn(SURFACE, SURFACE_PADDING.sm, "space-y-2")}>
           <h3 className="text-sm font-semibold">Varsayımlar</h3>
           <ul className="space-y-1 text-sm">
             <li>

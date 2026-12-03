@@ -62,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="tr" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} antialiased bg-slate-900 text-white`}
+        className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} antialiased bg-background text-white`}
       >
         <NonceProvider nonce={nonce}>
           <div id="app-root">{children}</div>

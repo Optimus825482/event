@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Home, LogOut, User } from "lucide-react";
+import { ChevronDown, Home, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { APP_BUILD, buildLabel } from "@/lib/app-build";
 import { cn } from "@/lib/utils";
 import { findActiveGroup } from "./active-module";
@@ -31,7 +32,7 @@ type ProfileMenuProps = {
   accent: ShellGroup["accent"];
 };
 
-const ITEM = "cursor-pointer gap-2 rounded-md px-3 py-2 text-sm text-slate-300 focus:bg-slate-700 focus:text-white";
+const ITEM = "cursor-pointer gap-2 rounded-md px-3 py-2 text-sm";
 
 /** Profil açılır menüsü: kullanıcı, modül geçişi, genel bağlantılar ve çıkış. */
 export function ProfileMenu({ username, avatarUrl = null, roleLabel, isAdmin, modules, general, accent }: ProfileMenuProps) {
@@ -44,18 +45,18 @@ export function ProfileMenu({ username, avatarUrl = null, roleLabel, isAdmin, mo
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Profil menüsü"
-        className="flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white transition-colors hover:bg-slate-700 data-[state=open]:bg-slate-700"
+        className="flex items-center gap-2 rounded-lg border border-white/15 bg-secondary/70 px-3 py-2 text-sm text-white shadow-control transition-colors hover:border-white/25 hover:bg-secondary data-[state=open]:bg-secondary"
       >
         <Avatar className="h-8 w-8">
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
           <AvatarFallback className={cn("flex h-8 w-8 items-center justify-center rounded-full", classes.avatar)}>
-            <User aria-hidden="true" className="h-4 w-4 text-white" />
+            <ENTITY_ICONS.user aria-hidden="true" className="size-4 text-white" />
           </AvatarFallback>
         </Avatar>
         <span className="hidden max-w-32 truncate font-medium lg:block">{username}</span>
         <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 border-slate-700 bg-slate-800 p-1 text-slate-300 shadow-xl">
+      <DropdownMenuContent align="end" className="w-56 p-1">
         <DropdownMenuLabel className="space-y-1 px-3 py-2">
           <span className="block truncate text-sm font-medium text-white">{username}</span>
           <span
@@ -67,7 +68,7 @@ export function ProfileMenu({ username, avatarUrl = null, roleLabel, isAdmin, mo
             {roleLabel}
           </span>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator className="bg-slate-700" />
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild className={ITEM}>
           <Link href="/">
             <Home aria-hidden="true" className="h-4 w-4" />
@@ -76,7 +77,7 @@ export function ProfileMenu({ username, avatarUrl = null, roleLabel, isAdmin, mo
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={ITEM}>
           <Link href="/profile">
-            <User aria-hidden="true" className="h-4 w-4" />
+            <ENTITY_ICONS.user aria-hidden="true" className="size-4" />
             Profilim
           </Link>
         </DropdownMenuItem>
@@ -90,7 +91,7 @@ export function ProfileMenu({ username, avatarUrl = null, roleLabel, isAdmin, mo
         ))}
         {modules.length > 1 && (
           <>
-            <DropdownMenuSeparator className="bg-slate-700" />
+            <DropdownMenuSeparator />
             <DropdownMenuLabel className="px-3 py-1 text-xs tracking-wider text-slate-500 uppercase">Modüller</DropdownMenuLabel>
             {modules.map((group) => {
               const first = group.items[0];
@@ -111,11 +112,12 @@ export function ProfileMenu({ username, avatarUrl = null, roleLabel, isAdmin, mo
             })}
           </>
         )}
-        <DropdownMenuSeparator className="bg-slate-700" />
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={pending}
           onSelect={() => void signOut()}
-          className="cursor-pointer gap-2 rounded-md px-3 py-2 text-sm text-red-400 focus:bg-red-500/10 focus:text-red-300"
+          variant="destructive"
+          className="cursor-pointer gap-2 rounded-md px-3 py-2 text-sm"
         >
           <LogOut aria-hidden="true" className="h-4 w-4" />
           {pending ? "Çıkış yapılıyor…" : "Çıkış yap"}

@@ -1,9 +1,11 @@
-import { Music } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { cn } from "@/lib/utils";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -24,9 +26,7 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Sear
   const rows = await listArtistComparison(db, actor, { search: q, includeInactive });
   const canCreate = can(actor, "archive", "create");
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Sanatçılar" description="Sanatçıların geçmiş etkinliklerdeki satış ve katılım karşılaştırması" icon={<Music className="size-8 text-blue-400" aria-hidden />} />
+  const searchForm = (
       <form action="/artists" method="get" role="search" className="flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -40,13 +40,18 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Sear
           <input type="checkbox" name="inactive" value="1" defaultChecked={includeInactive} className="size-4 accent-blue-600" />
           Pasifleri göster
         </label>
-        <button type="submit" className={buttonVariants({ variant: "secondary" })}>
-          Ara
-        </button>
+        <ActionButton action="search" type="submit" />
       </form>
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader title="Sanatçılar" description="Sanatçıların geçmiş etkinliklerdeki satış ve katılım karşılaştırması" icon={<ENTITY_ICONS.artist className="size-8 text-blue-400" aria-hidden />} />
       {rows.length === 0 ? (
+        <>
+          {searchForm}
         <EmptyState
-          icon={<Music aria-hidden />}
+          icon={<ENTITY_ICONS.artist aria-hidden />}
           title={q ? "Aramayla eşleşen sanatçı yok" : "Henüz sanatçı yok"}
           description={
             q
@@ -57,20 +62,19 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Sear
           }
           action={
             q ? (
-              <Link href="/artists" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <ActionButton action="clear" href="/artists" size="sm">
                 Aramayı temizle
-              </Link>
+              </ActionButton>
             ) : undefined
           }
         />
+        </>
       ) : (
-        <ArtistTable rows={rows} />
+        <ArtistTable rows={rows} toolbarActions={searchForm} />
       )}
       {canCreate ? (
-        <section aria-labelledby="new-artist" className="space-y-3 rounded-xl border border-slate-500 bg-card p-5 text-card-foreground">
-          <h2 id="new-artist" className="text-lg font-medium text-foreground">
-            Yeni sanatçı
-          </h2>
+        <section aria-labelledby="new-artist" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
+          <SectionHeading id="new-artist" title="Yeni sanatçı" icon={<ENTITY_ICONS.artist />} />
           <ArtistForm />
         </section>
       ) : null}

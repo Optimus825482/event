@@ -2,6 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { SURFACE_TOOLBAR } from "@/components/ui/surface";
+import { TAB_ACTIVE, TAB_BASE, TAB_IDLE } from "@/components/ui/tab-styles";
 import { buildPlanSketch, type SketchArea, type SketchTable } from "../plan-sketch";
 import {
   heatBands,
@@ -227,17 +229,12 @@ export function TableHeatmap({ report, initialMetric }: { report: TableHeatRepor
     setActiveId(tableId);
   }
 
-  const pillClass = (selected: boolean) =>
-    cn(
-      "inline-flex min-h-9 shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap transition-[color,background-color,transform] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transform-none max-sm:min-h-11",
-      focusRing,
-      selected ? "bg-blue-500/20 font-medium text-blue-200" : "text-slate-400 hover:text-slate-200",
-    );
+  const pillClass = (selected: boolean) => cn(TAB_BASE, selected ? TAB_ACTIVE.blue : TAB_IDLE);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Renklendirme ölçütü" className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-700 bg-slate-900/60 p-1">
+        <div role="group" aria-label="Renklendirme ölçütü" className={cn(SURFACE_TOOLBAR, "max-w-full flex-wrap")}>
           {TABLE_HEAT_METRICS.map((item) => (
             <button key={item} type="button" aria-pressed={item === metric} onClick={() => chooseMetric(item)} className={pillClass(item === metric)}>
               {METRICS[item].label}
@@ -245,7 +242,7 @@ export function TableHeatmap({ report, initialMetric }: { report: TableHeatRepor
           ))}
         </div>
         {floors.length > 1 && (
-          <div role="group" aria-label="Kat" className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-700 bg-slate-900/60 p-1">
+          <div role="group" aria-label="Kat" className={cn(SURFACE_TOOLBAR, "max-w-full flex-wrap")}>
             {floors.map((item) => (
               <button key={item} type="button" aria-pressed={item === floor} onClick={() => setFloor(item)} className={pillClass(item === floor)}>
                 {item === 1 ? "Zemin kat" : `${item}. kat`}

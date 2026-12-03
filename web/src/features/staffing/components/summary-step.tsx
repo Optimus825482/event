@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AlertTriangle, Layers, Save, UserCog, UserPlus, Users } from "lucide-react";
+import { Layers, UserCog } from "lucide-react";
 import { StatCard } from "@/components/layout/stat-card";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import { saveOrganizationAction } from "../actions";
 import type { SectionHead } from "../section-heads-service";
 import { findShiftOverlaps, overlapMessage } from "../shift-overlap";
@@ -82,19 +84,19 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
 
   return (
     <div className="space-y-4">
-      <Section title="Özet">
+      <Section title="Özet" icon={<ENTITY_ICONS.report />}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <StatCard label="Ekip" value={teams.length} tone="blue" icon={<Users aria-hidden className="size-5" />} />
+          <StatCard label="Ekip" value={teams.length} tone="blue" icon={<ENTITY_ICONS.team aria-hidden className="size-5" />} />
           <StatCard label="Grup" value={groups.length} tone="purple" icon={<Layers aria-hidden className="size-5" />} />
           <StatCard label="Masa ataması" value={tableAssignments} tone="emerald" icon={<UserCog aria-hidden className="size-5" />} />
           <StatCard label="Özel görev / servis noktası" value={assignments.length - tableAssignments} tone="amber" icon={<UserCog aria-hidden className="size-5" />} />
-          <StatCard label="Ekstra personel" value={extras.length} tone="slate" icon={<UserPlus aria-hidden className="size-5" />} />
+          <StatCard label="Ekstra personel" value={extras.length} tone="slate" icon={<ENTITY_ICONS.walkIn aria-hidden className="size-5" />} />
         </dl>
         {warnings.length > 0 ? (
           <ul className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-400">
             {warnings.map((w, i) => (
               <li key={`${w}-${i}`} className="flex items-center gap-2">
-                <AlertTriangle aria-hidden className="size-4 shrink-0" />
+                <STATUS_ICONS.warning aria-hidden className="size-4 shrink-0" />
                 {w}
               </li>
             ))}
@@ -104,20 +106,17 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
         )}
       </Section>
 
-      <Section title="Şefler">
-        {groups.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Grup yok.</p>
-        ) : (
-          <ul className="space-y-1 text-sm" aria-label="Grup şefleri">
-            {groups.map((g) => (
-              <li key={g.id} className="flex flex-wrap gap-x-2">
-                <span className="font-medium">{g.name || "Adsız grup"}</span>
-                <SupervisorName staffId={g.supervisorStaffId} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <SimpleDataTable
+        label="Grup şefleri"
+        toolbar={<DataTableToolbar title="Şefler" icon={<ENTITY_ICONS.staff />} count={groups.length} />}
+        rows={groups}
+        rowKey="id"
+        empty={{ title: "Grup yok." }}
+        columns={[
+          { key: "group", header: "Grup", cell: (g) => g.name || "Adsız grup" },
+          { key: "supervisor", header: "Şef", cell: (g) => <SupervisorName staffId={g.supervisorStaffId} /> },
+        ]}
+      />
 
       <SectionHeadsCard
         eventId={eventId}
@@ -130,17 +129,16 @@ export function SummaryStep({ eventId, readOnly, sectionHeads }: { eventId: stri
         <p className="text-sm text-muted-foreground">Bu etkinlikte değişiklik yapılamaz (yetki ya da etkinlik durumu).</p>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={save} disabled={pending}>
-            <Save aria-hidden className="size-4" />
+          <ActionButton action="save" onClick={save} disabled={pending}>
             {pending ? "Kaydediliyor…" : "Planı kaydet ve devret"}
-          </Button>
+          </ActionButton>
           {dirty ? <span className="text-sm text-muted-foreground">Kaydedilmemiş değişiklikler var.</span> : null}
         </div>
       )}
 
       {status ? (
         <div role={status.kind === "error" ? "alert" : "status"} className="space-y-1 text-sm">
-          <p className={status.kind === "error" ? "text-destructive" : "text-green-400"}>
+          <p className={status.kind === "error" ? "text-destructive" : "text-emerald-400"}>
             {status.message}
           </p>
           {status.details?.map((d) => (

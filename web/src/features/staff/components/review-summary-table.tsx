@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ClipboardCheck } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { SECTION_ICONS } from "@/components/ui/icons";
 import { BAND_LABELS } from "@/features/reviews/labels";
 import type { StaffReviewSummary } from "@/features/reviews/staff-summary";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
@@ -14,43 +14,48 @@ export function ReviewSummaryTable({ rows }: { rows: StaffReviewSummary[] }) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={<ClipboardCheck />}
+        icon={<SECTION_ICONS.reviews />}
         title="Henüz tamamlanmış değerlendirme yok"
         description="Ekip kaptanları değerlendirmeleri tamamladıkça personel özeti burada listelenir."
       />
     );
   }
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Ad soyad</TableHead>
-          <TableHead>Sicil</TableHead>
-          <TableHead className="text-right">Değerlendirme</TableHead>
-          <TableHead className="text-right">Ortalama puan</TableHead>
-          <TableHead>Son değerlendirme</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.staffId}>
-            <TableCell>
-              <Link href={`/staff/${row.staffId}`} className="inline-flex items-center gap-2 font-medium hover:underline">
-                <span aria-hidden className="inline-block size-3 rounded-full" style={{ backgroundColor: row.color ?? "#94a3b8" }} />
-                {row.fullName}
-              </Link>
-            </TableCell>
-            <TableCell>{row.sicilNo}</TableCell>
-            <TableCell className="text-right">{row.reviewCount}</TableCell>
-            <TableCell className="text-right">
-              <Badge variant="outline">
-                {row.averageScore} · {BAND_LABELS[row.band]}
-              </Badge>
-            </TableCell>
-            <TableCell>{dateFormat.format(new Date(row.lastReviewAt))}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <SimpleDataTable
+      label="Personel puan özeti"
+      toolbar={<DataTableToolbar title="Personel puan özeti" icon={<SECTION_ICONS.reviews />} count={rows.length} />}
+      minWidth={640}
+      stickyFirst
+      rows={rows}
+      rowKey="staffId"
+      columns={[
+        {
+          key: "name",
+          header: "Ad soyad",
+          cell: (row) => (
+            <Link
+              href={`/staff/${row.staffId}`}
+              className="inline-flex items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+            >
+              <span aria-hidden className="inline-block size-3 rounded-full" style={{ backgroundColor: row.color ?? "#94a3b8" }} />
+              {row.fullName}
+            </Link>
+          ),
+        },
+        { key: "sicil", header: "Sicil", muted: true, cell: (row) => row.sicilNo },
+        { key: "count", header: "Değerlendirme", numeric: true, cell: (row) => row.reviewCount },
+        {
+          key: "score",
+          header: "Ortalama puan",
+          numeric: true,
+          cell: (row) => (
+            <Badge variant="outline">
+              {row.averageScore} · {BAND_LABELS[row.band]}
+            </Badge>
+          ),
+        },
+        { key: "last", header: "Son değerlendirme", muted: true, cell: (row) => dateFormat.format(new Date(row.lastReviewAt)) },
+      ]}
+    />
   );
 }

@@ -1,18 +1,16 @@
+import type { ReactNode } from "react";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { TrafficQuality, TrafficRow } from "../traffic";
-import {
-  DEVICE_LABELS,
-  EmptyNote,
-  firstColClass,
-  formatPercent,
-  lastColClass,
-  numberFormat,
-  Panel,
-  rowClass,
-  TableScroll,
-  tdClass,
-  thClass,
-} from "./report-ui";
+import { DEVICE_LABELS, EmptyNote, formatPercent, numberFormat, Panel } from "./report-ui";
 
 type Row = TrafficRow<unknown> & { label: string };
 
@@ -23,6 +21,7 @@ function QualityTable({
   firstColumn,
   rows,
   emptyText,
+  icon,
 }: {
   id: string;
   title: string;
@@ -30,59 +29,44 @@ function QualityTable({
   firstColumn: string;
   rows: readonly Row[];
   emptyText: string;
+  icon: ReactNode;
 }) {
   return (
-    <Panel id={id} title={title} description={description}>
+    <Panel id={id} title={title} description={description} icon={icon}>
       {rows.length === 0 ? (
         <EmptyNote>{emptyText}</EmptyNote>
       ) : (
-        <TableScroll label={`${title} tablosu`}>
-          <table className="w-full min-w-[30rem] border-collapse text-sm">
-            <caption className="sr-only">{title}: ziyaretçi, oturum, etkileşim oranı, satın alan ziyaretçi ve dönüşüm</caption>
-            <thead>
-              <tr className="border-b border-slate-700">
-                <th scope="col" className={cn(thClass, firstColClass)}>
-                  {firstColumn}
-                </th>
-                <th scope="col" className={thClass}>
-                  Ziyaretçi
-                </th>
-                <th scope="col" className={thClass}>
-                  Oturum
-                </th>
-                <th scope="col" className={thClass}>
-                  Etkileşim
-                </th>
-                <th scope="col" className={thClass}>
-                  Satın alan
-                </th>
-                <th scope="col" className={cn(thClass, lastColClass)}>
-                  Dönüşüm
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.label} className={rowClass}>
-                  <th
-                    scope="row"
-                    className={cn("max-w-56 truncate py-2.5 pr-3 font-normal text-slate-100", firstColClass)}
-                    title={row.label}
-                  >
-                    {row.label}
-                  </th>
-                  <td className={tdClass}>{numberFormat.format(row.visitors)}</td>
-                  <td className={tdClass}>{numberFormat.format(row.sessions)}</td>
-                  <td className={tdClass}>{formatPercent(row.engagedRate)}</td>
-                  <td className={tdClass}>{numberFormat.format(row.purchasers)}</td>
-                  <td className={cn(tdClass, lastColClass, "font-medium", row.conversionRate ? "text-emerald-300" : "text-slate-400")}>
-                    {formatPercent(row.conversionRate)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+        <DataTable label={`${title} tablosu`} embedded minWidth="30rem" stickyFirst>
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>{firstColumn}</DataTableHead>
+              <DataTableHead numeric>Ziyaretçi</DataTableHead>
+              <DataTableHead numeric>Oturum</DataTableHead>
+              <DataTableHead numeric>Etkileşim</DataTableHead>
+              <DataTableHead numeric>Satın alan</DataTableHead>
+              <DataTableHead numeric>Dönüşüm</DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            {rows.map((row) => (
+              <DataTableRow key={row.label}>
+                <DataTableCell primary className="max-w-56 truncate" title={row.label}>
+                  {row.label}
+                </DataTableCell>
+                <DataTableCell numeric>{numberFormat.format(row.visitors)}</DataTableCell>
+                <DataTableCell numeric>{numberFormat.format(row.sessions)}</DataTableCell>
+                <DataTableCell numeric>{formatPercent(row.engagedRate)}</DataTableCell>
+                <DataTableCell numeric>{numberFormat.format(row.purchasers)}</DataTableCell>
+                <DataTableCell
+                  numeric
+                  className={cn("font-medium", row.conversionRate ? "text-emerald-400" : "text-muted-foreground")}
+                >
+                  {formatPercent(row.conversionRate)}
+                </DataTableCell>
+              </DataTableRow>
+            ))}
+          </DataTableBody>
+        </DataTable>
       )}
     </Panel>
   );
@@ -97,6 +81,7 @@ export function TrafficTab({ traffic }: { traffic: TrafficQuality }) {
         id="referrer-quality-heading"
         title="Geliş kaynakları"
         description={`En çok ziyaretçi getiren ilk 15 kaynak. ${note}`}
+        icon={<ENTITY_ICONS.siteTraffic />}
         firstColumn="Kaynak"
         emptyText="Bu dönemde geliş kaynağı verisi yok."
         rows={traffic.referrers.map((row) => ({ ...row, label: row.key ?? "Doğrudan" }))}
@@ -105,6 +90,7 @@ export function TrafficTab({ traffic }: { traffic: TrafficQuality }) {
         id="device-quality-heading"
         title="Cihazlar"
         description={note}
+        icon={<ENTITY_ICONS.dashboard />}
         firstColumn="Cihaz"
         emptyText="Bu dönemde cihaz verisi yok."
         rows={traffic.devices.map((row) => ({ ...row, label: DEVICE_LABELS[row.key] }))}

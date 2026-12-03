@@ -1,9 +1,8 @@
-import { Calendar, Search } from "lucide-react";
 import type { Metadata } from "next";
 import { PageContainer } from "@/components/ui/PageContainer";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
 import { PageHeader } from "@/components/layout/page-header";
-import { cn } from "@/lib/utils";
 import { groupBoard, parseBoardTab, parseBoardView } from "@/features/events/board";
 import { EventBoard } from "@/features/events/components/event-board";
 import { loadEventBoard } from "@/features/events/queries";
@@ -32,13 +31,13 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
       <PageHeader
         title="Etkinlikler"
         description="Etkinliklerinizi planlayın, hazırlık durumunu izleyin"
-        icon={<Calendar className="h-8 w-8 text-blue-400" aria-hidden />}
+        icon={<ENTITY_ICONS.event className="text-blue-400" />}
         actions={
           <form role="search" className="flex items-center gap-2">
             <input type="hidden" name="tab" value={tab} />
             <input type="hidden" name="gorunum" value={view} />
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+              <ACTION_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
               <input
                 name="search"
                 defaultValue={search ?? ""}
@@ -47,9 +46,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Searc
                 className="w-56 rounded-md border border-slate-700 bg-slate-900 py-2 pl-9 pr-3 text-base text-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:text-sm"
               />
             </div>
-            <button type="submit" className={cn(buttonVariants({ variant: "outline" }), "border-slate-600 bg-transparent")}>
-              Ara
-            </button>
+            <ActionButton action="search" type="submit" />
           </form>
         }
       />

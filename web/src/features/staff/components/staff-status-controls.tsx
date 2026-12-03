@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -71,13 +71,13 @@ export function StaffStatusControls({
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-2">
           {status !== "active" ? (
-            <Button variant="outline" disabled={pending} onClick={() => change("active")}>
+            <ActionButton action="refresh" disabled={pending} onClick={() => change("active")}>
               Yeniden etkinleştir
-            </Button>
+            </ActionButton>
           ) : (
-            <Button variant="outline" disabled={pending} onClick={() => change("inactive")}>
+            <ActionButton action="archive" disabled={pending} onClick={() => change("inactive")}>
               Pasifleştir
-            </Button>
+            </ActionButton>
           )}
           {status !== "terminated" ? (
             <>
@@ -88,22 +88,16 @@ export function StaffStatusControls({
                 onChange={(e) => setReason(e.target.value)}
                 className="w-56"
               />
-              <Button variant="outline" disabled={pending} onClick={() => change("terminated")}>
+              <ActionButton action="archive" disabled={pending} onClick={() => change("terminated")}>
                 Ayrıldı olarak işaretle
-              </Button>
+              </ActionButton>
             </>
           ) : null}
         </div>
       ) : null}
       {canDelete ? (
         <div>
-          <Button
-            variant="destructive"
-            disabled={pending || assignmentCount > 0}
-            onClick={() => setConfirmDelete(true)}
-          >
-            Sil
-          </Button>
+          <ActionButton action="delete" disabled={pending || assignmentCount > 0} onClick={() => setConfirmDelete(true)} />
           {assignmentCount > 0 ? (
             <p className="mt-1 text-xs text-muted-foreground">
               {assignmentCount} etkinlik ataması var; silmek yerine pasifleştirin.
@@ -116,6 +110,7 @@ export function StaffStatusControls({
         onOpenChange={setConfirmDelete}
         title="Personel silinsin mi?"
         description="Bu işlem geri alınamaz."
+        action="delete"
         confirmText="Sil"
         variant="destructive"
         loading={pending}

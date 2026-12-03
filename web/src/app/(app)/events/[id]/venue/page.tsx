@@ -7,6 +7,10 @@ import { loadPlanningPanel } from "@/features/planning/queries";
 import { VenueEditor } from "@/features/venue/components/venue-editor";
 import { loadVenueEditor } from "@/features/venue/queries";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Masa yerleşimi | EventFlow" };
 
@@ -25,17 +29,16 @@ export default async function EventVenuePage({ params }: { params: Promise<{ id:
       <PageHeader
         className="mb-0"
         back={{ href: back.href, label: back.label }}
+        icon={<ENTITY_ICONS.venue className="text-blue-400" />}
         title="Masa yerleşimi"
         description={back.label === layout.event.name ? undefined : layout.event.name}
         badge={
-          <span className="rounded-full border border-border px-3 py-1 text-sm">
-            {EVENT_STATUS_LABELS[layout.event.status]}
-          </span>
+          <Badge variant="outline">{EVENT_STATUS_LABELS[layout.event.status]}</Badge>
         }
       />
       {planning ? <PlanningStagePanel state={planning} compact /> : null}
       {!layout.editable ? (
-        <p className="rounded-md border border-border p-3 text-sm text-muted-foreground">
+        <p className={cn(SURFACE, SURFACE_PADDING.sm, "text-sm text-muted-foreground")}>
           Tamamlanmış veya iptal edilmiş etkinliğin yerleşimi değiştirilemez; yalnızca görüntüleyebilirsiniz.
         </p>
       ) : null}

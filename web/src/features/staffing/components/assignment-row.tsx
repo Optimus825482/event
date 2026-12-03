@@ -1,9 +1,13 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { Chip, NativeSelect, hhmm, orNull } from "./bits";
 import { CustomTimeField } from "./custom-time-field";
 import { RoleField, usePointRoles } from "./role-field";
@@ -29,7 +33,7 @@ export function AssignmentRow({ assignment, readOnly }: { assignment: DraftAssig
   const patch = (p: Partial<DraftAssignment>) => update(a.id, p);
 
   return (
-    <li className="space-y-2 rounded-md border border-border p-3">
+    <li className={cn(SURFACE_INSET, "space-y-2 p-3")}>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <NativeSelect
           aria-label="Personel"
@@ -91,7 +95,8 @@ export function AssignmentRow({ assignment, readOnly }: { assignment: DraftAssig
 
       {a.assignmentType === "table" ? (
         <div className="space-y-2">
-          <Button size="sm" variant="ghost" onClick={() => setShowTables((v) => !v)} aria-expanded={showTables}>
+          <Button size="sm" variant="neutral" onClick={() => setShowTables((v) => !v)} aria-expanded={showTables}>
+            <ChevronDown aria-hidden className={cn("transition-transform duration-150 motion-reduce:transition-none", showTables && "rotate-180")} />
             Masalar: {a.tableIds.length === 0 ? "yok" : tables.filter((t) => a.tableIds.includes(t.id)).map((t) => t.label).join(", ")}
           </Button>
           {showTables ? (
@@ -160,9 +165,14 @@ export function AssignmentRow({ assignment, readOnly }: { assignment: DraftAssig
 
       {readOnly ? null : (
         <div className="flex justify-end">
-          <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(true)}>
+          <ActionButton
+            action="remove"
+            size="sm"
+            className="text-red-400 hover:text-red-300"
+            onClick={() => setConfirmRemove(true)}
+          >
             Atamayı kaldır
-          </Button>
+          </ActionButton>
         </div>
       )}
       <ConfirmDialog
@@ -171,8 +181,8 @@ export function AssignmentRow({ assignment, readOnly }: { assignment: DraftAssig
         variant="destructive"
         title="Atama kaldırılsın mı?"
         description={`${staff.find((p) => p.id === a.staffId)?.fullName ?? "Aktif olmayan personel"} için bu atama listeden çıkarılacak.`}
+        action="remove"
         confirmText="Kaldır"
-        cancelText="Vazgeç"
         onConfirm={() => {
           remove(a.id);
           setConfirmRemove(false);

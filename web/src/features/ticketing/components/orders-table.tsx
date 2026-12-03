@@ -2,11 +2,22 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { realtimeKeys } from "@/features/realtime/keys";
 import { useEventStream } from "@/features/realtime/use-event-stream";
 import { DEMO_NOTICE } from "@/features/sales-api/contract";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { ordersOverviewAction } from "../actions";
 import { formatPnr } from "../pnr";
 import type { OrderListRow, OrdersOverview } from "../queries";
@@ -18,54 +29,60 @@ const linkClass =
   "inline-flex min-h-11 items-center font-mono font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function OrdersTable({ eventId, rows }: { eventId: string; rows: OrderListRow[] }) {
-  if (rows.length === 0) {
-    return <p className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">Henüz sipariş yok</p>;
-  }
   return (
-    <Table className="min-w-[860px]">
-      <TableHeader>
-        <TableRow>
-          <TableHead>PNR</TableHead>
-          <TableHead>Alıcı</TableHead>
-          <TableHead>Masalar</TableHead>
-          <TableHead className="text-right">Adet</TableHead>
-          <TableHead className="text-right">Tutar</TableHead>
-          <TableHead>Durum</TableHead>
-          <TableHead>E-bilet</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.orderId} className="align-top">
-            <TableCell>
-              <Link href={`/events/${eventId}/orders/${row.orderId}`} className={linkClass}>
-                {row.pnr ? formatPnr(row.pnr) : "Ayrıntı"}
-              </Link>
-              {row.isDemo ? <DemoNotice text={DEMO_NOTICE} className="mt-1 max-w-[16rem] px-2 py-1 text-xs" /> : null}
-            </TableCell>
-            <TableCell>
-              {row.buyerName ?? <span className="text-muted-foreground">—</span>}
-              {row.buyerEmail ? <p className="text-xs text-muted-foreground">{row.buyerEmail}</p> : null}
-            </TableCell>
-            <TableCell>{row.tableLabels.join(", ") || "—"}</TableCell>
-            <TableCell className="text-right tabular-nums">{row.seatCount}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatMoney(row.total, row.currency)}</TableCell>
-            <TableCell>
-              <div className="flex flex-wrap items-center gap-1">
-                <OrderStatusBadge status={row.status} />
-                {row.isDemo ? <DemoBadge /> : null}
-              </div>
-              {row.status === "pending" ? (
-                <p className="mt-1 text-xs text-muted-foreground">Süre: {formatDate(row.holdExpiresAt, "time")}</p>
-              ) : null}
-            </TableCell>
-            <TableCell className="text-sm text-muted-foreground">
-              {row.eticketSentAt ? formatDate(row.eticketSentAt, "datetime") : "—"}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      label="Siparişler"
+      toolbar={<DataTableToolbar title="Siparişler" icon={<SECTION_ICONS.orders />} count={rows.length} />}
+      minWidth={860}
+      stickyFirst
+    >
+      <DataTableHeader>
+        <DataTableRow>
+          <DataTableHead>PNR</DataTableHead>
+          <DataTableHead>Alıcı</DataTableHead>
+          <DataTableHead hideBelow="md">Masalar</DataTableHead>
+          <DataTableHead numeric>Adet</DataTableHead>
+          <DataTableHead numeric>Tutar</DataTableHead>
+          <DataTableHead>Durum</DataTableHead>
+          <DataTableHead hideBelow="md">E-bilet</DataTableHead>
+        </DataTableRow>
+      </DataTableHeader>
+      <DataTableBody>
+        {rows.length === 0 ? (
+          <DataTableEmpty colSpan={7} title="Henüz sipariş yok" />
+        ) : (
+          rows.map((row) => (
+            <DataTableRow key={row.orderId} className="align-top">
+              <DataTableCell primary>
+                <Link href={`/events/${eventId}/orders/${row.orderId}`} className={linkClass}>
+                  {row.pnr ? formatPnr(row.pnr) : "Ayrıntı"}
+                </Link>
+                {row.isDemo ? <DemoNotice text={DEMO_NOTICE} className="mt-1 max-w-[16rem] px-2 py-1 text-xs" /> : null}
+              </DataTableCell>
+              <DataTableCell>
+                {row.buyerName ?? <span className="text-muted-foreground">—</span>}
+                {row.buyerEmail ? <p className="text-xs text-muted-foreground">{row.buyerEmail}</p> : null}
+              </DataTableCell>
+              <DataTableCell hideBelow="md">{row.tableLabels.join(", ") || "—"}</DataTableCell>
+              <DataTableCell numeric>{row.seatCount}</DataTableCell>
+              <DataTableCell numeric>{formatMoney(row.total, row.currency)}</DataTableCell>
+              <DataTableCell>
+                <div className="flex flex-wrap items-center gap-1">
+                  <OrderStatusBadge status={row.status} />
+                  {row.isDemo ? <DemoBadge /> : null}
+                </div>
+                {row.status === "pending" ? (
+                  <p className="mt-1 text-xs text-muted-foreground">Süre: {formatDate(row.holdExpiresAt, "time")}</p>
+                ) : null}
+              </DataTableCell>
+              <DataTableCell hideBelow="md" muted>
+                {row.eticketSentAt ? formatDate(row.eticketSentAt, "datetime") : "—"}
+              </DataTableCell>
+            </DataTableRow>
+          ))
+        )}
+      </DataTableBody>
+    </DataTable>
   );
 }
 
@@ -100,19 +117,14 @@ export function OrdersLive({ initial, search }: { initial: OrdersOverview; searc
     <div className="min-w-0 space-y-6">
       <section aria-label="Özet" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.key} className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+          <div key={card.key} className={cn(SURFACE, SURFACE_PADDING.md)}>
             <p className="text-sm text-muted-foreground">{card.label}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{card.value}</p>
           </div>
         ))}
       </section>
       <OccupancyList rows={view.occupancy} />
-      <section aria-labelledby="orders-list-heading" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
-        <h2 id="orders-list-heading" className="text-lg font-semibold">
-          Siparişler
-        </h2>
-        <OrdersTable eventId={eventId} rows={view.orders} />
-      </section>
+      <OrdersTable eventId={eventId} rows={view.orders} />
     </div>
   );
 }

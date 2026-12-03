@@ -1,8 +1,8 @@
-import { Shield } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ModuleCard } from "@/components/dashboard/module-card";
 import { EmptyState } from "@/components/layout/empty-state";
+import { STATUS_ICONS } from "@/components/ui/icons";
 import { visibleNavGroups } from "@/features/auth/nav";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { landingFor, launcherModules } from "@/features/dashboard/modules";
@@ -20,7 +20,7 @@ export default async function ModuleLauncherPage() {
     return (
       <div className="mx-auto w-full max-w-7xl py-8">
         <EmptyState
-          icon={<Shield aria-hidden="true" />}
+          icon={<STATUS_ICONS.locked aria-hidden="true" />}
           title="Henüz bir departmana atanmadınız"
           description="Erişim için sistem yöneticinize başvurun."
         />

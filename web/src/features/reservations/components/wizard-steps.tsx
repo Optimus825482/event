@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export type WizardStep = { key: string; label: string; done: boolean };
@@ -33,7 +34,7 @@ export function WizardSteps({ steps }: { steps: WizardStep[] }) {
 /** Adım kartı: numaralı başlık ve içerik. */
 export function WizardCard({ index, title, children }: { index: number; title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-800/50 p-5">
+    <section aria-label={title} className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")}>
       <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
         <span className="flex size-7 items-center justify-center rounded-full bg-purple-600/30 text-sm text-purple-300">{index}</span>
         {title}

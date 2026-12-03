@@ -1,10 +1,14 @@
 "use client";
 
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
 import type Konva from "konva";
-import { Minus, Plus, Scan, Search, SquareDashedMousePointer } from "lucide-react";
+import { SquareDashedMousePointer } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Rect, Shape, Stage } from "react-konva";
 import { Button } from "@/components/ui/button";
+import { ACTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_TOOLBAR } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { zoomAround, type Point } from "../editor/geometry";
 import { distinctGroups, safeGroupColor } from "../editor/groups";
 import { PLAN_STATUS_COLORS, PLAN_STATUS_LABELS, PLAN_STATUS_ORDER, planTableFill } from "../plan-status";
@@ -203,11 +207,11 @@ export default function FloorPlanScene(props: FloorPlanViewProps) {
     : "";
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-700 bg-slate-800 p-2 text-slate-100">
+    <div className={cn(SURFACE, "space-y-2 p-2 text-slate-100")}>
       {interactive ? (
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <ACTION_ICONS.search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               value={query}
@@ -223,9 +227,9 @@ export default function FloorPlanScene(props: FloorPlanViewProps) {
               className="h-8 w-36 rounded-md border border-slate-600 bg-slate-900 pl-8 pr-2 text-sm text-slate-100 placeholder:text-slate-500"
             />
           </div>
-          <Button type="button" size="sm" variant="outline" onClick={locate} disabled={matches.length === 0}>
+          <ActionButton action="search" size="sm" onClick={locate} disabled={matches.length === 0}>
             Bul
-          </Button>
+          </ActionButton>
           {query.trim() ? (
             <span role="status" className="text-xs text-slate-400">
               {matches.length === 0 ? "Eşleşme yok" : `${matches.length} masa`}
@@ -236,7 +240,7 @@ export default function FloorPlanScene(props: FloorPlanViewProps) {
               <Button
                 type="button"
                 size="sm"
-                variant={lassoMode ? "default" : "outline"}
+                variant={lassoMode ? "default" : "neutral"}
                 aria-pressed={lassoMode}
                 title="Açıkken planda sürükleyerek dikdörtgen içindeki masaları seçin"
                 onClick={() => setLassoMode((v) => !v)}
@@ -245,32 +249,24 @@ export default function FloorPlanScene(props: FloorPlanViewProps) {
                 Alan seç
               </Button>
             ) : null}
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Uzaklaştır"
-              disabled={limits.min}
-              onClick={() => setView(zoomBy(current, size, 1 / WHEEL_STEP))}
-            >
-              <Minus aria-hidden className="size-4" />
-            </Button>
-            <span className="w-12 text-center text-xs text-slate-400" aria-live="polite">
-              %{Math.round(current.scale * 100)}
-            </span>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Yakınlaştır"
-              disabled={limits.max}
-              onClick={() => setView(zoomBy(current, size, WHEEL_STEP))}
-            >
-              <Plus aria-hidden className="size-4" />
-            </Button>
-            <Button type="button" size="icon" variant="outline" aria-label="Ekrana sığdır" onClick={() => setView(null)}>
-              <Scan aria-hidden className="size-4" />
-            </Button>
+            <div className={SURFACE_TOOLBAR} role="group" aria-label="Yakınlaştırma">
+              <ActionIconButton
+                action="zoomOut"
+                label="Uzaklaştır"
+                disabled={limits.min}
+                onClick={() => setView(zoomBy(current, size, 1 / WHEEL_STEP))}
+              />
+              <span className="w-12 text-center text-xs text-slate-400" aria-live="polite">
+                %{Math.round(current.scale * 100)}
+              </span>
+              <ActionIconButton
+                action="zoomIn"
+                label="Yakınlaştır"
+                disabled={limits.max}
+                onClick={() => setView(zoomBy(current, size, WHEEL_STEP))}
+              />
+              <ActionIconButton action="fit" label="Ekrana sığdır" onClick={() => setView(null)} />
+            </div>
           </div>
         </div>
       ) : null}

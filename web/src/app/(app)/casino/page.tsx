@@ -1,21 +1,15 @@
-import {
-  ArrowRight,
-  BarChart3,
-  CalendarDays,
-  FileText,
-  LayoutGrid,
-  ScanLine,
-  Ticket,
-  UserCheck,
-  UserRound,
-  Users,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { SummaryTile } from "@/components/layout/summary-tile";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton, actionLinkClass } from "@/components/ui/actions";
+import { NavIcon } from "@/components/layout/nav-icons";
+import { PageHeader } from "@/components/layout/page-header";
+import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { SURFACE, SURFACE_INTERACTIVE } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -36,11 +30,7 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   timeZone: APP_TIME_ZONE,
 });
 
-const FOCUS_RING = "focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:outline-none";
-const linkClass = cn(buttonVariants({ variant: "outline", size: "sm" }), "border-slate-600 bg-transparent");
-const CARD =
-  "rounded-xl border border-slate-700/70 bg-slate-900/60 transition-colors duration-200 ease-out-quint hover:border-slate-500/70";
-const SECTION_TITLE = "flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-200 uppercase";
+const linkClass = actionLinkClass("open", { size: "sm" });
 
 /** Casino iş akışı: her adım ilgili ekrana götürür. */
 const FLOW_STEPS: { title: string; description: string; href: string; icon: ReactNode }[] = [
@@ -48,25 +38,25 @@ const FLOW_STEPS: { title: string; description: string; href: string; icon: Reac
     title: "Ayır",
     description: "Etkinlikte Casino'ya ayrılan masaları görün, kullanılmayacak olanı bırakın.",
     href: "/reservations",
-    icon: <LayoutGrid aria-hidden className="size-4" />,
+    icon: <SECTION_ICONS.cards aria-hidden className="size-4" />,
   },
   {
     title: "Rezerve et",
     description: "Ayrılan masalara misafir rezervasyonu girin ya da Excel'den içe aktarın.",
     href: "/reservations",
-    icon: <Ticket aria-hidden className="size-4" />,
+    icon: <ENTITY_ICONS.reservation aria-hidden className="size-4" />,
   },
   {
     title: "Karşıla",
     description: "Kapıda misafiri ad, telefon ya da kodla bulun ve masasına ulaştırın.",
     href: "/casino/host",
-    icon: <ScanLine aria-hidden className="size-4" />,
+    icon: <ENTITY_ICONS.checkIn aria-hidden className="size-4" />,
   },
   {
     title: "Raporla",
     description: "Etkinlik sonunda antetli Casino raporunu PDF olarak indirin.",
     href: "/casino/reports",
-    icon: <BarChart3 aria-hidden className="size-4" />,
+    icon: <ENTITY_ICONS.report aria-hidden className="size-4" />,
   },
 ];
 
@@ -107,12 +97,18 @@ export default async function CasinoDashboardPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <AutoRefresh />
+      <PageHeader
+        className="mb-0"
+        title="Casino Panosu"
+        description="Yaklaşan etkinlikler, rezervasyonlar ve bırakılabilir masalar tek bakışta."
+        icon={<NavIcon name="layout-dashboard" className="text-purple-400" />}
+      />
 
       <nav aria-label="Casino iş akışı">
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {FLOW_STEPS.map((step, index) => (
             <li key={step.title} className="min-w-0">
-              <Link href={step.href} className={cn(CARD, FOCUS_RING, "group flex h-full min-w-0 items-start gap-3 p-4")}>
+              <Link href={step.href} className={cn(SURFACE_INTERACTIVE, "group flex h-full min-w-0 items-start gap-3 p-4")}>
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/25">
                   {step.icon}
                 </span>
@@ -123,7 +119,7 @@ export default async function CasinoDashboardPage() {
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-slate-400">{step.description}</span>
                 </span>
-                <ArrowRight
+                <ACTION_ICONS.next
                   aria-hidden
                   className="mt-0.5 size-4 shrink-0 text-slate-500 transition-colors duration-200 ease-out-quint group-hover:text-purple-300"
                 />
@@ -140,7 +136,7 @@ export default async function CasinoDashboardPage() {
             value={upcoming.truncated ? `${upcoming.rows.length}+` : upcoming.rows.length}
             tone="purple"
             hint="Bugün ve sonrası"
-            icon={<CalendarDays aria-hidden="true" className="size-5" />}
+            icon={<ENTITY_ICONS.event aria-hidden="true" className="size-5" />}
           />
         )}
         {upcomingActive !== null ? (
@@ -149,7 +145,7 @@ export default async function CasinoDashboardPage() {
             value={upcomingActive}
             tone="emerald"
             hint="Yaklaşan etkinliklerde"
-            icon={<Ticket aria-hidden="true" className="size-5" />}
+            icon={<ENTITY_ICONS.reservation aria-hidden="true" className="size-5" />}
           />
         ) : (
           <SummaryTile
@@ -157,7 +153,7 @@ export default async function CasinoDashboardPage() {
             value={data.reservationCount}
             tone="emerald"
             hint="Tüm zamanlar"
-            icon={<Ticket aria-hidden="true" className="size-5" />}
+            icon={<ENTITY_ICONS.reservation aria-hidden="true" className="size-5" />}
           />
         )}
         {data.customerCount !== null && (
@@ -166,7 +162,7 @@ export default async function CasinoDashboardPage() {
             value={data.customerCount}
             tone="amber"
             hint="Kayıtlı casino misafirleri"
-            icon={<UserRound aria-hidden="true" className="size-5" />}
+            icon={<ENTITY_ICONS.guest aria-hidden="true" className="size-5" />}
           />
         )}
       </div>
@@ -183,7 +179,7 @@ export default async function CasinoDashboardPage() {
             </p>
           </div>
           <Link href={releasableHref} className={linkClass}>
-            <LayoutGrid aria-hidden className="size-4" />
+            <SECTION_ICONS.cards aria-hidden className="size-4" />
             {onlyReleasable ? "Masa tahsisi" : "Etkinlikleri gör"}
           </Link>
         </section>
@@ -191,12 +187,9 @@ export default async function CasinoDashboardPage() {
 
       {data.releasable.length > 0 && (
         <section id="birakilabilir-masalar" aria-label="Bırakılabilir masalar" className="scroll-mt-24 space-y-3">
-          <h2 className={SECTION_TITLE}>
-            <LayoutGrid aria-hidden="true" className="h-4 w-4 text-amber-400" />
-            Bırakılabilir Masalar
-          </h2>
+          <SectionHeading title="Bırakılabilir Masalar" icon={<ENTITY_ICONS.table className="text-amber-400" />} />
           {data.releasable.map((item) => (
-            <article key={item.eventId} className={cn(CARD, "flex min-w-0 flex-wrap items-start justify-between gap-3 px-4 py-3")}>
+            <article key={item.eventId} className={cn(SURFACE, "flex min-w-0 flex-wrap items-start justify-between gap-3 px-4 py-3")}>
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold text-white" title={item.eventName}>{item.eventName}</h3>
@@ -218,7 +211,7 @@ export default async function CasinoDashboardPage() {
                 aria-label={`${item.eventName} masa tahsisi`}
                 className={linkClass}
               >
-                <LayoutGrid aria-hidden className="size-4" />
+                <SECTION_ICONS.cards aria-hidden className="size-4" />
                 Masa tahsisi
               </Link>
             </article>
@@ -229,48 +222,65 @@ export default async function CasinoDashboardPage() {
       {canReservations && (
         <section aria-label="Karşılama" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className={SECTION_TITLE}>
-              <UserCheck aria-hidden="true" className="h-4 w-4 text-emerald-400" />
-              Karşılama
-            </h2>
-            <Link href="/casino/host" className={linkClass}>
-              Tümünü aç
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
+            <SectionHeading
+              title="Karşılama"
+              icon={<ENTITY_ICONS.guest className="text-emerald-400" />}
+              className="w-full sm:items-center"
+              actions={
+                <Link href="/casino/host" className={linkClass}>
+                  Tümünü aç
+                  <ACTION_ICONS.next aria-hidden className="size-4" />
+                </Link>
+              }
+            />
           </div>
           {data.awaitingSeating.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-700/70 px-4 py-3 text-sm text-slate-400">
-              Şu an masasına ulaştırılmayı bekleyen misafir yok. Giriş yapan misafirler burada listelenir.
-            </p>
+            <EmptyState
+              icon={<ENTITY_ICONS.guest aria-hidden />}
+              title="Şu an masasına ulaştırılmayı bekleyen misafir yok"
+              description="Giriş yapan misafirler burada listelenir."
+            />
           ) : (
             data.awaitingSeating.map((item) => (
-              <article key={item.eventId} className={cn(CARD, "min-w-0 px-4 py-3")}>
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-white" title={item.eventName}>{item.eventName}</h3>
-                  <p className="truncate text-xs text-slate-400">{dateFormat.format(new Date(item.startsAt))}</p>
-                </div>
-                <ul aria-label={`${item.eventName} karşılanmayı bekleyen misafirler`} className="mt-2 divide-y divide-slate-700/60">
-                  {item.rows.map((row) => (
-                    <li key={row.reservationId} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">{row.guestName ?? "Misafir"}</p>
-                        <p className="truncate text-xs text-slate-400">
-                          {row.tableLabel}
-                          {row.checkedInAt ? ` · Giriş ${dateFormat.format(new Date(row.checkedInAt))}` : ""}
-                        </p>
-                      </div>
-                      {canSeat ? (
+              <SimpleDataTable
+                key={item.eventId}
+                label={`${item.eventName} karşılanmayı bekleyen misafirler`}
+                toolbar={
+                  <DataTableToolbar
+                    title={<span title={item.eventName}>{item.eventName}</span>}
+                    icon={<ENTITY_ICONS.guest />}
+                    count={item.rows.length}
+                    description={dateFormat.format(new Date(item.startsAt))}
+                  />
+                }
+                minWidth={420}
+                columns={[
+                  { key: "guest", header: "Misafir", cell: (row) => row.guestName ?? "Misafir" },
+                  { key: "table", header: "Masa", cell: (row) => row.tableLabel },
+                  {
+                    key: "checkedIn",
+                    header: "Giriş",
+                    muted: true,
+                    hideBelow: "sm",
+                    cell: (row) => (row.checkedInAt ? dateFormat.format(new Date(row.checkedInAt)) : "—"),
+                  },
+                ]}
+                rows={item.rows}
+                rowKey="reservationId"
+                actionsLabel="Masaya ulaştır"
+                actions={
+                  canSeat
+                    ? (row) => (
                         <SeatGuestButton
                           eventId={item.eventId}
                           reservationId={row.reservationId}
                           size="sm"
                           ariaLabel={`${row.guestName ?? "Misafir"} masaya ulaştır`}
                         />
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </article>
+                      )
+                    : undefined
+                }
+              />
             ))
           )}
         </section>
@@ -278,13 +288,10 @@ export default async function CasinoDashboardPage() {
 
       {upcoming && (
         <section aria-label="Yaklaşan etkinlikler" className="space-y-3">
-          <h2 className={SECTION_TITLE}>
-            <CalendarDays aria-hidden="true" className="h-4 w-4 text-purple-400" />
-            Yaklaşan Etkinlikler
-          </h2>
+          <SectionHeading title="Yaklaşan Etkinlikler" icon={<ENTITY_ICONS.event className="text-purple-400" />} />
           {upcoming.rows.length === 0 ? (
             <EmptyState
-              icon={<CalendarDays aria-hidden />}
+              icon={<ENTITY_ICONS.event aria-hidden />}
               title="Yaklaşan etkinlik yok"
               description="Entertainment bir etkinlik tanımladığında burada listelenir; masa ayırma ve rezervasyon o zaman başlar."
             />
@@ -293,10 +300,10 @@ export default async function CasinoDashboardPage() {
               const row = counts?.get(event.id) ?? NO_COUNTS;
               const hasLayout = event.tableCount > 0;
               return (
-                <article key={event.id} className={cn(CARD, "flex min-w-0 flex-wrap items-center justify-between gap-4 px-4 py-3")}>
+                <article key={event.id} className={cn(SURFACE, "flex min-w-0 flex-wrap items-center justify-between gap-4 px-4 py-3")}>
                   <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-purple-500/20">
-                      <Ticket aria-hidden="true" className="h-5 w-5 text-purple-400" />
+                      <ENTITY_ICONS.event aria-hidden="true" className="h-5 w-5 text-purple-400" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-semibold text-white" title={event.name}>{event.name}</h3>
@@ -316,7 +323,7 @@ export default async function CasinoDashboardPage() {
                   {canReservations && (
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/reservations/${event.id}`} aria-label={`${event.name} rezervasyonları`} className={linkClass}>
-                        <Users aria-hidden className="size-4" />
+                        <ENTITY_ICONS.reservation aria-hidden className="size-4" />
                         Rezervasyonlar
                       </Link>
                       {hasLayout ? (
@@ -325,18 +332,18 @@ export default async function CasinoDashboardPage() {
                           aria-label={`${event.name} masa tahsisi`}
                           className={linkClass}
                         >
-                          <LayoutGrid aria-hidden className="size-4" />
+                          <SECTION_ICONS.cards aria-hidden className="size-4" />
                           Masa Tahsisi
                         </Link>
                       ) : null}
-                      <a
-                        href={`/api/reports/organization/${event.id}/pdf?departman=casino`}
-                        aria-label={`${event.name} Casino raporu (PDF)`}
-                        className={linkClass}
-                      >
-                        <FileText aria-hidden className="size-4" />
-                        Rapor indir
-                      </a>
+                      <ActionButton action="download" size="sm" label="Rapor indir" asChild>
+                        <a
+                          href={`/api/reports/organization/${event.id}/pdf?departman=casino`}
+                          aria-label={`${event.name} Casino raporu (PDF)`}
+                        >
+                          Rapor indir
+                        </a>
+                      </ActionButton>
                     </div>
                   )}
                 </article>

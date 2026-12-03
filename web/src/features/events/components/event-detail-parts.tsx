@@ -1,6 +1,8 @@
-import { CheckCircle2, ClipboardList, Layout, Mail, ScanLine, Timer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INSET, SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import { countdownParts } from "../board";
 
@@ -29,12 +31,12 @@ export function CountdownBanner({ startsAt, endsAt, closed, now }: { startsAt: D
     ? "border-blue-500/30 from-blue-600/20 to-purple-600/20"
     : running
       ? "border-green-500/30 from-green-600/20 to-emerald-600/20"
-      : "border-slate-700 from-slate-800/60 to-slate-800/30";
+      : null;
   return (
-    <section aria-label="Geri sayım" className={cn("rounded-xl border bg-gradient-to-r p-5", tone)}>
+    <section aria-label="Geri sayım" className={cn(tone ? cn("rounded-xl border bg-gradient-to-r p-5", tone) : cn(SURFACE, "p-5"))}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Timer className={cn("h-8 w-8", parts ? "text-blue-400" : running ? "text-green-400" : "text-slate-500")} aria-hidden />
+          <ENTITY_ICONS.time className={cn("h-8 w-8", parts ? "text-blue-400" : running ? "text-green-400" : "text-slate-500")} aria-hidden />
           <p className="text-lg font-semibold text-white">
             {parts ? "Etkinliğe kalan süre" : running ? "Etkinlik şu anda devam ediyor" : "Etkinlik tarihi geçti"}
           </p>
@@ -48,7 +50,7 @@ export function CountdownBanner({ startsAt, endsAt, closed, now }: { startsAt: D
                 ["Dakika", parts.minutes],
               ] as const
             ).map(([label, value]) => (
-              <div key={label} className="min-w-16 rounded-lg bg-slate-900/60 px-3 py-2 text-center">
+              <div key={label} className={cn(SURFACE_INSET, "min-w-16 px-3 py-2 text-center")}>
                 <dd className="text-2xl font-bold text-white">{value}</dd>
                 <dt className="text-xs text-slate-400">{label}</dt>
               </div>
@@ -80,19 +82,20 @@ function SummaryCard({
   return (
     <Link
       href={href}
-      className="group rounded-xl border border-slate-700 bg-slate-800/50 p-4 transition-colors hover:border-blue-500/50 hover:bg-slate-800"
+      className={cn(SURFACE_INTERACTIVE, SURFACE_PADDING.md, "group block")}
     >
       <div className="flex items-center justify-between">
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400">{icon}</span>
         {ready === null ? null : ready ? (
-          <span className="flex items-center gap-1 rounded-full border border-green-500/30 bg-green-500/20 px-2.5 py-0.5 text-xs text-green-400">
-            <CheckCircle2 className="h-3 w-3" aria-hidden />
+          <Badge variant="success">
+            <STATUS_ICONS.success aria-hidden />
             {readyLabel ?? "Hazır"}
-          </span>
+          </Badge>
         ) : (
-          <span className="rounded-full border border-amber-500/30 bg-amber-500/20 px-2.5 py-0.5 text-xs text-amber-400">
+          <Badge variant="warning">
+            <STATUS_ICONS.warning aria-hidden />
             {pendingLabel ?? "Eksik"}
-          </span>
+          </Badge>
         )}
       </div>
       <p className="mt-3 font-medium text-white group-hover:text-blue-300">{title}</p>
@@ -108,14 +111,14 @@ type SummaryProps = {
   reservationCount: number;
 };
 
-/** Organizasyon alanı ve rezervasyon özet kartları (ilgili alt sayfalara bağlanır) + davetiye/check-in kısayolları. */
+/** Organizasyon alanı ve rezervasyon özet kartları (ilgili alt sayfalara bağlanır) */
 export function EventSummaryCards({ eventId, tableCount, assignmentCount, reservationCount }: SummaryProps) {
   return (
-    <section aria-label="Etkinlik bölümleri" className="space-y-3">
+    <section aria-label="Etkinlik bölümleri">
       <div className="grid gap-4 sm:grid-cols-2">
         <SummaryCard
           href={`/events/${eventId}/organization`}
-          icon={<Layout className="h-5 w-5" aria-hidden />}
+          icon={<ENTITY_ICONS.organizationArea className="h-5 w-5" aria-hidden />}
           title="Organizasyon Alanı"
           value="Salon düzeni ve ekip organizasyonu"
           ready={tableCount > 0 && assignmentCount > 0}
@@ -124,27 +127,11 @@ export function EventSummaryCards({ eventId, tableCount, assignmentCount, reserv
         />
         <SummaryCard
           href={`/reservations/${eventId}`}
-          icon={<ClipboardList className="h-5 w-5" aria-hidden />}
+          icon={<ENTITY_ICONS.reservation className="h-5 w-5" aria-hidden />}
           title="Rezervasyonlar"
           value={`${reservationCount} rezervasyon`}
           ready={null}
         />
-      </div>
-      <div className="flex flex-wrap gap-2 text-sm">
-        <Link
-          href={`/events/${eventId}/invitation`}
-          className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-slate-300 hover:bg-slate-800"
-        >
-          <Mail className="h-4 w-4" aria-hidden />
-          Davetiye
-        </Link>
-        <Link
-          href={`/check-in/${eventId}`}
-          className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-slate-300 hover:bg-slate-800"
-        >
-          <ScanLine className="h-4 w-4" aria-hidden />
-          Check-in
-        </Link>
       </div>
     </section>
   );

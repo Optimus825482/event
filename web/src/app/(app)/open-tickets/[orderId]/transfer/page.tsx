@@ -1,11 +1,10 @@
-import { TicketX } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { TransferForm } from "@/features/ticketing/components/transfer-form";
@@ -28,18 +27,18 @@ export default async function TransferPage({ params }: { params: Promise<{ order
       <PageHeader
         title="Açık Bileti Aktar"
         description={`${source.buyerName || source.buyerEmail || "—"} · ${source.pnr ?? "PNR yok"} · ${source.eventName}`}
-        icon={<TicketX className="size-8 text-blue-400" aria-hidden />}
+        icon={<SECTION_ICONS.openTickets className="text-blue-400" />}
         back={{ href: "/open-tickets", label: "Açık Biletler" }}
       />
       {blocked ? (
         <EmptyState
-          icon={<TicketX aria-hidden />}
+          icon={<SECTION_ICONS.openTickets aria-hidden />}
           title="Aktarım başlatılamıyor"
           description={blocked}
           action={
-            <Link href="/open-tickets" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <ActionButton action="back" href="/open-tickets" size="sm">
               Açık biletlere dön
-            </Link>
+            </ActionButton>
           }
         />
       ) : (

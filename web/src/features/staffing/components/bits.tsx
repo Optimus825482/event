@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export { NativeSelect } from "@/features/staff/components/field";
@@ -51,13 +53,20 @@ export function EmptyState({ children }: { children: ReactNode }) {
   );
 }
 
-export function Section({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  icon,
+  actions,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="space-y-3 rounded-xl border border-slate-700 bg-slate-800/50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium text-white">{title}</h3>
-        {actions}
-      </div>
+    <section className={cn(SURFACE, SURFACE_PADDING.sm, "space-y-3 sm:p-4")}>
+      <SectionHeading as="h3" title={title} icon={icon} actions={actions} />
       {children}
     </section>
   );

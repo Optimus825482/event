@@ -252,7 +252,7 @@ test.describe("Hesap akışları", () => {
     await expect(dialog).toHaveCount(0);
 
     await page.getByRole("button", { name: /Özet ve Kaydet/ }).click();
-    await page.getByRole("button", { name: "Tümünü kaydet" }).click();
+    await page.getByRole("button", { name: "Planı kaydet ve devret" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Organizasyon kaydedildi." })).toBeVisible();
 
     const saved = await withDb((pool) =>

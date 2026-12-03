@@ -1,7 +1,15 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { TAB_BAR, tabLinkClass, type TabTone } from "@/components/ui/tab-styles";
 import { cn } from "@/lib/utils";
 
-export type SectionTabItem = { href: string; label: string; active: boolean };
+export type SectionTabItem = {
+  href: string;
+  label: string;
+  active: boolean;
+  /** Etiketin önündeki simge (öğe, ör. `<SECTION_ICONS.templates />`); 16px'e sabitlenir, aria-hidden olur. */
+  icon?: ReactNode;
+};
 
 /**
  * Bölüm sekme çubuğu (F&B: Şablonlar, Ekip, Etkinlikler; Entertainment: Bilet Satış). Sekmeler bağlantıdır; etkin olan
@@ -16,28 +24,20 @@ export function SectionTabs({
   label: string;
   tabs: readonly SectionTabItem[];
   className?: string;
-  /** Modül vurgu rengi: F&B `cyan`, Entertainment `blue`. */
-  tone?: "cyan" | "blue";
+  /** Modül vurgu rengi: F&B `cyan`, Entertainment `blue`, ayarlar `amber`. */
+  tone?: TabTone;
 }) {
   if (tabs.length === 0) return null;
   return (
-    <nav aria-label={label} className={cn("mb-6 flex gap-1 overflow-x-auto border-b border-slate-700", className)}>
+    <nav aria-label={label} className={cn("mb-6 flex", TAB_BAR, className)}>
       {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
-          className={cn(
-            "inline-flex min-h-11 shrink-0 items-center border-b-2 px-4 text-sm whitespace-nowrap transition-colors duration-200 ease-out-quint",
-            "focus-visible:outline-2 focus-visible:-outline-offset-2",
-            tone === "blue" ? "focus-visible:outline-blue-400" : "focus-visible:outline-cyan-400",
-            tab.active
-              ? tone === "blue"
-                ? "border-blue-400 font-medium text-blue-300"
-                : "border-cyan-400 font-medium text-cyan-300"
-              : "border-transparent text-slate-400 hover:text-slate-200",
-          )}
+          className={tabLinkClass(tab.active, tone)}
         >
+          {tab.icon ? <span aria-hidden="true" className="contents">{tab.icon}</span> : null}
           {tab.label}
         </Link>
       ))}

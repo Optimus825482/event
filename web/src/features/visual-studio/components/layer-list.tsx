@@ -1,13 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ImageIcon, Minus, Square, Trash2, Type } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SURFACE_TOOLBAR } from "@/components/ui/surface";
+import { ActionIconButton } from "@/components/ui/actions";
+import { Minus, Square, Type } from "lucide-react";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { layerLabel, type InvitationLayer as VisualLayer } from "../schema";
 import type { LayerDirection } from "../ui-state";
 
 const LAYER_ICONS = {
   text: Type,
-  image: ImageIcon,
+  image: ENTITY_ICONS.poster,
   rect: Square,
   line: Minus,
 } as const;
@@ -51,39 +53,21 @@ export function LayerList({ layers, selectedId, canEdit, onSelect, onMove, onDel
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{label}</span>
             </button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={!canEdit || index === layers.length - 1}
-              onClick={() => onMove(layer.id, "forward")}
-              title="Öne getir"
-              aria-label={`${label}: öne getir`}
-            >
-              <ArrowUp className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={!canEdit || index === 0}
-              onClick={() => onMove(layer.id, "backward")}
-              title="Arkaya gönder"
-              aria-label={`${label}: arkaya gönder`}
-            >
-              <ArrowDown className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={!canEdit}
-              onClick={() => onDelete(layer.id)}
-              title="Katmanı sil"
-              aria-label={`${label}: sil`}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            <div className={SURFACE_TOOLBAR} role="group" aria-label={`${label}: katman işlemleri`}>
+              <ActionIconButton
+                action="moveUp"
+                label={`${label}: öne getir`}
+                disabled={!canEdit || index === layers.length - 1}
+                onClick={() => onMove(layer.id, "forward")}
+              />
+              <ActionIconButton
+                action="moveDown"
+                label={`${label}: arkaya gönder`}
+                disabled={!canEdit || index === 0}
+                onClick={() => onMove(layer.id, "backward")}
+              />
+              <ActionIconButton action="delete" label={`${label}: sil`} disabled={!canEdit} onClick={() => onDelete(layer.id)} />
+            </div>
           </li>
         );
       })}

@@ -1,7 +1,7 @@
-import { LayoutGrid } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize, can } from "@/features/auth/policy";
@@ -23,16 +23,12 @@ export default async function OrganizationTemplatesPage() {
       <PageHeader
         title="Ekip Şablonları"
         description="Kayıtlı ekip, masa grubu ve atama şablonları."
-        icon={
-          <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-            <LayoutGrid aria-hidden className="size-5" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.template className="text-cyan-400" />}
       />
 
       {templates.length === 0 ? (
         <EmptyState
-          icon={<LayoutGrid aria-hidden />}
+          icon={<SECTION_ICONS.cards aria-hidden />}
           title="Kayıtlı şablon yok"
           description="Şablonlar etkinlik ekip organizasyonu ekranında oluşturulur."
         />

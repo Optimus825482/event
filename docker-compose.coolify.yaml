@@ -71,10 +71,7 @@ services:
     # Şemayı kurar; ADMIN_PASSWORD verilmişse ilk yöneticiyi de oluşturur (kullanıcı adı ADMIN_USERNAME, varsayılan
     # `admin`). Etkin bir yönetici zaten varsa dokunmaz (çıkış kodu 2 başarı sayılır). Parola en az 12 karakter
     # değilse bu adım hata verir ve web başlamaz; nedeni bu kapsayıcının günlüğünde yazar.
-    # GEÇİCİ (bir dağıtımdan sonra kaldırılacak): adı "QA " ile başlayan deneme etkinliklerini listeler ve tam 9 tane
-    # ise bağlı kayıtlarıyla siler. Sayı 9 değilse (silindikten sonraki dağıtımlar dahil) hiçbir şey silmez; sonucu
-    # dağıtımı engellemez, yalnızca bu kapsayıcının günlüğüne yazılır.
-    command: ["node", "-e", "const { spawnSync } = require('node:child_process'); const run = (args) => spawnSync('node', args, { stdio: 'inherit' }).status; let code = run(['/opt/migrator/migrate.mjs']); if (code !== 0) process.exit(code || 1); if (process.env.ADMIN_PASSWORD) { code = run(['/opt/migrator/create-admin.mjs', process.env.ADMIN_USERNAME || 'admin']); if (code !== 0 && code !== 2) process.exit(code || 1); } run(['/opt/migrator/purge-qa-events.mjs']); run(['/opt/migrator/purge-qa-events.mjs', '--confirm', '9']);"]
+    command: ["node", "-e", "const { spawnSync } = require('node:child_process'); const run = (args) => spawnSync('node', args, { stdio: 'inherit' }).status; let code = run(['/opt/migrator/migrate.mjs']); if (code !== 0) process.exit(code || 1); if (process.env.ADMIN_PASSWORD) { code = run(['/opt/migrator/create-admin.mjs', process.env.ADMIN_USERNAME || 'admin']); if (code !== 0 && code !== 2) process.exit(code || 1); }"]
     depends_on:
       eventflow-db:
         condition: service_healthy

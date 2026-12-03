@@ -1,7 +1,19 @@
-import { ArrowLeft, LayoutGrid } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { Badge } from "@/components/ui/badge";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { loadOrganizationOverview } from "@/features/events/organization-overview";
 import { EventSectionNav } from "@/features/events/components/event-section-nav";
@@ -9,10 +21,11 @@ import { visibleEventSections } from "@/features/events/sections";
 import { FloorPlan3D } from "@/features/venue/components/floor-plan-3d";
 import { FloorPlanView } from "@/features/venue/components/floor-plan-view";
 import { loadEventPlanPreview } from "@/features/venue/queries";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Organizasyon Alanı | EventFlow" };
 
-const statusCard = "rounded-xl border border-slate-700 bg-slate-800/50 p-4";
+const statusCard = cn(SURFACE, SURFACE_PADDING.md);
 
 export default async function EventOrganizationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,21 +41,11 @@ export default async function EventOrganizationPage({ params }: { params: Promis
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link
-        href={`/events/${event.id}`}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white"
-      >
-        <ArrowLeft aria-hidden className="size-4" />
-        {event.name}
-      </Link>
       <PageHeader
         title="Organizasyon Alanı"
         description="Food & Beverage tarafından hazırlanan salon düzeni ve ekip organizasyonu"
-        icon={
-          <div className="flex size-10 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400">
-            <LayoutGrid aria-hidden className="size-5" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.organizationArea className="text-blue-400" />}
+        back={{ href: `/events/${event.id}`, label: event.name }}
       />
       <div className="mb-6">
         <EventSectionNav eventId={event.id} sections={visibleEventSections(actor)} active="organization" />
@@ -69,46 +72,52 @@ export default async function EventOrganizationPage({ params }: { params: Promis
 
       {plan ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
-            <h2 className="mb-3 text-lg font-medium text-white">2B Görünüm</h2>
+          <section className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
+            <SectionHeading title="2B Görünüm" />
             <FloorPlanView plan={plan} compact height={420} ariaLabel="Salon düzeni (2B)" />
           </section>
-          <section className="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
-            <h2 className="mb-3 text-lg font-medium text-white">3B Görünüm</h2>
+          <section className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
+            <SectionHeading title="3B Görünüm" />
             <FloorPlan3D plan={plan} height={420} ariaLabel="Salon düzeni" />
           </section>
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-500">
-          Salon düzeni henüz kaydedilmedi.
-        </p>
+        <EmptyState icon={<ENTITY_ICONS.venue />} title="Salon düzeni henüz kaydedilmedi." />
       )}
 
-      <section className="mt-6 space-y-2">
-        <h2 className="text-lg font-medium text-white">Masalar</h2>
+      <section className="mt-6 space-y-2" aria-labelledby="org-tables-h">
+        <SectionHeading id="org-tables-h" title="Masalar" icon={<ENTITY_ICONS.table />} />
         {tables.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-500">
-            Bu etkinlik için henüz masa yok.
-          </p>
+          <EmptyState icon={<ENTITY_ICONS.table />} title="Bu etkinlik için henüz masa yok." />
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {tables.map((table) => (
-              <li key={table.id} className="rounded-lg border border-slate-700 bg-slate-800/50 p-3 text-sm">
-                <span className="font-medium text-white">{table.label}</span>
-                <span className="ml-2 text-slate-400">{table.capacity} kişilik</span>
-                {table.isLoca ? (
-                  <span className="ml-2 rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-xs text-amber-400">
-                    Loca
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            label="Masalar"
+            toolbar={<DataTableToolbar title="Masalar" icon={<ENTITY_ICONS.table />} count={tables.length} />}
+            minWidth="28rem"
+            stickyFirst
+          >
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Masa</DataTableHead>
+                <DataTableHead numeric>Kapasite</DataTableHead>
+                <DataTableHead>Tür</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
+              {tables.map((table) => (
+                <DataTableRow key={table.id}>
+                  <DataTableCell primary>{table.label}</DataTableCell>
+                  <DataTableCell numeric>{table.capacity} kişilik</DataTableCell>
+                  <DataTableCell>{table.isLoca ? <Badge variant="warning">Loca</Badge> : "Masa"}</DataTableCell>
+                </DataTableRow>
+              ))}
+            </DataTableBody>
+          </DataTable>
         )}
       </section>
 
-      <section className="mt-6 space-y-3">
-        <h2 className="text-lg font-medium text-white">Ekip organizasyonu</h2>
+      <section className="mt-6 space-y-3" aria-labelledby="org-teams-h">
+        <SectionHeading id="org-teams-h" title="Ekip organizasyonu" icon={<ENTITY_ICONS.team />} />
         {hasOrganization ? (
           <>
             <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -134,22 +143,31 @@ export default async function EventOrganizationPage({ params }: { params: Promis
               </div>
             </dl>
             {teams.length > 0 ? (
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {teams.map((team) => (
-                  <li key={team.id} className="rounded-lg border border-slate-700 bg-slate-800/50 p-3 text-sm">
-                    <span className="font-medium text-white">{team.name}</span>
-                    {team.leaderName ? (
-                      <span className="ml-2 text-slate-400">Kaptan: {team.leaderName}</span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              <DataTable
+                label="Ekipler"
+                toolbar={<DataTableToolbar title="Ekipler" icon={<ENTITY_ICONS.team />} count={teams.length} />}
+                minWidth="24rem"
+                stickyFirst
+              >
+                <DataTableHeader>
+                  <DataTableRow>
+                    <DataTableHead>Ekip</DataTableHead>
+                    <DataTableHead>Kaptan</DataTableHead>
+                  </DataTableRow>
+                </DataTableHeader>
+                <DataTableBody>
+                  {teams.map((team) => (
+                    <DataTableRow key={team.id}>
+                      <DataTableCell primary>{team.name}</DataTableCell>
+                      <DataTableCell className="text-muted-foreground">{team.leaderName ?? "—"}</DataTableCell>
+                    </DataTableRow>
+                  ))}
+                </DataTableBody>
+              </DataTable>
             ) : null}
           </>
         ) : (
-          <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-500">
-            Ekip organizasyonu henüz kaydedilmedi.
-          </p>
+          <EmptyState icon={<ENTITY_ICONS.team />} title="Ekip organizasyonu henüz kaydedilmedi." />
         )}
       </section>
     </div>

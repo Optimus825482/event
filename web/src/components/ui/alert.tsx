@@ -1,13 +1,8 @@
+import { ActionButton } from "@/components/ui/actions";
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Info,
-  AlertTriangle,
-  X,
-} from "lucide-react";
+import { STATUS_ICONS } from "@/components/ui/icons";
 
 const alertVariants = cva(
   "relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4",
@@ -40,11 +35,11 @@ const Alert = React.forwardRef<
     }
 >(({ className, variant, children, onClose, icon, ...props }, ref) => {
   const defaultIcons = {
-    default: <Info className="h-4 w-4" />,
-    destructive: <AlertCircle className="h-4 w-4" />,
-    success: <CheckCircle2 className="h-4 w-4" />,
-    warning: <AlertTriangle className="h-4 w-4" />,
-    info: <Info className="h-4 w-4" />,
+    default: <STATUS_ICONS.info className="h-4 w-4" />,
+    destructive: <STATUS_ICONS.error className="h-4 w-4" />,
+    success: <STATUS_ICONS.success className="h-4 w-4" />,
+    warning: <STATUS_ICONS.warning className="h-4 w-4" />,
+    info: <STATUS_ICONS.info className="h-4 w-4" />,
   };
 
   const displayIcon = icon ?? defaultIcons[variant || "default"];
@@ -59,13 +54,7 @@ const Alert = React.forwardRef<
       {displayIcon}
       {children}
       {onClose && (
-        <button
-          onClick={onClose}
-          className="absolute right-2 top-2 p-1.5 rounded-md opacity-70 transition-opacity duration-150 motion-reduce:transition-none"
-          aria-label="Kapat"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <ActionButton action="close" iconOnly size="icon-sm" className="absolute right-2 top-2" onClick={onClose} />
       )}
     </div>
   );

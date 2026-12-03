@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { useToast } from "@/components/ui/toast";
 import { STAGE_LABELS } from "@/domain/planning-stage";
+import { cn } from "@/lib/utils";
 import { transitionStageAction } from "../actions";
 import { actionButtons, historyLine, type ActionButton } from "../view-model";
 import type { PlanningState } from "../stage-service";
@@ -61,7 +63,7 @@ export function PlanningStagePanel({ state, compact = false }: { state: Planning
   }
 
   return (
-    <section aria-label="Planlama aşaması" className="space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-4">
+    <section aria-label="Planlama aşaması" className={cn(SURFACE, SURFACE_PADDING.sm, "space-y-4 p-4")}>
       <StageStepper stage={state.stage} />
 
       {!compact && hasAdvance && state.blockers.length > 0 ? (
@@ -81,7 +83,7 @@ export function PlanningStagePanel({ state, compact = false }: { state: Planning
             <Button
               key={`${b.kind}-${b.to}`}
               type="button"
-              variant={b.kind === "revert" ? "outline" : "default"}
+              variant={b.kind === "revert" ? "warning" : "success"}
               disabled={pending}
               aria-busy={runningKey === keyOf(b)}
               onClick={() => onClick(b)}

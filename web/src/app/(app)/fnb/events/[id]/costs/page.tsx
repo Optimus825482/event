@@ -1,8 +1,8 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { formatMoney } from "@/features/archive/format";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -11,6 +11,7 @@ import { canManageFnbCosts, getFnbCosts } from "@/features/finance/fnb-costs-ser
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "F&B Giderleri | EventFlow" };
 
@@ -39,24 +40,17 @@ export default async function FnbEventCostsPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <div>
-        <Link
-          href="/fnb/events"
-          className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          Etkinlikler
-        </Link>
-        <PageHeader
-          title={`Giderler · ${overview.event.name}`}
-          description={`${dateFormat.format(new Date(overview.event.startsAt))} · Menü, içecek ve personel maliyetleri. Girdiğiniz kalemler Entertainment finans tablosuna yansır.`}
-          className="mb-0"
-        />
-      </div>
+      <PageHeader
+        back={{ href: "/fnb/events", label: "Etkinlikler" }}
+        icon={<ENTITY_ICONS.expense className="text-cyan-400" />}
+        title={`Giderler · ${overview.event.name}`}
+        description={`${dateFormat.format(new Date(overview.event.startsAt))} · Menü, içecek ve personel maliyetleri. Girdiğiniz kalemler Entertainment finans tablosuna yansır.`}
+        className="mb-0"
+      />
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((tile) => (
-          <div key={tile.label} className="min-w-0 rounded-xl border border-border bg-card p-4 text-card-foreground">
+          <div key={tile.label} className={cn(SURFACE, SURFACE_PADDING.sm, "min-w-0 sm:p-4")}>
             <dt className="text-sm text-muted-foreground">{tile.label}</dt>
             <dd className="mt-1 text-xl font-semibold break-words tabular-nums">{tile.value}</dd>
             <dd className="mt-1 text-xs break-words text-muted-foreground tabular-nums">{tile.hint}</dd>

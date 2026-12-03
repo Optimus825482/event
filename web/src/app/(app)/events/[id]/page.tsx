@@ -1,9 +1,11 @@
+import { ActionButton } from "@/components/ui/actions";
 import { canCancelEvents } from "@/features/events/cancellation";
 import { Palette } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { can } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -19,6 +21,7 @@ import { visibleEventSections } from "@/features/events/sections";
 import { PlanningStagePanel } from "@/features/planning/components/stage-panel";
 import { loadPlanningPanel } from "@/features/planning/queries";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Etkinlik | EventFlow" };
 
@@ -28,7 +31,7 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   timeZone: APP_TIME_ZONE,
 });
 
-const statCard = "rounded-xl border border-slate-700 bg-slate-800/50 p-4";
+const statCard = cn(SURFACE, SURFACE_PADDING.md);
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -52,6 +55,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
           <PageHeader
             className="mb-0"
             back={{ href: "/events", label: "Etkinlikler" }}
+            icon={<ENTITY_ICONS.event className="text-blue-400" />}
             title={event.name}
             badge={
               <>
@@ -59,9 +63,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                 {event.eventType ? (
                   <span className={`rounded-full border px-3 py-1 text-sm ${type.color}`}>{type.label}</span>
                 ) : null}
-                <span className="rounded-full border border-slate-600 px-3 py-1 text-sm text-slate-200">
-                  {EVENT_STATUS_LABELS[event.status]}
-                </span>
+                <Badge variant="outline">{EVENT_STATUS_LABELS[event.status]}</Badge>
               </>
             }
             description={`${dateFormat.format(event.startsAt)}${event.endsAt ? ` – ${dateFormat.format(event.endsAt)}` : ""}`}
@@ -90,13 +92,16 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                     }}
                   />
                 ) : null}
+                <ActionButton action="open" size="sm" icon={<ENTITY_ICONS.invitation />} href={`/events/${event.id}/invitation`}>
+                  Davetiye
+                </ActionButton>
+                <ActionButton action="open" size="sm" icon={<ENTITY_ICONS.checkIn />} href={`/check-in/${event.id}`}>
+                  Check-in
+                </ActionButton>
                 {canEdit ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/events/${event.id}/visual-studio?kind=hero`}>
-                      <Palette aria-hidden className="size-4" />
-                      Görsel Stüdyo
-                    </Link>
-                  </Button>
+                  <ActionButton action="open" size="sm" icon={<Palette />} href={`/events/${event.id}/visual-studio?kind=hero`}>
+                    Görsel Stüdyo
+                  </ActionButton>
                 ) : null}
               </>
             }

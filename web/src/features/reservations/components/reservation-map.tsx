@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { FloorPlanSwitcher } from "@/features/venue/components/floor-plan-switcher";
 import { PLAN_STATUS_LABELS } from "@/features/venue/plan-status";
 import { RESERVATION_STATUS_LABELS } from "../labels";
@@ -23,7 +25,7 @@ export function ReservationMap({ eventId, data }: { eventId: string; data: Reser
         height={520}
         ariaLabel="Rezervasyon haritası"
       />
-      <aside aria-live="polite" className="space-y-3 rounded-lg border border-border p-4 text-sm">
+      <aside aria-live="polite" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3 text-sm")}>
         {table ? (
           <>
             <div>

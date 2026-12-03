@@ -1,9 +1,10 @@
 "use client";
 
-import { Clock } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { WARNING_LEAD_MS, formatRemaining, msUntilWarning, parseSessionExpiry, remainingMs } from "./session-timeout";
 import { useSignOut } from "./use-sign-out";
 
@@ -73,13 +74,13 @@ export function SessionTimeoutModal({ initialExpiresAt }: { initialExpiresAt: nu
 
   return (
     <Dialog open={open} onOpenChange={() => undefined}>
-      <DialogContent showCloseButton={false} className="border-slate-700 bg-slate-800 text-white sm:max-w-md">
+      <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-amber-400" aria-hidden="true" />
+            <ENTITY_ICONS.time className="size-5 text-amber-400" aria-hidden="true" />
             Oturum süresi dolmak üzere
           </DialogTitle>
-          <DialogDescription className="text-slate-400">
+          <DialogDescription>
             Güvenliğiniz için oturumunuz kapanacak. Devam etmek için oturumu uzatın.
           </DialogDescription>
         </DialogHeader>
@@ -92,12 +93,12 @@ export function SessionTimeoutModal({ initialExpiresAt }: { initialExpiresAt: nu
           </p>
         ) : null}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={pending} onClick={() => void signOut()} className="border-slate-600 text-slate-300 hover:bg-slate-700">
+          <Button type="button" variant="subtle" disabled={pending} onClick={() => void signOut()}>
             Çıkış yap
           </Button>
-          <Button type="button" onClick={() => void extend()} className="bg-blue-600 text-white hover:bg-blue-700">
+          <ActionButton action="refresh" variant="default" onClick={() => void extend()}>
             Oturumu uzat
-          </Button>
+          </ActionButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

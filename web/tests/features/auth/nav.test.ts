@@ -35,9 +35,10 @@ describe("NAV_ITEMS", () => {
       ["/admin/users", "Kullanıcılar", "users", "admin"],
       ["/admin/definitions", "Tanımlamalar", "settings", "admin"],
       ["/admin/settings", "Sistem Ayarları", "settings", "admin"],
+      ["/admin/ui-kit", "Arayüz Arşivi", "settings", "admin"],
       ["/notifications", "Bildirimler", "notifications", "general"],
     ]);
-    expect(NAV_ITEMS).toHaveLength(24);
+    expect(NAV_ITEMS).toHaveLength(25);
   });
 
   it("Bilet Satış öğesi müşteriler, satış sitesi ve stüdyo yollarında etkin sayılır", () => {
@@ -168,6 +169,7 @@ describe("departman grupları", () => {
       expect(hrefs(managerActor(department))).not.toContain("/admin/definitions");
       expect(hrefs(managerActor(department))).not.toContain("/settings/table-types");
       expect(hrefs(managerActor(department))).not.toContain("/admin");
+      expect(hrefs(managerActor(department))).not.toContain("/admin/ui-kit");
     }
   });
 

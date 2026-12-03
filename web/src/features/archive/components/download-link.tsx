@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState, type MouseEvent } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionIcon, actionLinkClass } from "@/components/ui/actions";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -62,11 +62,11 @@ export function DownloadLink({ href, label, fallbackFileName }: DownloadLinkProp
       aria-busy={pending}
       aria-disabled={pending}
       className={cn(
-        buttonVariants({ variant: "secondary" }),
+        actionLinkClass("download"),
         pending && "pointer-events-none opacity-60",
       )}
     >
-      {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+      {pending ? <Loader2 className="animate-spin" aria-hidden /> : <ActionIcon action="download" />}
       {pending ? "İndiriliyor…" : label}
     </a>
   );

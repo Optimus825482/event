@@ -1,10 +1,11 @@
-import { Music } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { ArchiveTable } from "@/features/archive/components/archive-table";
 import { NetAmount } from "@/features/archive/components/net-amount";
@@ -15,6 +16,7 @@ import { getArtistHistory } from "@/features/artists/comparison";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
 import { DomainError } from "@/lib/action";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Sanatçı | EventFlow" };
 
@@ -31,64 +33,56 @@ export default async function ArtistPage({ params }: { params: Promise<{ id: str
       <PageHeader
         title={artist.name}
         description={artist.genre ?? undefined}
-        icon={<Music className="size-8 text-blue-400" aria-hidden />}
+        icon={<ENTITY_ICONS.artist className="size-8 text-blue-400" aria-hidden />}
         actions={
           <>
-            <Link className={buttonVariants({ variant: "outline" })} href="/artists">
+            <ActionButton action="back" href="/artists">
               Sanatçılara dön
-            </Link>
+            </ActionButton>
             {can(actor, "archive", "delete") ? <ArtistDeleteButton id={artist.id} name={artist.name} /> : null}
           </>
         }
       />
       {can(actor, "archive", "edit") ? (
-        <section aria-labelledby="edit-artist" className="space-y-3 rounded-xl border border-slate-500 bg-card p-5 text-card-foreground">
-          <h2 id="edit-artist" className="text-lg font-medium text-foreground">
-            Sanatçı bilgileri
-          </h2>
+        <section aria-labelledby="edit-artist" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
+          <SectionHeading id="edit-artist" title="Sanatçı bilgileri" icon={<ENTITY_ICONS.artist />} />
           <ArtistForm
             artist={{ id: artist.id, name: artist.name, genre: artist.genre, notes: artist.notes, isActive: artist.isActive }}
           />
         </section>
       ) : null}
       <section aria-labelledby="history" className="space-y-3">
-        <h2 id="history" className="text-lg font-medium text-foreground">
-          Geçmiş etkinlikler
-        </h2>
+        <SectionHeading id="history" title="Geçmiş etkinlikler" icon={<ENTITY_ICONS.archive />} />
         {events.length === 0 ? (
           <p className="text-sm text-muted-foreground">Bu sanatçının arşivlenmiş etkinliği yok.</p>
         ) : (
           <>
             <ArchiveTable items={events} caption="Sanatçının geçmiş etkinlikleri" showArtist={false} />
-            <Table>
-              <caption className="sr-only">Para birimi başına toplamlar</caption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">Para birimi</TableHead>
-                  <TableHead scope="col" className="text-right">Etkinlik</TableHead>
-                  <TableHead scope="col" className="text-right">Satılan bilet</TableHead>
-                  <TableHead scope="col" className="text-right">Bilet geliri</TableHead>
-                  <TableHead scope="col" className="text-right">Net (gerçekleşen)</TableHead>
-                  <TableHead scope="col" className="text-right">Katılım</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {totals.map((t) => (
-                  <TableRow key={t.currency}>
-                    <TableCell className="font-medium text-foreground">Toplam ({t.currency})</TableCell>
-                    <TableCell className="text-right tabular-nums text-foreground">{t.eventCount}</TableCell>
-                    <TableCell className="text-right tabular-nums text-foreground">{t.ticketsSold}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right tabular-nums text-foreground">
-                      {formatMoney(t.ticketRevenue, t.currency)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <NetAmount amount={t.netActual} currency={t.currency} />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-foreground">{formatRate(t.rates.attendance)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <SimpleDataTable
+              label="Para birimi başına toplamlar"
+              minWidth={640}
+              rows={totals}
+              rowKey="currency"
+              columns={[
+                { key: "currency", header: "Para birimi", cell: (t) => `Toplam (${t.currency})` },
+                { key: "eventCount", header: "Etkinlik", numeric: true, cell: (t) => t.eventCount },
+                { key: "ticketsSold", header: "Satılan bilet", numeric: true, cell: (t) => t.ticketsSold },
+                {
+                  key: "ticketRevenue",
+                  header: "Bilet geliri",
+                  numeric: true,
+                  cellClassName: "whitespace-nowrap",
+                  cell: (t) => formatMoney(t.ticketRevenue, t.currency),
+                },
+                {
+                  key: "netActual",
+                  header: "Net (gerçekleşen)",
+                  numeric: true,
+                  cell: (t) => <NetAmount amount={t.netActual} currency={t.currency} />,
+                },
+                { key: "attendance", header: "Katılım", numeric: true, cell: (t) => formatRate(t.rates.attendance) },
+              ]}
+            />
           </>
         )}
       </section>

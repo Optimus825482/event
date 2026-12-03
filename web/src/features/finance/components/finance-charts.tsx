@@ -1,5 +1,8 @@
 // Finans grafikleri: yalnızca CSS tabanlı, ek bağımlılık gerektirmeyen özet görselleri.
 // Yüzdeler yalnızca çubuk genişliği içindir; para aritmetiği `bigint` ile yapılır (kayan nokta yok).
+import { SectionHeading } from "@/components/layout/section-heading";
+import { SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
 import { SALE_CATEGORIES, SALE_CATEGORY_LABELS } from "@/domain/seating";
 import { formatMoney as formatSignedMoney, isNegativeAmount } from "@/features/archive/format";
 import { toCents } from "@/features/archive/money";
@@ -72,16 +75,14 @@ export function FinanceCharts({ overview }: { overview: FinanceOverview }) {
     <section
       role="region"
       aria-labelledby="finance-charts-heading"
-      className="min-w-0 space-y-6 rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-5"
+      className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-6")}
     >
-      <h2 id="finance-charts-heading" className="text-lg font-semibold">
-        Finans grafikleri
-      </h2>
+      <SectionHeading id="finance-charts-heading" title="Finans grafikleri" icon={<SECTION_ICONS.charts />} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-3">
           <h3 className="text-sm font-medium text-muted-foreground">Gelir – gider</h3>
-          <div className="flex h-52 items-end justify-around gap-3 rounded-lg border border-border/60 bg-muted/30 p-3">
+          <div className={cn(SURFACE_INSET, SURFACE_PADDING.sm, "flex h-52 items-end justify-around gap-3")}>
             {columns.map((column) => (
               <div key={column.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
                 <span className="max-w-full text-center text-[11px] leading-tight font-medium break-words tabular-nums">
@@ -109,7 +110,7 @@ export function FinanceCharts({ overview }: { overview: FinanceOverview }) {
                 <li key={row.label} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-muted-foreground">{row.label}</span>
-                    <span className={cn("font-medium tabular-nums", negative ? "text-red-700 dark:text-red-400" : "text-foreground")}>
+                    <span className={cn("font-medium tabular-nums", negative ? "text-red-400" : "text-foreground")}>
                       {formatSignedMoney(row.value, currency)}
                     </span>
                   </div>

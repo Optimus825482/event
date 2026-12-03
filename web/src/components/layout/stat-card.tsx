@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SURFACE } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export type StatTone = "blue" | "emerald" | "amber" | "purple" | "red" | "slate";
@@ -24,11 +25,11 @@ type StatCardProps = {
 /** İstatistik kartı: renkli simge kutusu, büyük sayı ve etiket (eski dashboard kartları). */
 export function StatCard({ label, value, icon, tone = "blue", hint, className }: StatCardProps) {
   return (
-    <div className={cn("rounded-xl border border-border bg-card p-4", className)}>
+    <div className={cn(SURFACE, "p-4", className)}>
       <div className="flex items-center gap-3">
         {icon && <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", TONES[tone])}>{icon}</div>}
         <div className="min-w-0">
-          <p className="text-2xl font-bold text-foreground">{value}</p>
+          <p className="text-2xl font-bold text-foreground tabular-nums">{value}</p>
           <p className="truncate text-xs text-muted-foreground sm:text-sm">{label}</p>
         </div>
       </div>

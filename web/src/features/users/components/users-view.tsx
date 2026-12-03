@@ -1,18 +1,27 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Shield, UserCheck, UserPlus, UserX, Users } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
-import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ACTION_ICONS, ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { isAdmin } from "@/features/auth/scope";
 import { setUserActiveAction } from "../actions";
@@ -81,17 +90,12 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
       <PageHeader
         title="Kullanıcılar"
         description="Sistem kullanıcılarını, departman erişimlerini ve hesap durumlarını yönetin"
-        icon={
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-            <Users className="h-5 w-5" aria-hidden="true" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.user className="text-amber-400" />}
         actions={
           canCreate ? (
-            <Button onClick={() => setDialog({ kind: "create" })} className="bg-amber-500 text-slate-950 hover:bg-amber-400">
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <ActionButton action="create" onClick={() => setDialog({ kind: "create" })}>
               Yeni kullanıcı
-            </Button>
+            </ActionButton>
           ) : null
         }
       />
@@ -100,15 +104,15 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
       </p>
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Toplam" value={counts.total} tone="amber" icon={<Users className="h-5 w-5" aria-hidden="true" />} />
-        <StatCard label="Aktif" value={counts.active} tone="emerald" icon={<UserCheck className="h-5 w-5" aria-hidden="true" />} />
-        <StatCard label="Pasif" value={counts.inactive} tone="red" icon={<UserX className="h-5 w-5" aria-hidden="true" />} />
-        <StatCard label="Yönetici" value={counts.admins} tone="purple" icon={<Shield className="h-5 w-5" aria-hidden="true" />} />
+        <StatCard label="Toplam" value={counts.total} tone="amber" icon={<ENTITY_ICONS.team aria-hidden="true" />} />
+        <StatCard label="Aktif" value={counts.active} tone="emerald" icon={<STATUS_ICONS.success aria-hidden="true" />} />
+        <StatCard label="Pasif" value={counts.inactive} tone="red" icon={<STATUS_ICONS.cancelled aria-hidden="true" />} />
+        <StatCard label="Yönetici" value={counts.admins} tone="purple" icon={<ENTITY_ICONS.admin aria-hidden="true" />} />
       </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <ACTION_ICONS.search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             value={search}
@@ -143,93 +147,92 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
         </select>
       </div>
 
-      {visible.length === 0 ? (
-        <EmptyState
-          title={users.length === 0 ? "Henüz kullanıcı yok" : "Süzgece uyan kullanıcı yok"}
-          description={users.length === 0 ? undefined : "Arama veya süzgeçleri değiştirin."}
-          icon={<Users aria-hidden="true" />}
-        />
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead>Kullanıcı adı</TableHead>
-                <TableHead>Ad soyad</TableHead>
-                <TableHead className="hidden md:table-cell">E-posta</TableHead>
-                <TableHead>Erişim</TableHead>
-                <TableHead>Durum</TableHead>
-                <TableHead>
-                  <span className="sr-only">İşlemler</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium text-foreground">{user.username}</TableCell>
-                  <TableCell>
-                    {user.name}
-                    {user.staffId && staffNames.get(user.staffId) ? (
-                      <span className="block text-xs text-muted-foreground">Personel: {staffNames.get(user.staffId)}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={isAdmin(user) ? "border-amber-500/40 text-amber-400" : ""}>
-                      {accessSummary(user.role, user.memberships)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={user.isActive ? "secondary" : "outline"}>
-                      {isDeletedAccount(user) ? "Silinmiş" : user.isActive ? "Aktif" : "Pasif"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap justify-end gap-1">
-                      {canEdit && !isDeletedAccount(user) ? (
-                        <>
-                          <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: "edit", user })}>
-                            Düzenle
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: "password", user })}>
-                            Parola
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={pending || (user.id === selfId && user.isActive)}
-                            onClick={() => (user.isActive ? setDialog({ kind: "toggle", user }) : setActive(user, true))}
-                          >
-                            {user.isActive ? "Pasifleştir" : "Etkinleştir"}
-                          </Button>
-                        </>
-                      ) : null}
-                      {canDelete && user.id !== selfId && !isDeletedAccount(user) ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-red-400 hover:text-red-300"
-                          disabled={pending}
-                          aria-label={`${user.username} kullanıcısını sil`}
-                          onClick={() => setDialog({ kind: "delete", user })}
-                        >
-                          Sil
-                        </Button>
-                      ) : null}
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/admin/users/${user.id}`} aria-label={`${user.username} ayrıntıları ve izinleri`}>
-                          Ayrıntı
-                        </Link>
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        label="Kullanıcılar"
+        toolbar={<DataTableToolbar title="Kullanıcılar" icon={<ENTITY_ICONS.user />} count={visible.length} />}
+        minWidth={760}
+        stickyFirst
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Kullanıcı adı</DataTableHead>
+            <DataTableHead>Ad soyad</DataTableHead>
+            <DataTableHead hideBelow="md">E-posta</DataTableHead>
+            <DataTableHead>Erişim</DataTableHead>
+            <DataTableHead>Durum</DataTableHead>
+            <DataTableActionsHead />
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {visible.length === 0 ? (
+            <DataTableEmpty
+              colSpan={6}
+              title={users.length === 0 ? "Henüz kullanıcı yok" : "Süzgece uyan kullanıcı yok"}
+              description={users.length === 0 ? undefined : "Arama veya süzgeçleri değiştirin."}
+              icon={<ENTITY_ICONS.user />}
+            />
+          ) : (
+            visible.map((user) => (
+              <DataTableRow key={user.id}>
+                <DataTableCell primary>{user.username}</DataTableCell>
+                <DataTableCell>
+                  {user.name}
+                  {user.staffId && staffNames.get(user.staffId) ? (
+                    <span className="block text-xs text-muted-foreground">Personel: {staffNames.get(user.staffId)}</span>
+                  ) : null}
+                </DataTableCell>
+                <DataTableCell hideBelow="md">{user.email}</DataTableCell>
+                <DataTableCell>
+                  <Badge variant={isAdmin(user) ? "warning" : "outline"}>
+                    {isAdmin(user) ? <ENTITY_ICONS.admin aria-hidden="true" /> : null}
+                    {accessSummary(user.role, user.memberships)}
+                  </Badge>
+                </DataTableCell>
+                <DataTableCell>
+                  <Badge variant={isDeletedAccount(user) ? "destructive" : user.isActive ? "success" : "secondary"}>
+                    {isDeletedAccount(user) ? "Silinmiş" : user.isActive ? "Aktif" : "Pasif"}
+                  </Badge>
+                </DataTableCell>
+                <DataTableActions>
+                  {canEdit && !isDeletedAccount(user) ? (
+                    <>
+                      <ActionIconButton
+                        action="edit"
+                        label={`${user.username} kullanıcısını düzenle`}
+                        onClick={() => setDialog({ kind: "edit", user })}
+                      />
+                      <ActionIconButton
+                        action="resetPassword"
+                        label={`${user.username} parolasını sıfırla`}
+                        onClick={() => setDialog({ kind: "password", user })}
+                      />
+                      <ActionIconButton
+                        action={user.isActive ? "deactivate" : "activate"}
+                        label={`${user.username} ${user.isActive ? "pasifleştir" : "etkinleştir"}`}
+                        disabled={pending || (user.id === selfId && user.isActive)}
+                        onClick={() => (user.isActive ? setDialog({ kind: "toggle", user }) : setActive(user, true))}
+                      />
+                    </>
+                  ) : null}
+                  {canDelete && user.id !== selfId && !isDeletedAccount(user) ? (
+                    <ActionIconButton
+                      action="delete"
+                      label={`${user.username} kullanıcısını sil`}
+                      disabled={pending}
+                      onClick={() => setDialog({ kind: "delete", user })}
+                    />
+                  ) : null}
+                  <ActionIconButton
+                    action="view"
+                    label={`${user.username} ayrıntıları ve izinleri`}
+                    href={`/admin/users/${user.id}`}
+                  />
+                </DataTableActions>
+              </DataTableRow>
+            ))
+          )}
+        </DataTableBody>
+      </DataTable>
 
       <Dialog open={dialog?.kind === "create"} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent className="max-w-xl">
@@ -269,7 +272,7 @@ export function UsersView({ users, selfId, canCreate, canEdit, canDelete, staffO
         title="Kullanıcı pasifleştirilsin mi?"
         description="Kullanıcı pasifleştirilecek ve tüm oturumları kapatılacak."
         confirmText="Pasifleştir"
-        variant="destructive"
+        variant="warning"
         loading={pending}
         onConfirm={() => dialog?.kind === "toggle" && setActive(dialog.user, false)}
       />

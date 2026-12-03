@@ -22,7 +22,7 @@ export type SiteLiveSummary = {
   checkoutStartsToday: number;
   /** Bugün ödenen siparişler; demo etkinlikler hariç. */
   paidOrdersToday: number;
-  topEvents: { eventId: string; name: string; views: number }[];
+  topEvents: { eventId: string; name: string; coverImage: string | null; views: number }[];
   updatedAt: string;
 };
 
@@ -67,11 +67,11 @@ export async function getSiteLiveSummary(
       .innerJoin(events, eq(events.id, orders.eventId))
       .where(paidOrdersWhere(dayStart, dayEnd)),
     db
-      .select({ eventId: events.id, name: events.name, views: sql<number>`count(*)::int` })
+      .select({ eventId: events.id, name: events.name, coverImage: events.coverImage, views: sql<number>`count(*)::int` })
       .from(e)
       .innerJoin(events, eq(events.id, e.eventId))
       .where(and(eq(e.kind, "event_view"), gte(e.occurredAt, dayStart), lt(e.occurredAt, dayEnd), human))
-      .groupBy(events.id, events.name)
+      .groupBy(events.id, events.name, events.coverImage)
       .orderBy(desc(sql`count(*)`), events.name, events.id)
       .limit(TOP_EVENTS_LIMIT),
   ]);

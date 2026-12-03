@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { UserX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { StaffPicker } from "./staff-picker";
 import { useOrganization } from "./store";
 
@@ -48,10 +48,9 @@ export function GroupSupervisorField({ groupId, readOnly }: { groupId: string; r
       <div className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
         {info ? <SupervisorLabel info={info} /> : <span>Şef yok</span>}
         {info && !readOnly ? (
-          <Button size="sm" variant="ghost" onClick={() => setSupervisor(group.id, null)}>
-            <UserX aria-hidden className="size-4" />
+          <ActionButton action="remove" size="sm" icon={<UserX />} onClick={() => setSupervisor(group.id, null)}>
             Şefi kaldır
-          </Button>
+          </ActionButton>
         ) : null}
       </div>
       {readOnly ? null : (

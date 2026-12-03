@@ -1,14 +1,13 @@
 "use client";
 
-import { AlertTriangle, Home, RefreshCw } from "lucide-react";
-import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { STATUS_ICONS } from "@/components/ui/icons";
 
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-900 px-4 text-center">
-      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-red-500/20">
-        <AlertTriangle className="h-10 w-10 text-red-400" aria-hidden="true" />
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+      <div className="flex size-20 items-center justify-center rounded-full bg-red-500/20">
+        <STATUS_ICONS.warning className="size-10 text-red-400" aria-hidden="true" />
       </div>
       <h1 className="text-2xl font-bold text-white">Bir şeyler ters gitti</h1>
       <p className="max-w-md text-sm text-slate-400">
@@ -16,14 +15,12 @@ export default function ErrorPage({ error, retry }: { error: Error & { digest?: 
         {error.digest ? ` (Başvuru kodu: ${error.digest})` : null}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
-        <Button onClick={() => retry()} className="bg-blue-600 text-white hover:bg-blue-700">
-          <RefreshCw aria-hidden="true" />
+        <ActionButton action="refresh" variant="default" onClick={() => retry()}>
           Tekrar dene
-        </Button>
-        <Link href="/" className={buttonVariants({ variant: "outline", className: "border-slate-600 text-slate-300 hover:bg-slate-700" })}>
-          <Home aria-hidden="true" />
+        </ActionButton>
+        <ActionButton action="back" href="/">
           Ana sayfa
-        </Link>
+        </ActionButton>
       </div>
     </main>
   );

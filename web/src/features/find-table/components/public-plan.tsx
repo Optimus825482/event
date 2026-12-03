@@ -54,8 +54,8 @@ export function PublicPlan({ plan, highlightIds, ariaLabel }: Props) {
       {offer3d && !failed ? (
         <Button
           type="button"
-          variant="outline"
-          className="h-11 self-start border-slate-400 text-foreground"
+          variant="neutral"
+          className="h-11 self-start"
           onClick={() => setMode(show3d ? "2d" : "3d")}
         >
           {show3d ? "2B'ye dön" : "3B göster"}

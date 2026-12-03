@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { ForbiddenError } from "@/features/auth/errors";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -31,10 +31,12 @@ export default async function ReviewBoardPage({ params }: { params: Promise<{ ev
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href={REVIEW_ROUTES.reviews} className="text-sm text-slate-400 hover:text-cyan-300 hover:underline">
-        Değerlendirmeler
-      </Link>
-      <PageHeader className="mt-2" title={board.event.name} description="Ekip üyelerini değerlendirin" />
+      <PageHeader
+        back={{ href: REVIEW_ROUTES.reviews, label: "Değerlendirmeler" }}
+        icon={<SECTION_ICONS.reviews className="text-cyan-400" />}
+        title={board.event.name}
+        description="Ekip üyelerini değerlendirin"
+      />
       <ReviewBoardView board={board} />
     </div>
   );

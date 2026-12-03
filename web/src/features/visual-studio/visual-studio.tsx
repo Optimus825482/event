@@ -1,6 +1,9 @@
 "use client";
 
-import { Download, ImageIcon, Redo2, Save, Square, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { SURFACE_TOOLBAR } from "@/components/ui/surface";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import { Square, Type } from "lucide-react";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -315,31 +318,22 @@ export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit,
           <p className="text-xs text-muted-foreground">{size.hint}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Stüdyo araçları">
-          <Button type="button" variant="outline" size="sm" onClick={undo} disabled={!canEdit || history.length === 0} title="Geri al" aria-label="Geri al">
-            <Undo2 className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={redo} disabled={!canEdit || future.length === 0} title="Yinele" aria-label="Yinele">
-            <Redo2 className="size-4" />
-          </Button>
-          <div className="mx-1 h-6 w-px bg-border" aria-hidden />
-          <Button type="button" variant="outline" size="sm" onClick={() => canvasApi.current?.zoomOut()} title="Uzaklaştır" aria-label="Uzaklaştır">
-            <ZoomOut className="size-4" />
-          </Button>
-          <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{zoomPercent}%</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => canvasApi.current?.zoomIn()} title="Yakınlaştır" aria-label="Yakınlaştır">
-            <ZoomIn className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => canvasApi.current?.fit()}>
-            Sığdır
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => canvasApi.current?.actualSize()} aria-label="Gerçek boyut, yüzde yüz">
-            %100
-          </Button>
-          <div className="mx-1 h-6 w-px bg-border" aria-hidden />
-          <Button type="button" variant="outline" size="sm" onClick={downloadPng} title="PNG indir" aria-label="PNG indir">
-            <Download className="size-4" />
+          <div className={SURFACE_TOOLBAR} role="group" aria-label="Geçmiş">
+            <ActionIconButton action="undo" label="Geri al" onClick={undo} disabled={!canEdit || history.length === 0} />
+            <ActionIconButton action="redo" label="Yinele" onClick={redo} disabled={!canEdit || future.length === 0} />
+          </div>
+          <div className={SURFACE_TOOLBAR} role="group" aria-label="Yakınlaştırma">
+            <ActionIconButton action="zoomOut" label="Uzaklaştır" onClick={() => canvasApi.current?.zoomOut()} />
+            <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{zoomPercent}%</span>
+            <ActionIconButton action="zoomIn" label="Yakınlaştır" onClick={() => canvasApi.current?.zoomIn()} />
+            <ActionButton action="fit" size="sm" onClick={() => canvasApi.current?.fit()} />
+            <Button type="button" variant="neutral" size="sm" onClick={() => canvasApi.current?.actualSize()} aria-label="Gerçek boyut, yüzde yüz">
+              %100
+            </Button>
+          </div>
+          <ActionButton action="download" size="sm" onClick={downloadPng} title="PNG indir" aria-label="PNG indir">
             PNG indir
-          </Button>
+          </ActionButton>
           {canEdit ? (
             <>
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -361,7 +355,7 @@ export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit,
                 disabled={pending}
                 className="bg-amber-500 text-slate-950 hover:bg-amber-400"
               >
-                <Save className="size-4" />
+                <ACTION_ICONS.save className="size-4" />
                 {pending ? "Kaydediliyor…" : "Galeriye kaydet"}
               </Button>
             </>
@@ -379,15 +373,15 @@ export function VisualStudio({ eventId, eventName, kind, initialDesign, canEdit,
       <div className="grid gap-4 xl:grid-cols-[250px_minmax(0,1fr)_300px]">
         <aside className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-3" aria-labelledby="visual-layers-heading">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-1">
-            <Button type="button" variant="outline" size="sm" onClick={addText} disabled={!canEdit}>
-              <Type className="size-4" /> Metin ekle
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={addRect} disabled={!canEdit}>
-              <Square className="size-4" /> Dikdörtgen ekle
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => setMediaOpen(true)} disabled={!canEdit}>
-              <ImageIcon className="size-4" /> Görsel ekle
-            </Button>
+            <ActionButton action="add" size="sm" icon={<Type />} onClick={addText} disabled={!canEdit}>
+              Metin ekle
+            </ActionButton>
+            <ActionButton action="add" size="sm" icon={<Square />} onClick={addRect} disabled={!canEdit}>
+              Dikdörtgen ekle
+            </ActionButton>
+            <ActionButton action="add" size="sm" icon={<ENTITY_ICONS.poster />} onClick={() => setMediaOpen(true)} disabled={!canEdit}>
+              Görsel ekle
+            </ActionButton>
           </div>
 
           <div>

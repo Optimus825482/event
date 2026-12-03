@@ -1,8 +1,8 @@
-import { ArrowLeft, FileSpreadsheet, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { actionLinkClass } from "@/components/ui/actions";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
 import { can } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { fnbEventBackLink } from "@/features/events/fnb-list";
@@ -34,7 +34,7 @@ export default async function TeamOrganizationPage({
     <div className="mx-auto max-w-6xl">
       <p className="mb-4 flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-slate-400">
         <Link href={back.href} className="inline-flex items-center gap-1 rounded-sm transition-colors duration-200 ease-out-quint hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
-          <ArrowLeft aria-hidden className="size-4" />
+          <ACTION_ICONS.back aria-hidden className="size-4" />
           {back.label}
         </Link>
         {back.label === event.name ? null : (
@@ -53,15 +53,11 @@ export default async function TeamOrganizationPage({
       <PageHeader
         title="Ekip organizasyonu"
         description="Masaları gruplara ayırın, ekipleri kurun ve personeli atayın."
-        icon={
-          <div className="flex size-10 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400">
-            <Users aria-hidden className="size-5" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.team className="text-blue-400" />}
         actions={
           data.canImport ? (
-            <Link href={`/import/assignments/${id}`} className={buttonVariants({ variant: "outline" })}>
-              <FileSpreadsheet aria-hidden className="size-4" />
+            <Link href={`/import/assignments/${id}`} className={actionLinkClass("upload")}>
+              <ACTION_ICONS.upload aria-hidden />
               Excel&apos;den içe aktar
             </Link>
           ) : null

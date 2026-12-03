@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useRunAction } from "@/features/customers/components/use-run-action";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
-import { cn } from "@/lib/utils";
 import { markReservationSeatedAction } from "../actions";
 
 const timeFormat = new Intl.DateTimeFormat("tr-TR", {
@@ -17,14 +18,10 @@ const timeFormat = new Intl.DateTimeFormat("tr-TR", {
 export function SeatedBadge({ seatedAt, className }: { seatedAt: Date | string; className?: string }) {
   const date = seatedAt instanceof Date ? seatedAt : new Date(seatedAt);
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-400",
-        className,
-      )}
-    >
+    <Badge variant="success" className={className}>
+      <ENTITY_ICONS.table aria-hidden />
       Masada · {timeFormat.format(date)}
-    </span>
+    </Badge>
   );
 }
 
@@ -47,7 +44,7 @@ export function SeatGuestButton({ eventId, reservationId, size = "default", aria
     <div className="space-y-1">
       <Button
         size={size}
-        variant="outline"
+        variant="success"
         aria-label={ariaLabel}
         className={className}
         disabled={pending}

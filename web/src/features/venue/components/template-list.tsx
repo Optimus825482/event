@@ -1,14 +1,17 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/layout/empty-state";
+import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { SURFACE_INTERACTIVE } from "@/components/ui/surface";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ActionResult } from "@/lib/action";
+import { cn } from "@/lib/utils";
 import {
   createBlankTemplateAction,
   deleteVenueTemplateAction,
@@ -79,7 +82,7 @@ export function TemplateList({ templates, canEdit, canDelete, canCreate }: Props
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-52 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <ACTION_ICONS.search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             aria-label="Şablon ara"
@@ -90,17 +93,26 @@ export function TemplateList({ templates, canEdit, canDelete, canCreate }: Props
           />
         </div>
         {canCreate ? (
-          <Button onClick={() => setCreating(true)}>
-            <Plus className="size-4" /> Yeni şablon oluştur
-          </Button>
+          <ActionButton action="create" onClick={() => setCreating(true)}>
+            Yeni şablon oluştur
+          </ActionButton>
         ) : null}
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TemplateTab)}>
         <TabsList>
-          <TabsTrigger value="all">Tümü ({counts.all})</TabsTrigger>
-          <TabsTrigger value="public">Herkese açık ({counts.public})</TabsTrigger>
-          <TabsTrigger value="private">Özel ({counts.private})</TabsTrigger>
+          <TabsTrigger value="all">
+            <SECTION_ICONS.list aria-hidden="true" />
+            Tümü ({counts.all})
+          </TabsTrigger>
+          <TabsTrigger value="public">
+            <STATUS_ICONS.published aria-hidden="true" />
+            Herkese açık ({counts.public})
+          </TabsTrigger>
+          <TabsTrigger value="private">
+            <STATUS_ICONS.locked aria-hidden="true" />
+            Özel ({counts.private})
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -111,20 +123,24 @@ export function TemplateList({ templates, canEdit, canDelete, canCreate }: Props
       ) : null}
 
       {visible.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {templates.length === 0
-            ? 'Henüz şablon yok. "Yeni şablon oluştur" ile boş bir şablon açabilir ya da bir etkinliğin masa yerleşiminde yerleşimi şablon olarak kaydedebilirsiniz.'
-            : "Aramanıza uyan şablon bulunamadı."}
-        </p>
+        <EmptyState
+          icon={<ENTITY_ICONS.template />}
+          title={templates.length === 0 ? "Henüz şablon yok." : "Aramanıza uyan şablon bulunamadı."}
+          description={
+            templates.length === 0
+              ? '"Yeni şablon oluştur" ile boş bir şablon açabilir ya da bir etkinliğin masa yerleşiminde yerleşimi şablon olarak kaydedebilirsiniz.'
+              : undefined
+          }
+        />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((t) => (
-            <li key={t.id} className="overflow-hidden rounded-lg border border-border bg-card">
+            <li key={t.id}>
               <button
                 type="button"
                 onClick={() => setDetail(t)}
                 aria-label={`${t.name} ayrıntıları`}
-                className="block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(SURFACE_INTERACTIVE, "block w-full overflow-hidden text-left")}
               >
                 <div className="relative bg-gradient-to-br from-slate-700 to-slate-600">
                   <TemplatePreview model={t.preview} title={`${t.name} önizlemesi`} className="aspect-[3/2] w-full" />
@@ -184,6 +200,7 @@ export function TemplateList({ templates, canEdit, canDelete, canCreate }: Props
         onOpenChange={(open) => (open ? null : setDeleting(null))}
         title="Şablon silinsin mi?"
         description="Şablonu kullanan etkinliklerin masaları etkilenmez. Bu işlem geri alınamaz."
+        action="delete"
         confirmText="Sil"
         variant="destructive"
         loading={pending}

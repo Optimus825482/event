@@ -1,12 +1,13 @@
 import { Badge } from "@/components/ui/badge";
-import { formatDate } from "@/lib/utils";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn, formatDate } from "@/lib/utils";
 import type { SiteContentView } from "../content-service";
 
 export function SitePreview({ view }: { view: SiteContentView }) {
   const snippet = view.summary ? view.summary.slice(0, 160) : null;
 
   return (
-    <section className="space-y-3 rounded-lg border bg-card p-4">
+    <section className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
       <h2 className="text-sm font-medium text-muted-foreground">Sitede görünüm (önizleme)</h2>
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="w-full shrink-0 sm:w-44">

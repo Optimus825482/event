@@ -2,10 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE, SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
 import { seatLabel } from "@/domain/seating";
 import { realtimeKeys } from "@/features/realtime/keys";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
+import { cn } from "@/lib/utils";
 import { findOrderAtDoorAction } from "../actions";
 import { displayPnr, looksLikePnr } from "../door-code";
 import { useOnline } from "../offline/use-offline-queue";
@@ -102,7 +104,7 @@ export function OrderLookup({
   return (
     <section
       aria-label="Sipariş"
-      className="space-y-3 rounded-xl border border-slate-600 bg-slate-800 p-3"
+      className={cn(SURFACE, SURFACE_PADDING.sm, "space-y-3")}
     >
       <div>
         <h3 className="break-words font-medium text-white">{`Sipariş · PNR ${displayPnr(data.pnr)} · ${data.buyerName}`}</h3>
@@ -117,7 +119,7 @@ export function OrderLookup({
           return (
             <li
               key={t.ticketId}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 p-2"
+              className={cn(SURFACE_INSET, "flex flex-wrap items-center justify-between gap-2 p-2")}
             >
               <div className="flex items-center gap-2">
                 {t.checkedInAt === null && canWrite && !rejected ? (
@@ -153,28 +155,24 @@ export function OrderLookup({
                   Reddedildi — Gönderilemeyen girişler&apos;e bakın
                 </span>
               ) : canWrite ? (
-                <Button
+                <ActionButton
+                  action="approve"
                   size="sm"
                   aria-label={`${name} için giriş yap`}
-                  className="bg-emerald-600 text-white hover:bg-emerald-500"
                   onClick={() => onCheckIn(t.ticketId)}
                   disabled={pending}
                 >
                   Giriş yap
-                </Button>
+                </ActionButton>
               ) : null}
             </li>
           );
         })}
       </ul>
       {canWrite && selectable.length > 0 ? (
-        <Button
-          className="bg-emerald-600 text-white hover:bg-emerald-500"
-          onClick={() => onCheckInMany(chosen)}
-          disabled={pending || chosen.length === 0}
-        >
+        <ActionButton action="approve" onClick={() => onCheckInMany(chosen)} disabled={pending || chosen.length === 0}>
           {`Seçilenleri içeri al (${chosen.length})`}
-        </Button>
+        </ActionButton>
       ) : null}
     </section>
   );

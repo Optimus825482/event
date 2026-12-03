@@ -1,7 +1,7 @@
 "use client";
 
-import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Recipient } from "@/features/invitations/event-invitation";
 import { SendPanel } from "@/features/invitations/components/send-panel";
@@ -11,8 +11,8 @@ export function InvitationDialog({ recipients, canSend }: { recipients: Recipien
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Mail />
+        <Button variant="neutral">
+          <ENTITY_ICONS.invitation aria-hidden />
           E-Davetiye
         </Button>
       </DialogTrigger>

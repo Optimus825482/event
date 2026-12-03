@@ -1,10 +1,11 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+import { SURFACE_TOOLBAR } from "@/components/ui/surface";
+import { ActionIconButton } from "@/components/ui/actions";
 import type Konva from "konva";
-import { Minus, Plus, Scan } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Line, Rect, Stage, Transformer } from "react-konva";
-import { Button } from "@/components/ui/button";
 import { decorFloor, layoutItems } from "../editor/collision";
 import { floorKeys, onActiveFloor } from "../editor/floors";
 import { clampDelta, containsPoint, normalizeRect, zoomAround, type Point, type Rect as Box } from "../editor/geometry";
@@ -411,17 +412,11 @@ export default function VenueCanvas({ readOnly, tableTypes, notify, onOpenAdd, o
           </Layer>
         </Stage>
         <CanvasRulers canvas={canvas} cellSize={gridSize * 2} view={current} size={size} position={pointerCell} />
-        <div className="absolute bottom-3 right-3 flex gap-1 rounded-md bg-background/90 p-1 shadow">
-          <Button size="icon" variant="ghost" aria-label="Uzaklaştır" onClick={() => zoomBy(1 / 1.2)}>
-            <Minus className="size-4" />
-          </Button>
-          <span className="w-12 self-center text-center text-xs tabular-nums">{Math.round(current.scale * 100)}%</span>
-          <Button size="icon" variant="ghost" aria-label="Yakınlaştır" onClick={() => zoomBy(1.2)}>
-            <Plus className="size-4" />
-          </Button>
-          <Button size="icon" variant="ghost" aria-label="Sığdır" onClick={() => setView(null)}>
-            <Scan className="size-4" />
-          </Button>
+        <div className={cn(SURFACE_TOOLBAR, "absolute bottom-3 right-3")} role="group" aria-label="Yakınlaştırma">
+          <ActionIconButton action="zoomOut" label="Uzaklaştır" onClick={() => zoomBy(1 / 1.2)} />
+          <span className="w-12 text-center text-xs tabular-nums">{Math.round(current.scale * 100)}%</span>
+          <ActionIconButton action="zoomIn" label="Yakınlaştır" onClick={() => zoomBy(1.2)} />
+          <ActionIconButton action="fit" label="Sığdır" onClick={() => setView(null)} />
         </div>
       </div>
     </CanvasContextMenu>

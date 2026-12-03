@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail } from "lucide-react";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ export function ResendButton({ orderId }: { orderId: string }) {
   return (
     <div className="space-y-2">
       <Button type="button" className="h-11" disabled={busy} onClick={resend}>
-        <Mail aria-hidden />
+        <ENTITY_ICONS.email aria-hidden />
         {busy ? "Gönderiliyor…" : "E-bileti yeniden gönder"}
       </Button>
       {error ? (

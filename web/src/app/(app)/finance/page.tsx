@@ -1,13 +1,17 @@
-import { ArrowRight, Search, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
+import { ActionButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
+import { ENTITY_ICONS, SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
 import { db } from "@/db/client";
-import { formatMoney, formatRate, isNegativeAmount } from "@/features/archive/format";
+import { formatRate } from "@/features/archive/format";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
-import { FINANCE_HUB_LIMIT, type FinanceHubRow, type FinanceHubTotals, listFinanceHub } from "@/features/finance/hub";
+import { FINANCE_HUB_LIMIT, listFinanceHub } from "@/features/finance/hub";
 import { SectionTabs } from "@/features/staffing/components/section-tabs";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
@@ -24,63 +28,67 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
   timeZone: APP_TIME_ZONE,
 });
 
-const PRICE_STATUS: Record<FinanceHubRow["priceStatus"], { label: string; className: string }> = {
-  final: { label: "Fiyatlar kesin", className: "border-emerald-400/40 bg-emerald-500/10 text-emerald-300" },
-  mixed: { label: "Fiyat eksik", className: "border-amber-400/40 bg-amber-500/10 text-amber-300" },
-  recommended: { label: "Önerilen fiyat", className: "border-blue-400/40 bg-blue-500/10 text-blue-300" },
-  none: { label: "Fiyat girilmedi", className: "border-slate-600 bg-slate-800/60 text-slate-300" },
-};
+/** Oranı 0–100 aralığına sıkıştırır; geçersiz ya da boş değer 0 olur. */
+const clampPercent = (value: number | null) =>
+  value === null || !Number.isFinite(value) ? 0 : Math.min(100, Math.max(0, value));
 
-const netClass = (amount: string) => (isNegativeAmount(amount) ? "text-red-300" : "text-emerald-300");
-
-function Figure({ label, value, sub, valueClass }: { label: string; value: string; sub: string; valueClass?: string }) {
+/** İnce ilerleme çubuğu; dolgu transform ile ölçeklenir. */
+function Meter({ label, percent, tone }: { label: string; percent: number | null; tone: string }) {
+  const value = clampPercent(percent);
   return (
-    <div className="min-w-0">
-      <dt className="text-xs text-slate-400">{label}</dt>
-      <dd className={cn("mt-0.5 text-sm font-semibold break-words text-slate-100 tabular-nums", valueClass)}>{value}</dd>
-      <dd className="text-xs break-words text-slate-400 tabular-nums">{sub}</dd>
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value)}
+      className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800"
+    >
+      <div className={cn("h-full w-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${value / 100})` }} />
     </div>
   );
 }
 
-function Totals({ total, past }: { total: FinanceHubTotals; past: boolean }) {
-  const c = total.currency;
-  const tiles = [
-    { label: past ? "Gerçekleşen gelir" : "Öngörülen gelir", value: past ? total.actualIncome : total.estimatedIncome, className: "text-slate-100" },
-    { label: past ? "Gerçekleşen gider" : "Tahmini gider", value: past ? total.actualExpense : total.estimatedExpense, className: "text-slate-100" },
-    { label: past ? "Gerçekleşen net" : "Tahmini net", value: past ? total.actualNet : total.estimatedNet, className: netClass(past ? total.actualNet : total.estimatedNet) },
-    { label: "Ödenecek", value: total.unpaid, className: "text-slate-100" },
-  ];
+function Indicator({ label, value, sub, children }: { label: string; value: string; sub?: string; children?: ReactNode }) {
+  const hasDetail = Boolean(children) || Boolean(sub);
   return (
-    <dl aria-label={`${c} toplamları, ${total.events} etkinlik`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map((tile) => (
-        <div key={tile.label} className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900/60 p-4">
-          <dt className="text-xs text-slate-400">{tile.label}</dt>
-          <dd className={cn("mt-1 text-lg font-semibold break-words tabular-nums", tile.className)}>{formatMoney(tile.value, c)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2">
+      <dt className="text-xs text-slate-400">{label}</dt>
+      <dd className="text-sm font-semibold text-slate-100 tabular-nums">{value}</dd>
+      {hasDetail ? (
+        <dd className="col-span-2 min-w-0">
+          {children}
+          {sub ? <p className="mt-1 text-xs text-slate-400 tabular-nums">{sub}</p> : null}
+        </dd>
+      ) : null}
+    </div>
   );
 }
 
-/** Entertainment > Finans: etkinliklerin gelir, gider, net ve doluluk özeti; satırdan etkinlik finansına gidilir. */
+/** Entertainment > Finans: etkinlik kartları (Casino tahsisi/kullanımı, bilet doluluğu); kartın tamamı etkinlik finansına gider. */
 export default async function FinanceHubPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await requirePolicyActor();
   const params = await searchParams;
   const past = first(params.tab) === "past";
   const q = first(params.q)?.trim().slice(0, 100) || undefined;
-  const { rows, totals, truncated } = await listFinanceHub(db, actor, { scope: past ? "past" : "upcoming", search: q });
+  const { rows, truncated } = await listFinanceHub(db, actor, { scope: past ? "past" : "upcoming", search: q });
   const tabQuery = q ? `&q=${encodeURIComponent(q)}` : "";
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
+      <PageHeader
+        title="Finans"
+        icon={<ENTITY_ICONS.finance className="text-blue-400" />}
+        description="Etkinlik başına Casino tahsisi, Casino kullanımı ve bilet doluluğu."
+        className="mb-0"
+      />
       <SectionTabs
         label="Etkinlik dönemi"
         tone="blue"
-        className="mb-0"
+        className="mb-4"
         tabs={[
-          { href: q ? `/finance?q=${encodeURIComponent(q)}` : "/finance", label: "Yaklaşan", active: !past },
-          { href: `/finance?tab=past${tabQuery}`, label: "Geçmiş", active: past },
+          { href: q ? `/finance?q=${encodeURIComponent(q)}` : "/finance", label: "Gelecek Etkinlikler", active: !past, icon: <SECTION_ICONS.events /> },
+          { href: `/finance?tab=past${tabQuery}`, label: "Tamamlananlar", active: past, icon: <STATUS_ICONS.completed /> },
         ]}
       />
 
@@ -95,20 +103,13 @@ export default async function FinanceHubPage({ searchParams }: { searchParams: S
           aria-label="Etkinliklerde ara"
           className="h-11 min-w-0 flex-1 rounded-lg border border-slate-500 bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/40 sm:max-w-md"
         />
-        <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), "h-11 gap-2")}>
-          <Search aria-hidden className="size-4" />
-          Ara
-        </button>
-        {q ? (
-          <Link href={past ? "/finance?tab=past" : "/finance"} className={cn(buttonVariants({ variant: "ghost" }), "h-11")}>
-            Temizle
-          </Link>
-        ) : null}
+        <ActionButton action="search" type="submit" className="h-11" />
+        {q ? <ActionButton action="clear" href={past ? "/finance?tab=past" : "/finance"} className="h-11" /> : null}
       </form>
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<Wallet aria-hidden />}
+          icon={<ENTITY_ICONS.finance aria-hidden />}
           title={q ? "Aramayla eşleşen etkinlik yok" : past ? "Tamamlanan etkinlik yok" : "Yaklaşan etkinlik yok"}
           description={
             q
@@ -120,100 +121,63 @@ export default async function FinanceHubPage({ searchParams }: { searchParams: S
         />
       ) : (
         <>
-          {totals.map((total) => (
-            <section key={total.currency} aria-label={`Toplamlar (${total.currency})`} className="space-y-2">
-              {totals.length > 1 ? <h2 className="text-xs font-semibold text-slate-400">{total.currency} toplamları</h2> : null}
-              <Totals total={total} past={past} />
-            </section>
-          ))}
-
-          <section aria-labelledby="finance-events-heading" className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="finance-events-heading" className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
-                Etkinlik finansmanı
-              </h2>
-              <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-0.5 text-xs text-slate-300 tabular-nums">
-                {rows.length} etkinlik
-              </span>
-            </div>
-            <ul className="space-y-3">
-              {rows.map((row) => {
-                const price = PRICE_STATUS[row.priceStatus];
-                const net = past ? row.actualNet : row.estimatedNet;
-                return (
-                  <li
-                    key={row.eventId}
-                    className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 transition-colors duration-200 ease-out-quint hover:border-emerald-400/40"
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {rows.map((row) => {
+              const hasCasino = row.casinoCapacity > 0;
+              const casinoShare = row.totalSeats > 0 ? (row.casinoCapacity / row.totalSeats) * 100 : null;
+              return (
+                <li key={row.eventId} className="min-w-0">
+                  <Link
+                    href={`/events/${row.eventId}/finance`}
+                    aria-label={`${row.name} finans sayfası`}
+                    className={cn(SURFACE_INTERACTIVE, SURFACE_PADDING.md, "block h-full min-w-0")}
                   >
-                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-semibold break-words text-white" title={row.name}>
-                          {row.name}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {dateFormat.format(new Date(row.startsAt))} · {EVENT_STATUS_LABELS[row.status]} · {row.itemCount} kalem
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                          <span className={cn("rounded-full border px-2 py-0.5", price.className)}>{price.label}</span>
-                          {row.overdueCount > 0 ? (
-                            <span className="rounded-full border border-red-400/40 bg-red-500/10 px-2 py-0.5 text-red-300">
-                              {row.overdueCount} gecikmiş ödeme
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <Link
-                        href={`/events/${row.eventId}/finance`}
-                        className={cn(buttonVariants({ size: "sm" }), "h-10 shrink-0 gap-1.5")}
-                        aria-label={`${row.name} finans sayfası`}
-                      >
-                        Finansı aç
-                        <ArrowRight aria-hidden className="size-3.5" />
-                      </Link>
-                    </div>
+                    <h2 className="line-clamp-2 text-sm font-semibold break-words text-white" title={row.name}>
+                      {row.name}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      {dateFormat.format(new Date(row.startsAt))} · {EVENT_STATUS_LABELS[row.status]}
+                    </p>
+                    {row.overdueCount > 0 ? (
+                      <p className="mt-2">
+                        <Badge variant="destructive">
+                          <STATUS_ICONS.warning aria-hidden />
+                          {row.overdueCount} gecikmiş ödeme
+                        </Badge>
+                      </p>
+                    ) : null}
 
-                    <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 md:grid-cols-4">
-                      <Figure
-                        label="Gelir"
-                        value={formatMoney(row.actualIncome, row.currency)}
-                        sub={`Öngörülen ${formatMoney(row.estimatedIncome, row.currency)}`}
-                      />
-                      <Figure
-                        label="Gider"
-                        value={formatMoney(row.actualExpense, row.currency)}
-                        sub={`Tahmini ${formatMoney(row.estimatedExpense, row.currency)}`}
-                      />
-                      <Figure
-                        label={past ? "Gerçekleşen net" : "Tahmini net"}
-                        value={formatMoney(net, row.currency)}
-                        sub={`Hedef ${formatMoney(row.targetProfit, row.currency)}`}
-                        valueClass={netClass(net)}
-                      />
-                      <div className="min-w-0">
-                        <dt className="text-xs text-slate-400">Bilet doluluğu</dt>
-                        <dd className="mt-0.5 text-sm font-semibold text-slate-100 tabular-nums">{formatRate(row.sellThrough)}</dd>
-                        <dd className="text-xs text-slate-400 tabular-nums">
-                          {row.ticketsSold} / {row.sellableSeats} sandalye
-                        </dd>
-                        <dd className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800" aria-hidden>
-                          <div className="h-full rounded-full bg-emerald-400/80" style={{ width: `${Math.min(row.sellThrough ?? 0, 100)}%` }} />
-                        </dd>
-                      </div>
+                    <dl className="mt-4 space-y-3">
+                      <Indicator label="Casino tahsisi" value={`${row.casinoCapacity} sandalye`}>
+                        {casinoShare !== null ? (
+                          <Meter label="Casino tahsisi payı" percent={casinoShare} tone="bg-amber-400/80" />
+                        ) : null}
+                      </Indicator>
+                      <Indicator
+                        label="Casino kullanımı"
+                        value={
+                          hasCasino
+                            ? `${row.casinoReserved} / ${row.casinoCapacity} · ${formatRate(row.casinoFillRate)}`
+                            : "Tahsis yok"
+                        }
+                        sub={hasCasino ? `${row.casinoArrived} geldi` : undefined}
+                      >
+                        {hasCasino ? <Meter label="Casino kullanımı" percent={row.casinoFillRate} tone="bg-blue-400/80" /> : null}
+                      </Indicator>
+                      <Indicator label="Bilet doluluğu" value={`${row.ticketsSold} / ${row.sellableSeats} · ${formatRate(row.sellThrough)}`}>
+                        <Meter label="Bilet doluluğu" percent={row.sellThrough} tone="bg-emerald-400/80" />
+                      </Indicator>
                     </dl>
-                  </li>
-                );
-              })}
-            </ul>
-            {truncated ? (
-              <p className="text-xs text-slate-400">
-                {past ? "En yeni" : "En yakın"} {FINANCE_HUB_LIMIT} etkinlik gösteriliyor; diğerleri için arama yapın.
-              </p>
-            ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {truncated ? (
             <p className="text-xs text-slate-400">
-              Gelir bilet satışını, diğer gelirleri ve Casino iç transferini içerir. Kalemler, hedef kâr ve bilet fiyatları
-              etkinliğin Finans sayfasında girilir.
+              {past ? "En yeni" : "En yakın"} {FINANCE_HUB_LIMIT} etkinlik gösteriliyor; diğerleri için arama yapın.
             </p>
-          </section>
+          ) : null}
         </>
       )}
     </div>

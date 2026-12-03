@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { setUserActiveAction } from "../actions";
@@ -33,14 +33,13 @@ export function AccountPanel({ userId, isActive, isSelf }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="button"
-          variant={isActive ? "destructive" : "default"}
+        <ActionButton
+          action={isActive ? "archive" : "approve"}
           disabled={pending || (isSelf && isActive)}
           onClick={() => (isActive ? setConfirming(true) : apply(true))}
         >
           {isActive ? "Pasifleştir" : "Etkinleştir"}
-        </Button>
+        </ActionButton>
         {isSelf && isActive ? (
           <span className="text-xs text-muted-foreground">Kendi hesabınızı pasifleştiremezsiniz</span>
         ) : null}

@@ -1,7 +1,9 @@
-import { Calendar, CheckCircle2, Clock, Eye, LayoutGrid, List, Plus, Timer } from "lucide-react";
+import { Timer } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import {
   BOARD_TABS,
@@ -30,6 +32,12 @@ const ACTIVE_TAB_CLASS: Record<BoardTab, string> = {
   upcoming: "bg-green-600 text-white",
   completed: "bg-slate-600 text-white",
 };
+
+const TAB_ICONS = {
+  planning: STATUS_ICONS.draft,
+  upcoming: SECTION_ICONS.events,
+  completed: STATUS_ICONS.completed,
+} as const satisfies Record<BoardTab, unknown>;
 
 const READY = "gap-1 border-green-500/30 bg-green-500/20 px-2 text-xs text-green-400 hover:bg-green-500/30";
 /** Adım için yetki yoksa kullanıcı yalnızca durumu görür. */
@@ -83,6 +91,7 @@ export function EventBoard({
       <nav aria-label="Etkinlik durumları" className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 sm:gap-2">
         {BOARD_TABS.map((tab) => {
           const active = tab === activeTab;
+          const TabIcon = TAB_ICONS[tab];
           return (
             <Link
               key={tab}
@@ -93,6 +102,7 @@ export function EventBoard({
                 active ? ACTIVE_TAB_CLASS[tab] : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
+              <TabIcon aria-hidden className="size-4 shrink-0" />
               {BOARD_TAB_CONFIG[tab].label}
               <span className={cn("rounded-full px-2 py-0.5 text-xs", active ? "bg-white/20" : "bg-muted")}>
                 {groups[tab].length}
@@ -102,16 +112,12 @@ export function EventBoard({
         })}
       </nav>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className={cn(SURFACE, "overflow-hidden")}>
         <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-3 sm:px-6">
           {activeTab === "planning" && canCreate ? (
-            <Link
-              href="/events/new"
-              className={cn(buttonVariants(), "bg-emerald-600 text-white hover:bg-emerald-700")}
-            >
-              <Plus aria-hidden className="h-4 w-4" />
+            <ActionButton action="create" href="/events/new">
               Yeni Etkinlik
-            </Link>
+            </ActionButton>
           ) : null}
           <p className="flex-1 text-sm text-muted-foreground">{config.description}</p>
           <div
@@ -121,8 +127,8 @@ export function EventBoard({
           >
             {(
               [
-                { value: "list", label: "Liste", icon: List },
-                { value: "grid", label: "Kart", icon: LayoutGrid },
+                { value: "list", label: "Liste", icon: SECTION_ICONS.list },
+                { value: "grid", label: "Kart", icon: SECTION_ICONS.cards },
               ] as const
             ).map(({ value, label, icon: Icon }) => {
               const active = view === value;
@@ -149,15 +155,12 @@ export function EventBoard({
 
         {rows.length === 0 ? (
           <div className="py-12 text-center">
-            <Calendar className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
+            <ENTITY_ICONS.calendar className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
             <p className="text-muted-foreground">{search ? "Aramanıza uyan etkinlik yok" : config.emptyText}</p>
             {activeTab !== "planning" ? (
-              <Link
-                href={boardHref("planning", search, view)}
-                className={cn(buttonVariants({ variant: "outline" }), "mt-4 border-border bg-transparent")}
-              >
+              <ActionButton action="open" href={boardHref("planning", search, view)} className="mt-4">
                 Planlama Aşamasına Git
-              </Link>
+              </ActionButton>
             ) : null}
           </div>
         ) : view === "grid" ? (
@@ -237,7 +240,7 @@ function StepBadge({
   const title = `${eventName} ${step}: ${ready ? "tamam" : readOnly ? "hazır değil" : "eksik"}`;
   const badge = (
     <Badge className={ready ? READY : readOnly ? VIEW : PENDING}>
-      {ready ? <CheckCircle2 aria-hidden /> : readOnly ? <Eye aria-hidden /> : <Clock aria-hidden />}
+      {ready ? <STATUS_ICONS.success aria-hidden /> : readOnly ? <ACTION_ICONS.view aria-hidden /> : <ENTITY_ICONS.time aria-hidden />}
       {text}
     </Badge>
   );
@@ -287,7 +290,7 @@ function BoardRow({
       <div className="sm:col-span-2">
         <div className="text-sm font-medium tabular-nums text-foreground">{dateFormat.format(event.startsAt)}</div>
         <div className="mt-1 flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-          <Clock className="h-3 w-3" aria-hidden />
+          <ENTITY_ICONS.time className="h-3 w-3" aria-hidden />
           {timeFormat.format(event.startsAt)}
         </div>
       </div>
@@ -417,7 +420,7 @@ function BoardCard({
   const saleOpen = event.planningStage === "on_sale";
   const venueHref = `/events/${event.id}/${venueReady || readOnly || !canEditVenue ? "organization" : "venue"}`;
   return (
-    <li className="flex flex-col rounded-xl border border-border bg-card p-4 transition-colors duration-200 ease-out-quint hover:border-slate-500/70">
+    <li className={cn(SURFACE, SURFACE_PADDING.sm, "flex flex-col p-4")}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-muted/60">
@@ -439,7 +442,7 @@ function BoardCard({
               {event.isDemo ? <DemoEventBadge /> : null}
             </div>
             <p className="mt-1 flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-              <Clock className="h-3 w-3" aria-hidden />
+              <ENTITY_ICONS.time className="h-3 w-3" aria-hidden />
               {dateFormat.format(event.startsAt)} · {timeFormat.format(event.startsAt)}
             </p>
           </div>

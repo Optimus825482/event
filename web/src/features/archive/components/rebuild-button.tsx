@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { rebuildArchiveAction } from "../actions";
@@ -32,9 +32,9 @@ export function RebuildButton({ eventId }: { eventId: string }) {
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+      <ActionButton action="refresh" onClick={() => setOpen(true)}>
         Arşivi yeniden oluştur
-      </Button>
+      </ActionButton>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

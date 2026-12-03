@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionIconButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { ACTION_ICONS, SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { useToast } from "@/components/ui/toast";
 import { formatCurrency } from "@/lib/money-format";
 import { cn, formatDate } from "@/lib/utils";
@@ -36,18 +38,23 @@ export type TransferRequestView = {
   decidedAt: string | null;
 };
 
-const BASE = "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap";
 const TONES = {
-  pending: { cls: "border-amber-400/50 bg-amber-500/15 text-amber-300", label: "Onay bekliyor" },
-  approved: { cls: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300", label: "Onaylandı" },
-  rejected: { cls: "border-red-400/50 bg-red-500/15 text-red-300", label: "Reddedildi" },
+  pending: { variant: "warning", Icon: STATUS_ICONS.pending, label: "Onay bekliyor" },
+  approved: { variant: "success", Icon: STATUS_ICONS.success, label: "Onaylandı" },
+  rejected: { variant: "destructive", Icon: STATUS_ICONS.error, label: "Reddedildi" },
 } as const;
 
 const linkClass =
-  "rounded-sm font-medium text-blue-300 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
+  "rounded-sm font-medium text-blue-400 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
 
 function StatusBadge({ status }: { status: TransferRequestView["status"] }) {
-  return <span className={cn(BASE, TONES[status].cls)}>{TONES[status].label}</span>;
+  const { variant, Icon, label } = TONES[status];
+  return (
+    <Badge variant={variant} className="whitespace-nowrap">
+      <Icon aria-hidden />
+      {label}
+    </Badge>
+  );
 }
 
 type Pending = { id: string; kind: "approve" | "reject" | "withdraw" } | null;
@@ -58,18 +65,21 @@ const DIALOGS = {
     description:
       "Biletler hedef etkinlikte kesilecek ve müşteriye e-bilet gönderilecek. Kaynak biletler aktarıldı olarak işaretlenir.",
     confirmText: "Onayla",
+    action: "approve",
     variant: "default",
   },
   reject: {
     title: "Talep reddedilsin mi?",
     description: "Hedef etkinlikte tutulan koltuklar bırakılır; biletler açık bilet olarak kalır.",
     confirmText: "Reddet",
+    action: "reject",
     variant: "destructive",
   },
   withdraw: {
     title: "Talep geri çekilsin mi?",
     description: "Hedef etkinlikte tutulan koltuklar bırakılır; biletler açık bilet olarak kalır.",
     confirmText: "Geri çek",
+    action: "undo",
     variant: "destructive",
   },
 } as const;
@@ -123,23 +133,18 @@ export function TransferRequests({
 
   function actions(row: TransferRequestView) {
     if (row.status !== "pending") return null;
+    const who = row.buyerName || row.sourcePnr || "talep";
     if (canApprove) {
       return (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => setPending({ id: row.id, kind: "approve" })}>
-            Onayla
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setPending({ id: row.id, kind: "reject" })}>
-            Reddet
-          </Button>
-        </div>
+        <>
+          <ActionIconButton action="approve" label={`Onayla: ${who}`} onClick={() => setPending({ id: row.id, kind: "approve" })} />
+          <ActionIconButton action="reject" label={`Reddet: ${who}`} onClick={() => setPending({ id: row.id, kind: "reject" })} />
+        </>
       );
     }
     if (canRequest) {
       return (
-        <Button size="sm" variant="outline" onClick={() => setPending({ id: row.id, kind: "withdraw" })}>
-          Geri çek
-        </Button>
+        <ActionIconButton action="undo" label={`Geri çek: ${who}`} onClick={() => setPending({ id: row.id, kind: "withdraw" })} />
       );
     }
     return null;
@@ -162,7 +167,7 @@ export function TransferRequests({
             className={cn(linkClass, "inline-flex min-h-8 items-center gap-1 text-xs")}
           >
             Yeni PNR: {row.targetPnr ?? "—"}
-            <ArrowRight aria-hidden className="size-3" />
+            <ACTION_ICONS.next aria-hidden className="size-3" />
           </Link>
         ) : null}
       </>
@@ -173,96 +178,76 @@ export function TransferRequests({
 
   return (
     <section aria-labelledby="transfer-requests-heading" className="space-y-3">
-      <h2 id="transfer-requests-heading" className="text-lg font-semibold text-foreground">
-        Aktarım talepleri
-      </h2>
+      <SectionHeading id="transfer-requests-heading" title="Aktarım talepleri" icon={<SECTION_ICONS.orders />} />
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Henüz aktarım talebi yok.</p>
       ) : (
-        <>
-          <ul className="space-y-3 md:hidden">
-            {rows.map((row) => (
-              <li key={row.id} className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <StatusBadge status={row.status} />
-                  <span className="text-xs text-muted-foreground">{row.ticketCount} bilet</span>
+        <SimpleDataTable
+          label="Aktarım talepleri"
+          toolbar={<DataTableToolbar title="Aktarım talepleri" icon={<SECTION_ICONS.orders />} count={rows.length} />}
+          minWidth={1024}
+          stickyFirst
+          rows={rows}
+          rowKey="id"
+          actions={canApprove || canRequest ? actions : undefined}
+          actionsLabel="İşlem"
+          columns={[
+            { key: "status", header: "Durum", cell: (row) => <StatusBadge status={row.status} /> },
+            {
+              key: "buyer",
+              header: "Müşteri",
+              primary: true,
+              cell: (row) => (
+                <div className="max-w-48 whitespace-normal">
+                  <p className="font-medium break-words text-foreground">{row.buyerName || "—"}</p>
+                  <p className="text-xs text-muted-foreground">{row.sourcePnr ?? "—"}</p>
                 </div>
-                <p className="text-sm font-semibold break-words text-foreground">
-                  {row.buyerName || "—"} · {row.sourcePnr ?? "—"}
-                </p>
-                <p className="text-sm break-words text-foreground">
-                  {row.sourceEventName} → {row.targetEventName} ({formatDate(row.targetStartsAt, "short")})
-                </p>
-                <p className="text-xs break-words text-muted-foreground">Koltuklar: {row.seats.join("; ") || "—"}</p>
-                <p className="text-xs break-words text-muted-foreground">
-                  Ödenen {formatCurrency(row.sourceAmount, row.currency)} · Liste{" "}
-                  {formatCurrency(row.targetAmount, row.currency)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {row.requestedBy ?? "—"} · {formatDate(row.createdAt, "datetime")}
-                </p>
-                {row.note ? <p className="text-xs break-words text-muted-foreground">Not: {row.note}</p> : null}
-                {decision(row)}
-                {actions(row)}
-              </li>
-            ))}
-          </ul>
-
-          <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
-            <Table className="min-w-[64rem]">
-              <caption className="sr-only">Aktarım talepleri</caption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">Durum</TableHead>
-                  <TableHead scope="col">Müşteri</TableHead>
-                  <TableHead scope="col">Etkinlik</TableHead>
-                  <TableHead scope="col">Koltuklar</TableHead>
-                  <TableHead scope="col" className="text-right">
-                    Bilet
-                  </TableHead>
-                  <TableHead scope="col">Tutar</TableHead>
-                  <TableHead scope="col">Talep / karar</TableHead>
-                  <TableHead scope="col">İşlem</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="align-top">
-                      <StatusBadge status={row.status} />
-                    </TableCell>
-                    <TableCell className="max-w-48 align-top whitespace-normal">
-                      <p className="font-medium break-words text-foreground">{row.buyerName || "—"}</p>
-                      <p className="text-xs text-muted-foreground">{row.sourcePnr ?? "—"}</p>
-                    </TableCell>
-                    <TableCell className="max-w-64 align-top whitespace-normal">
-                      <p className="text-sm break-words text-foreground">{row.sourceEventName}</p>
-                      <p className="text-xs break-words text-muted-foreground">
-                        → {row.targetEventName} ({formatDate(row.targetStartsAt, "short")})
-                      </p>
-                    </TableCell>
-                    <TableCell className="max-w-48 align-top text-xs break-words whitespace-normal text-foreground">
-                      {row.seats.join("; ") || "—"}
-                    </TableCell>
-                    <TableCell className="text-right align-top text-foreground tabular-nums">{row.ticketCount}</TableCell>
-                    <TableCell className="align-top text-xs whitespace-nowrap text-foreground tabular-nums">
-                      <p>Ödenen {formatCurrency(row.sourceAmount, row.currency)}</p>
-                      <p className="text-muted-foreground">Liste {formatCurrency(row.targetAmount, row.currency)}</p>
-                    </TableCell>
-                    <TableCell className="max-w-56 align-top whitespace-normal">
-                      <p className="text-xs text-muted-foreground">
-                        {row.requestedBy ?? "—"} · {formatDate(row.createdAt, "datetime")}
-                      </p>
-                      {row.note ? <p className="text-xs break-words text-muted-foreground">Not: {row.note}</p> : null}
-                      {decision(row)}
-                    </TableCell>
-                    <TableCell className="align-top">{actions(row)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
+              ),
+            },
+            {
+              key: "event",
+              header: "Etkinlik",
+              cell: (row) => (
+                <div className="max-w-64 whitespace-normal">
+                  <p className="text-sm break-words text-foreground">{row.sourceEventName}</p>
+                  <p className="text-xs break-words text-muted-foreground">
+                    → {row.targetEventName} ({formatDate(row.targetStartsAt, "short")})
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "seats",
+              header: "Koltuklar",
+              hideBelow: "lg",
+              cell: (row) => <span className="block max-w-48 text-xs break-words whitespace-normal">{row.seats.join("; ") || "—"}</span>,
+            },
+            { key: "tickets", header: "Bilet", numeric: true, cell: (row) => row.ticketCount },
+            {
+              key: "amount",
+              header: "Tutar",
+              cell: (row) => (
+                <div className="text-xs whitespace-nowrap tabular-nums">
+                  <p>Ödenen {formatCurrency(row.sourceAmount, row.currency)}</p>
+                  <p className="text-muted-foreground">Liste {formatCurrency(row.targetAmount, row.currency)}</p>
+                </div>
+              ),
+            },
+            {
+              key: "request",
+              header: "Talep / karar",
+              cell: (row) => (
+                <div className="max-w-56 whitespace-normal">
+                  <p className="text-xs text-muted-foreground">
+                    {row.requestedBy ?? "—"} · {formatDate(row.createdAt, "datetime")}
+                  </p>
+                  {row.note ? <p className="text-xs break-words text-muted-foreground">Not: {row.note}</p> : null}
+                  {decision(row)}
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
 
       {d ? (
@@ -274,6 +259,7 @@ export function TransferRequests({
           title={d.title}
           description={d.description}
           confirmText={d.confirmText}
+          action={d.action}
           variant={d.variant}
           loading={busy}
           onConfirm={() => void run()}

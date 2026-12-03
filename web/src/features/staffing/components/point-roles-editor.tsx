@@ -1,9 +1,18 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import {
   MAX_ROLE_COUNT,
@@ -61,42 +70,52 @@ export function PointRolesEditor({
       {roles.length === 0 ? (
         <p className="text-xs text-slate-400">Görev tanımlı değil: bu noktada her görevden personel çalışabilir.</p>
       ) : (
-        <ul className="space-y-1.5">
-          {coverage.rows.map((r) => {
-            const short = r.required > 0 && r.assigned < r.required;
-            return (
-              <li key={r.role} className="flex flex-wrap items-center gap-2 rounded-md border border-slate-700 px-2 py-1.5 text-sm">
-                <span className="min-w-28 flex-1 text-slate-100">{r.label}</span>
-                <label className="flex items-center gap-1 text-xs text-slate-400">
-                  Gerekli
-                  <Input
-                    type="number"
-                    min={0}
-                    max={MAX_ROLE_COUNT}
-                    aria-label={`${r.label} gerekli sayı`}
-                    className="h-8 w-20"
-                    value={r.required}
-                    disabled={readOnly}
-                    onChange={(e) => setCount(r.role, e.target.value)}
-                  />
-                </label>
-                <Badge variant={short ? "destructive" : "secondary"} aria-label={`${r.label} atanan / gereken`}>
-                  {r.required > 0 ? `${r.assigned} / ${r.required}` : `${r.assigned} (sayı yok)`}
-                </Badge>
-                {readOnly ? null : (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`${r.label} görevini kaldır`}
-                    onClick={() => setRoles(servicePointId, roles.filter((x) => x.role !== r.role))}
-                  >
-                    <X aria-hidden className="size-4" />
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <DataTable label="Görevler" dense embedded minWidth={440}>
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Görev</DataTableHead>
+              <DataTableHead>Gerekli</DataTableHead>
+              <DataTableHead>Atanan / gereken</DataTableHead>
+              {readOnly ? null : <DataTableActionsHead />}
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            {coverage.rows.map((r) => {
+              const short = r.required > 0 && r.assigned < r.required;
+              return (
+                <DataTableRow key={r.role}>
+                  <DataTableCell primary>{r.label}</DataTableCell>
+                  <DataTableCell>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={MAX_ROLE_COUNT}
+                      aria-label={`${r.label} gerekli sayı`}
+                      className="h-8 w-20"
+                      value={r.required}
+                      disabled={readOnly}
+                      onChange={(e) => setCount(r.role, e.target.value)}
+                    />
+                  </DataTableCell>
+                  <DataTableCell>
+                    <Badge variant={short ? "destructive" : "secondary"} aria-label={`${r.label} atanan / gereken`}>
+                      {r.required > 0 ? `${r.assigned} / ${r.required}` : `${r.assigned} (sayı yok)`}
+                    </Badge>
+                  </DataTableCell>
+                  {readOnly ? null : (
+                    <DataTableActions>
+                      <ActionIconButton
+                        action="remove"
+                        label={`${r.label} görevini kaldır`}
+                        onClick={() => setRoles(servicePointId, roles.filter((x) => x.role !== r.role))}
+                      />
+                    </DataTableActions>
+                  )}
+                </DataTableRow>
+              );
+            })}
+          </DataTableBody>
+        </DataTable>
       )}
       {coverage.other > 0 && roles.length > 0 ? (
         <p role="alert" className="text-xs text-destructive">
@@ -106,10 +125,15 @@ export function PointRolesEditor({
       {readOnly || full ? null : (
         <div className="flex flex-wrap items-center gap-1.5">
           {free.map((o) => (
-            <Button key={o.value} size="sm" variant="outline" onClick={() => add(o.value)} aria-label={`${o.label} görevi ekle`}>
-              <Plus aria-hidden className="size-3" />
+            <ActionButton
+              key={o.value}
+              action="add"
+              size="sm"
+              onClick={() => add(o.value)}
+              aria-label={`${o.label} görevi ekle`}
+            >
               {o.label}
-            </Button>
+            </ActionButton>
           ))}
           <form
             className="flex items-center gap-1.5"
@@ -127,9 +151,7 @@ export function PointRolesEditor({
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
             />
-            <Button type="submit" size="sm" variant="outline" disabled={normalizeRole(custom) === null}>
-              Ekle
-            </Button>
+            <ActionButton action="add" type="submit" size="sm" disabled={normalizeRole(custom) === null} />
           </form>
         </div>
       )}

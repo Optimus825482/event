@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteCustomerAction, setBlacklistAction } from "../actions";
 import { useRunAction } from "./use-run-action";
@@ -44,14 +44,14 @@ export function CustomerControls({ customerId, isBlacklisted, canEdit, canDelete
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {canEdit ? (
-          <Button type="button" variant="outline" onClick={() => setConfirm("blacklist")}>
+          <ActionButton action="archive" variant="warning" onClick={() => setConfirm("blacklist")}>
             {isBlacklisted ? "Kara listeden çıkar" : "Kara listeye al"}
-          </Button>
+          </ActionButton>
         ) : null}
         {canDelete ? (
-          <Button type="button" variant="destructive" onClick={() => setConfirm("delete")}>
+          <ActionButton action="delete" onClick={() => setConfirm("delete")}>
             Misafiri sil
-          </Button>
+          </ActionButton>
         ) : null}
       </div>
       {failure ? (

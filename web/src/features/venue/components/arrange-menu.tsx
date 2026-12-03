@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Crown, Grid3x3, Layers, Lock, Maximize2, Settings, Unlock, Wand2 } from "lucide-react";
+import { ArrowLeftRight, Crown, Grid3x3, Layers, Maximize2, Wand2 } from "lucide-react";
+import { ACTION_ICONS, ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -31,7 +32,7 @@ export function ArrangeMenu({ notify, onOpenAdd, onOpenSpacing }: Props) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" size="sm" variant="ghost" className="gap-1.5" aria-label="Toplu ekle" title="Toplu ekle">
+          <Button type="button" size="sm" variant="neutral" className="gap-1.5" aria-label="Toplu ekle" title="Toplu ekle">
             <Layers className="size-4" />
             <span className="hidden sm:inline">Toplu ekle</span>
           </Button>
@@ -43,14 +44,14 @@ export function ArrangeMenu({ notify, onOpenAdd, onOpenSpacing }: Props) {
       </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" size="sm" variant="ghost" className="gap-1.5" aria-label="Hizala" title="Hizala">
+          <Button type="button" size="sm" variant="neutral" className="gap-1.5" aria-label="Hizala" title="Hizala">
             <Wand2 className="size-4" />
             <span className="hidden sm:inline">Hizala</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-56">
           <DropdownMenuItem onSelect={() => runAutoAlign(store, notify, lock)}>
-            <Settings className="size-4" />
+            <ENTITY_ICONS.settings className="size-4" />
             {tableCount > 0 ? `Seçilileri Hizala (${tableCount})` : "Otomatik Hizala"}
           </DropdownMenuItem>
           <DropdownMenuItem title="Tüm masaları grid hücre merkezine hizala" onSelect={() => runSnapToCells(store, notify, lock)}>
@@ -93,8 +94,8 @@ function SelectionActions({ notify }: { notify: Notify }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" className="gap-1.5 text-amber-600" aria-label="Seçim işlemleri" title="Seçim işlemleri">
-          {allPinned ? <Lock className="size-4" /> : <Unlock className="size-4" />}
+        <Button type="button" size="sm" variant="warning" className="gap-1.5" aria-label="Seçim işlemleri" title="Seçim işlemleri">
+          {allPinned ? <STATUS_ICONS.locked className="size-4" /> : <ACTION_ICONS.unlock className="size-4" />}
           <span className="hidden sm:inline">{`Seçili: ${selection.length}`}</span>
         </Button>
       </DropdownMenuTrigger>
@@ -102,7 +103,7 @@ function SelectionActions({ notify }: { notify: Notify }) {
         <DropdownMenuLabel className="text-amber-500">{`Seçili: ${selection.length} element`}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => runTogglePin(store, selection, notify)}>
-          {allPinned ? <Unlock className="size-4" /> : <Lock className="size-4" />}
+          {allPinned ? <ACTION_ICONS.unlock className="size-4" /> : <STATUS_ICONS.locked className="size-4" />}
           {allPinned ? "Kilidi Aç" : "Sabitle"}
         </DropdownMenuItem>
         {vipState !== "none" ? (

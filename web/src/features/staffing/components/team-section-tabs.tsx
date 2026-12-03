@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import {
   activeLeaderSubsection,
@@ -11,6 +12,14 @@ import {
   type TeamSectionTab,
 } from "../team-section-paths";
 import { SectionTabs } from "./section-tabs";
+
+/** Sekme anahtarına göre varsayılan simge (sekme `icon` vermediyse). */
+const DEFAULT_TAB_ICONS = {
+  people: <ENTITY_ICONS.staff />,
+  teams: <ENTITY_ICONS.team />,
+  mine: <SECTION_ICONS.team />,
+  reviews: <SECTION_ICONS.reviews />,
+} as const;
 
 /**
  * F&B "Ekip" başlığının ortak sekme çubuğu (`/staff` ve `/fnb/team/*`). Görünür sekmeleri sunucu
@@ -36,7 +45,12 @@ export function TeamSectionTabs({
     <div className={className}>
       <SectionTabs
         label="Ekip bölümleri"
-        tabs={tabs.map((tab) => ({ href: tab.href, label: tab.label, active: tab.key === current }))}
+        tabs={tabs.map((tab) => ({
+          href: tab.href,
+          label: tab.label,
+          active: tab.key === current,
+          icon: tab.icon ?? DEFAULT_TAB_ICONS[tab.key],
+        }))}
         className={showLeaderSections ? "mb-3" : undefined}
       />
       {showLeaderSections ? (

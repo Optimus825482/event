@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ACTION_ICONS } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SURFACE, SURFACE_INSET } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import type { SiteLiveSummary } from "../queries";
 
@@ -89,7 +90,7 @@ function useLiveSummary(initial: SiteLiveSummary): { summary: SiteLiveSummary; s
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-0 rounded-lg border border-slate-700/60 bg-slate-950/30 px-3 py-2.5">
+    <div className={cn(SURFACE_INSET, "min-w-0 px-3 py-2.5")}>
       <dt className="truncate text-xs font-medium tracking-wide text-slate-400 uppercase">{label}</dt>
       <dd className="mt-0.5 text-xl font-semibold text-white tabular-nums">{numberFormat.format(value)}</dd>
     </div>
@@ -103,7 +104,7 @@ export function LiveVisitorsCard({ initial }: { initial: SiteLiveSummary }) {
   return (
     <section
       aria-labelledby="live-visitors-heading"
-      className="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/55 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_18px_40px_-24px_rgb(0_0_0/0.9)] sm:p-5"
+      className={cn(SURFACE, "relative overflow-hidden p-4 sm:p-5")}
     >
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-blue-400/70 to-transparent" />
 
@@ -114,12 +115,12 @@ export function LiveVisitorsCard({ initial }: { initial: SiteLiveSummary }) {
         <Link
           href="/sales-site/insights"
           className={cn(
-            "inline-flex min-h-9 items-center gap-1 rounded-sm text-sm text-blue-300 underline-offset-2 hover:underline",
+            "inline-flex min-h-9 items-center gap-1 rounded-sm text-sm text-blue-400 underline-offset-2 hover:underline",
             focusRing,
           )}
         >
           Ayrıntılar
-          <ArrowRight aria-hidden="true" className="size-3.5" />
+          <ACTION_ICONS.next aria-hidden="true" className="size-3.5" />
         </Link>
       </div>
 
@@ -163,23 +164,43 @@ export function LiveVisitorsCard({ initial }: { initial: SiteLiveSummary }) {
             {summary.topEvents.length === 0 ? (
               <p className="mt-2 text-sm text-slate-400">Bugün henüz etkinlik sayfası görüntülenmedi.</p>
             ) : (
-              <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+              <ol className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
                 {summary.topEvents.map((event) => (
-                  <li key={event.eventId} className="flex min-w-0 items-center justify-between gap-3">
+                  <li key={event.eventId} className="min-w-0">
                     <Link
                       href={`/sales-site/${event.eventId}`}
                       title={event.name}
                       className={cn(
-                        "min-w-0 flex-1 truncate rounded-sm py-1.5 text-sm text-slate-200 underline-offset-2 transition-colors duration-200 ease-out-quint hover:text-blue-300 hover:underline",
+                        "group block rounded-lg transition-transform duration-200 ease-out-quint active:scale-[0.98] motion-reduce:transform-none",
                         focusRing,
                       )}
                     >
-                      {event.name}
+                      {event.coverImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`/api/uploads/${event.coverImage}`}
+                          alt=""
+                          loading="lazy"
+                          className="aspect-[3/4] w-full rounded border border-slate-700/60 object-cover"
+                        />
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          data-poster-placeholder=""
+                          className="flex aspect-[3/4] w-full items-center justify-center rounded border border-slate-700/60 bg-slate-800/60 text-3xl font-semibold text-slate-500 uppercase"
+                        >
+                          {Array.from(event.name.trim())[0] ?? "?"}
+                        </div>
+                      )}
+                      <span className="mt-2 line-clamp-2 break-words text-sm leading-snug text-slate-200 transition-colors duration-200 ease-out-quint group-hover:text-blue-300">
+                        {event.name}
+                      </span>
                     </Link>
-                    <span className="shrink-0 text-sm text-slate-400 tabular-nums">
+                    <p className="mt-0.5 text-xs text-slate-400 tabular-nums">
                       {numberFormat.format(event.views)}
                       <span className="sr-only"> görüntüleme</span>
-                    </span>
+                      <span aria-hidden="true"> görüntüleme</span>
+                    </p>
                   </li>
                 ))}
               </ol>

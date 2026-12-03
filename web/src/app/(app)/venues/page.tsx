@@ -5,6 +5,7 @@ import { TemplateList } from "@/features/venue/components/template-list";
 import { TemplateTabs } from "@/features/venue/components/template-tabs";
 import { loadVenueTemplates } from "@/features/venue/queries";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 
 export const metadata: Metadata = { title: "Yerleşim Şablonları | EventFlow" };
 
@@ -18,6 +19,7 @@ export default async function VenuesPage() {
       <TemplateTabs actor={actor} active="layout" />
       <PageHeader
         title="Yerleşim Şablonları"
+        icon={<ENTITY_ICONS.template className="text-amber-400" />}
         description="Kayıtlı masa yerleşimleri. Bir etkinliğin masa yerleşimi sayfasından uygulanabilir."
       />
       <TemplateList

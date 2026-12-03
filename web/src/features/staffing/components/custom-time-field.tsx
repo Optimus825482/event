@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,11 +36,11 @@ export function CustomTimeField({ assignment, readOnly }: { assignment: TimedAss
       <Button
         type="button"
         size="sm"
-        variant={custom ? "secondary" : "ghost"}
+        variant={custom ? "neutral" : "subtle"}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <Clock aria-hidden className="size-4" />
+        <ENTITY_ICONS.time aria-hidden className="size-4" />
         {label}
       </Button>
       {open ? (
@@ -66,7 +66,7 @@ export function CustomTimeField({ assignment, readOnly }: { assignment: TimedAss
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="subtle"
               onClick={() => update(assignment.id, { shiftStart: null, shiftEnd: null })}
             >
               {shift ? "Vardiya saatine dön" : "Saati temizle"}

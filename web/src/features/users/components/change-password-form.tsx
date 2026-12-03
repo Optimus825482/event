@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { changeOwnPasswordAction } from "../actions";
@@ -103,9 +103,9 @@ export function ChangePasswordForm() {
           aria-describedby={describe("confirm", "confirmPassword")}
         />
       </Field>
-      <Button type="submit" disabled={pending} className="bg-amber-600 text-white hover:bg-amber-700">
+      <ActionButton action="save" type="submit" disabled={pending}>
         {pending ? "Değiştiriliyor…" : "Parolayı değiştir"}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

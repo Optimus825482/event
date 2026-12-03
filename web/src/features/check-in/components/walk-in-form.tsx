@@ -1,10 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { UserPlus } from "lucide-react";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Field, SELECT_CLASS } from "@/features/users/components/field";
 import { realtimeKeys } from "@/features/realtime/keys";
 import { freeTablesAction } from "../actions";
@@ -84,11 +86,11 @@ export function WalkInForm({
     <form
       key={formKey}
       onSubmit={submit}
-      className="space-y-3 rounded-xl border border-slate-700 bg-slate-800 p-4"
+      className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}
       aria-label="Walk-in misafir kaydı"
     >
       <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-        <UserPlus className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+        <ENTITY_ICONS.walkIn className="h-5 w-5 text-emerald-400" aria-hidden="true" />
         Walk-in misafir
       </h2>
       <Field id="walk-in-table" label="Masa" errors={errors.tableId}>
@@ -130,9 +132,9 @@ export function WalkInForm({
           <Input id="walk-in-phone" name="guestPhone" type="tel" autoComplete="off" />
         </Field>
       </div>
-      <Button type="submit" className="bg-emerald-600 text-white hover:bg-emerald-500" disabled={pending || free.length === 0}>
+      <ActionButton action="save" type="submit" disabled={pending || free.length === 0}>
         {pending ? "Kaydediliyor…" : "Kaydet ve giriş yap"}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

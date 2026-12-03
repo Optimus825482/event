@@ -1,10 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { useToast } from "@/components/ui/toast";
 import { APP_TIME_ZONE, dateToZonedWallClock, zonedWallClockToDate } from "@/lib/time-zone";
 import { EVENT_TYPE_SUGGESTIONS } from "../board";
@@ -209,19 +208,10 @@ export function EventForm({ event, onSaved, onCancel, submitLabel, idPrefix = ""
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="border-slate-600 bg-transparent"
-          onClick={() => (onCancel ? onCancel() : router.back())}
-          disabled={pending}
-        >
-          Vazgeç
-        </Button>
-        <Button type="submit" disabled={pending} className="bg-blue-600 text-white hover:bg-blue-700">
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+        <ActionButton action="cancel" onClick={() => (onCancel ? onCancel() : router.back())} disabled={pending} />
+        <ActionButton action={event ? "save" : "create"} type="submit" disabled={pending}>
           {pending ? "Kaydediliyor…" : (submitLabel ?? (event ? "Kaydet" : "Etkinlik oluştur"))}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

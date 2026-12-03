@@ -1,8 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   completeReviewAction,
@@ -235,14 +236,15 @@ export function ReviewForm({ eventId, staffId, review }: Props) {
         <p className="text-sm font-medium">
           {kind === "short" ? "Kısa değerlendirme" : "Ayrıntılı değerlendirme"}
         </p>
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
           disabled={pending}
           onClick={() => (hasDiscardable() ? setSwitchOpen(true) : switchKind())}
-          className="text-sm text-primary underline underline-offset-2 disabled:opacity-60"
         >
           {kind === "short" ? "Ayrıntılı forma geç" : "Kısa forma geç"}
-        </button>
+        </Button>
       </div>
 
       {kind === "short" ? (
@@ -339,7 +341,7 @@ export function ReviewForm({ eventId, staffId, review }: Props) {
           className={
             message.kind === "error"
               ? "text-sm text-destructive"
-              : "text-sm text-emerald-600"
+              : "text-sm text-emerald-400"
           }
         >
           {message.text}
@@ -347,16 +349,16 @@ export function ReviewForm({ eventId, staffId, review }: Props) {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="outline" disabled={pending}>
+        <ActionButton action="save" type="submit" disabled={pending}>
           {pending ? "Kaydediliyor..." : "Taslağı kaydet"}
-        </Button>
-        <Button
-          type="button"
+        </ActionButton>
+        <ActionButton
+          action="approve"
           disabled={pending || !allRated}
           onClick={() => setConfirm(true)}
         >
           Tamamla
-        </Button>
+        </ActionButton>
         {allRated ? null : (
           <p className="self-center text-xs text-muted-foreground">
             {kind === "short"
@@ -371,6 +373,7 @@ export function ReviewForm({ eventId, staffId, review }: Props) {
         onOpenChange={setConfirm}
         title="Değerlendirmeyi tamamla"
         description="Tamamlanan değerlendirme kilitlenir ve artık değiştirilemez."
+        action="approve"
         confirmText="Tamamla"
         loading={pending}
         onConfirm={() => {

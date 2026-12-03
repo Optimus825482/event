@@ -1,10 +1,10 @@
 "use client";
 
-import { Camera, Trash2, User } from "lucide-react";
+import { User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { setOwnAvatarAction } from "../actions";
@@ -105,15 +105,13 @@ export function AvatarUpload({ image, name }: Props) {
             onChange={(event) => void onPick(event)}
             disabled={pending}
           />
-          <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => inputRef.current?.click()}>
-            <Camera aria-hidden="true" className="size-4" />
+          <ActionButton action="upload" size="sm" disabled={pending} onClick={() => inputRef.current?.click()}>
             {image ? "Fotoğrafı değiştir" : "Fotoğraf yükle"}
-          </Button>
+          </ActionButton>
           {image ? (
-            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirmRemove(true)}>
-              <Trash2 aria-hidden="true" className="size-4" />
+            <ActionButton action="remove" size="sm" disabled={pending} onClick={() => setConfirmRemove(true)}>
               Fotoğrafı kaldır
-            </Button>
+            </ActionButton>
           ) : null}
         </div>
         <p className="text-xs text-slate-400">

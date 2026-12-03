@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { removeInvitationImageAction, uploadInvitationImageAction } from "../../actions";
 
@@ -68,9 +68,7 @@ export function ImagePanel({ eventId, images, imageSrc, onChange, onRemoved }: P
         {images.map((path, index) => (
           <li key={path} className="space-y-1">
             <Image src={imageSrc(path)} alt={`Yüklenen görsel ${index + 1}`} width={96} height={96} unoptimized className="aspect-square w-full rounded-md border border-border object-cover" />
-            <Button type="button" size="sm" variant="ghost" className="w-full" disabled={pending} onClick={() => setConfirmPath(path)}>
-              Kaldır
-            </Button>
+            <ActionButton action="remove" size="sm" className="w-full" disabled={pending} onClick={() => setConfirmPath(path)} />
           </li>
         ))}
       </ul>

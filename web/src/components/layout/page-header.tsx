@@ -38,7 +38,7 @@ export function PageHeader({ title, description, icon, actions, back, badge, cla
           {icon ? (
             <div
               aria-hidden
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/5 ring-1 ring-white/10 [&_svg]:size-5!"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-surface [&_svg]:size-5!"
             >
               {icon}
             </div>

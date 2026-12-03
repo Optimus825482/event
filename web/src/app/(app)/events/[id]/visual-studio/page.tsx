@@ -15,6 +15,7 @@ import { VisualStudio } from "@/features/visual-studio/visual-studio";
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 
 export const metadata: Metadata = { title: "Görsel Stüdyo | EventFlow" };
 
@@ -80,6 +81,7 @@ export default async function VisualStudioPage({
       <PageHeader
         className="mb-0"
         back={{ href: `/events/${event.id}`, label: `${event.name} · Etkinlik` }}
+        icon={<ENTITY_ICONS.poster className="text-blue-400" />}
         title="Görsel Stüdyo"
       />
       <VisualStudio

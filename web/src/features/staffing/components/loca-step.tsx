@@ -3,11 +3,21 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { groupUngroupedLocasAction } from "../actions";
 import type { LocaStaffingView } from "../organization-service";
 import { draftWriteBlock } from "../draft-guard";
-import { Section } from "./bits";
 import { useOrganization } from "./store";
 import { LocaSupervisorCell } from "./loca-supervisor-cell";
 
@@ -35,55 +45,58 @@ export function LocaStep({ rows, eventId, canEdit }: { rows: LocaStaffingView[];
   };
 
   return (
-    <Section title="Loca personeli">
-      {rows.length === 0 ? (
-        <p className="text-sm text-slate-400">Bu etkinlikte loca masası yok.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-700 text-left text-slate-400">
-                <th className="py-2 pr-3 font-medium">Loca</th>
-                <th className="py-2 pr-3 font-medium">Kat</th>
-                <th className="py-2 pr-3 font-medium">Grup</th>
-                <th className="py-2 pr-3 font-medium">Şef</th>
-                <th className="py-2 font-medium">Personel</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.tableId} className="border-b border-slate-700 text-slate-200 last:border-0">
-                  <td className="py-2 pr-3 font-medium">{row.label}</td>
-                  <td className="py-2 pr-3">{row.floor}</td>
-                  <td className="py-2 pr-3">{row.groupName ?? "—"}</td>
-                  <td className="py-2 pr-3">
-                    <LocaSupervisorCell
-                      groupId={row.groupId}
-                      groupName={row.groupName}
-                      savedName={row.supervisorStaffId ? (row.supervisorName ?? "Atanmış") : null}
-                      canEdit={canEdit}
-                    />
-                  </td>
-                  <td className="py-2">
-                    {row.staff.length === 0 ? (
-                      <Badge variant="secondary">Personel yok</Badge>
-                    ) : (
-                      row.staff.map((s) => (s.role ? `${s.fullName} (${s.role})` : s.fullName)).join(", ")
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <div className="space-y-3">
+      <DataTable
+        label="Loca personeli"
+        minWidth={640}
+        stickyFirst
+        toolbar={<DataTableToolbar title="Loca personeli" icon={<ENTITY_ICONS.table />} count={rows.length} />}
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Loca</DataTableHead>
+            <DataTableHead>Kat</DataTableHead>
+            <DataTableHead>Grup</DataTableHead>
+            <DataTableHead>Şef</DataTableHead>
+            <DataTableHead>Personel</DataTableHead>
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {rows.length === 0 ? <DataTableEmpty colSpan={5} title="Bu etkinlikte loca masası yok." /> : null}
+          {rows.map((row) => (
+            <DataTableRow key={row.tableId}>
+              <DataTableCell primary>{row.label}</DataTableCell>
+              <DataTableCell>{row.floor}</DataTableCell>
+              <DataTableCell>{row.groupName ?? "—"}</DataTableCell>
+              <DataTableCell>
+                <LocaSupervisorCell
+                  groupId={row.groupId}
+                  groupName={row.groupName}
+                  savedName={row.supervisorStaffId ? (row.supervisorName ?? "Atanmış") : null}
+                  canEdit={canEdit}
+                />
+              </DataTableCell>
+              <DataTableCell>
+                {row.staff.length === 0 ? (
+                  <Badge variant="secondary">Personel yok</Badge>
+                ) : (
+                  row.staff.map((s) => (s.role ? `${s.fullName} (${s.role})` : s.fullName)).join(", ")
+                )}
+              </DataTableCell>
+            </DataTableRow>
+          ))}
+        </DataTableBody>
+      </DataTable>
       {canEdit && (
         <div className="mt-3 flex items-center gap-3">
-          <Button type="button" variant="outline" onClick={group} disabled={pending || ungrouped === 0 || guard.blocked}
+          <ActionButton
+            action="add"
+            onClick={group}
+            disabled={pending || ungrouped === 0 || guard.blocked}
             aria-describedby={guard.blocked ? noteId : undefined}
           >
             Grupsuz locaları gruplandır
-          </Button>
+          </ActionButton>
           {guard.note && <span id={noteId} role="note" className="text-sm text-amber-400">{guard.note}</span>}
           {message && (
             <span className={message.kind === "ok" ? "text-sm text-slate-400" : "text-sm text-red-400"}>
@@ -92,6 +105,6 @@ export function LocaStep({ rows, eventId, canEdit }: { rows: LocaStaffingView[];
           )}
         </div>
       )}
-    </Section>
+    </div>
   );
 }

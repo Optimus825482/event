@@ -11,6 +11,9 @@ import { SeatingConsole } from "@/features/seating/components/seating-console";
 import { loadSeatingOverview, type SeatingOverview } from "@/features/seating/queries";
 import { isUuid } from "@/lib/identifiers";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Masalar ve Satış | EventFlow" };
 
@@ -39,12 +42,13 @@ export default async function EventTablesPage({ params }: { params: Promise<{ id
         <PageHeader
           className="mb-0"
           back={{ href: `/events/${id}`, label: "Etkinlik" }}
+          icon={<ENTITY_ICONS.table className="text-blue-400" />}
           title="Masalar ve Satış"
           description={overview.eventName}
         />
         <EventSectionNav eventId={id} sections={visibleEventSections(actor)} active="tables" />
         {closed ? (
-          <p className="rounded-lg border border-border bg-card p-3 text-sm text-card-foreground">
+          <p className={cn(SURFACE, SURFACE_PADDING.sm, "text-sm")}>
             Tamamlanmış veya iptal edilmiş etkinlikte masa ve satış ayarları değiştirilemez; yalnızca görüntüleyebilirsiniz.
           </p>
         ) : null}

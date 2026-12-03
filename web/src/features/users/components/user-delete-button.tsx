@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import type { UserSummary } from "../types";
 import { DeleteUserDialog } from "./delete-user-dialog";
 
@@ -13,14 +13,9 @@ export function UserDeleteButton({ user }: { user: UserSummary }) {
 
   return (
     <>
-      <Button
-        variant="outline"
-        className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
-        aria-label={`${user.username} kullanıcısını sil`}
-        onClick={() => setOpen(true)}
-      >
+      <ActionButton action="delete" aria-label={`${user.username} kullanıcısını sil`} onClick={() => setOpen(true)}>
         Kullanıcıyı sil
-      </Button>
+      </ActionButton>
       <DeleteUserDialog
         user={open ? user : null}
         onClose={() => setOpen(false)}

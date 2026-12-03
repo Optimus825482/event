@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useId, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { effectiveTableSize } from "../editor/geometry";
@@ -78,28 +79,24 @@ export function TableAttributesSection({ tables, allTables, readOnly, floorLocke
   return (
     <section className="space-y-3" aria-label="Masa görünümü">
       <div className="grid grid-cols-2 gap-2">
-        <button
+        <Button
           type="button"
+          variant={allVip ? "warning" : "neutral"}
           aria-pressed={allVip}
           disabled={readOnly}
           onClick={() => update(keys, { isVip: !allVip })}
-          className={`rounded-md border px-2 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${
-            allVip ? "border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200" : "border-input hover:bg-accent"
-          }`}
         >
           {allVip ? "VIP Kaldır" : "VIP Yap"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant={allPinned ? "warning" : "neutral"}
           aria-pressed={allPinned}
           disabled={readOnly}
           onClick={() => update(keys, { isPinned: !allPinned })}
-          className={`rounded-md border px-2 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${
-            allPinned ? "border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200" : "border-input hover:bg-accent"
-          }`}
         >
           {allPinned ? "Kilidi Aç" : "Sabitle"}
-        </button>
+        </Button>
       </div>
       {tables.some((t) => t.isVip) && !allVip ? <p className="text-xs text-muted-foreground">Seçimin bir kısmı VIP.</p> : null}
 
@@ -150,24 +147,14 @@ export function TableAttributesSection({ tables, allTables, readOnly, floorLocke
           onCommit={(size) => update(keys, { size })}
         />
         {customSized ? (
-          <button
-            type="button"
-            disabled={readOnly}
-            className="text-xs underline disabled:opacity-60"
-            onClick={() => update(keys, { size: null })}
-          >
+          <Button type="button" variant="subtle" size="sm" disabled={readOnly} onClick={() => update(keys, { size: null })}>
             Otomatik boyuta dön (kapasiteye göre)
-          </button>
+          </Button>
         ) : null}
         {single ? (
-          <button
-            type="button"
-            disabled={readOnly || targets.length === 0}
-            className="w-full rounded-md border border-input px-2 py-1.5 text-sm hover:bg-accent disabled:opacity-60"
-            onClick={equalize}
-          >
+          <Button type="button" variant="neutral" className="w-full" disabled={readOnly || targets.length === 0} onClick={equalize}>
             Aynı Tip Masaları Eşitle{targets.length > 0 ? ` (${targets.length})` : ""}
-          </button>
+          </Button>
         ) : null}
         <p role="status" className="text-xs text-muted-foreground">
           {notice}

@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { db } from "@/db/client";
@@ -78,9 +78,8 @@ export default async function SalesSiteInsightsPage({
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <PageHeader
-        className="mb-0"
         back={{ href: "/sales-site", label: "Satış Sitesi" }}
-        icon={<BarChart3 className="text-blue-400" />}
+        icon={<ENTITY_ICONS.report className="text-blue-400" />}
         title="Ziyaretçi ve İlgi"
         description="Satış sitesine gelenler, baktıkları etkinlikler ve satışa dönüşüm"
         actions={<PeriodLinks state={state} />}

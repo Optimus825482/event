@@ -1,7 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { sendInvitationEmailAction, whatsappLinkAction } from "../actions";
 import type { Recipient } from "../event-invitation";
 
@@ -40,55 +53,70 @@ export function SendPanel({ recipients, canSend }: { recipients: Recipient[]; ca
     });
   }
 
-  if (recipients.length === 0) {
-    return (
-      <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        Bu etkinlikte davetiye gönderilecek rezervasyon yok.
-      </p>
-    );
-  }
-
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-      {recipients.map((r) => {
-        const state = rows[r.reservationId];
-        const disabled = !canSend || busy === r.reservationId;
-        return (
-          <li key={r.reservationId} className="flex flex-wrap items-center justify-between gap-3 p-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{r.guestName}</p>
-              <p className="text-xs text-muted-foreground">
-                Masa {r.tableLabel} - {STATUS_LABELS[r.status] ?? r.status}
-              </p>
-              {state ? (
-                <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-xs text-green-400" : "text-xs text-red-400"}>
-                  {state.message}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={disabled || !r.hasEmail}
-                title={r.hasEmail ? undefined : "E-posta adresi kayıtlı değil"}
-                onClick={() => void email(r.reservationId)}
-              >
-                E-posta gönder
-              </Button>
-              <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => void whatsapp(r.reservationId)}>
-                WhatsApp bağlantısı
-              </Button>
-              {state?.whatsapp ? (
-                <a href={state.whatsapp} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline-offset-4 hover:underline">
-                  WhatsApp&apos;ta aç
-                </a>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <DataTable
+      label="Davetiye alıcıları"
+      toolbar={<DataTableToolbar title="Alıcılar" icon={<ENTITY_ICONS.invitation />} count={recipients.length} />}
+      minWidth={680}
+      stickyFirst
+    >
+      <DataTableHeader>
+        <DataTableRow>
+          <DataTableHead>Misafir</DataTableHead>
+          <DataTableHead>Masa</DataTableHead>
+          <DataTableHead hideBelow="md">Durum</DataTableHead>
+          <DataTableActionsHead />
+        </DataTableRow>
+      </DataTableHeader>
+      <DataTableBody>
+        {recipients.length === 0 ? (
+          <DataTableEmpty colSpan={4} icon={<ENTITY_ICONS.invitation />} title="Bu etkinlikte davetiye gönderilecek rezervasyon yok." />
+        ) : (
+          recipients.map((r) => {
+            const state = rows[r.reservationId];
+            const disabled = !canSend || busy === r.reservationId;
+            return (
+              <DataTableRow key={r.reservationId}>
+                <DataTableCell primary>
+                  <p className="truncate">{r.guestName}</p>
+                  {state ? (
+                    <p
+                      role={state.ok ? "status" : "alert"}
+                      className={state.ok ? "text-xs font-normal text-emerald-400" : "text-xs font-normal text-red-400"}
+                    >
+                      {state.message}
+                    </p>
+                  ) : null}
+                </DataTableCell>
+                <DataTableCell>{r.tableLabel}</DataTableCell>
+                <DataTableCell hideBelow="md" muted>
+                  {STATUS_LABELS[r.status] ?? r.status}
+                </DataTableCell>
+                <DataTableActions className="[&>div]:gap-2">
+                  <ActionButton
+                    action="send"
+                    size="sm"
+                    variant="neutral"
+                    disabled={disabled || !r.hasEmail}
+                    title={r.hasEmail ? undefined : "E-posta adresi kayıtlı değil"}
+                    onClick={() => void email(r.reservationId)}
+                  >
+                    E-posta gönder
+                  </ActionButton>
+                  <ActionButton action="share" size="sm" disabled={disabled} onClick={() => void whatsapp(r.reservationId)}>
+                    WhatsApp bağlantısı
+                  </ActionButton>
+                  {state?.whatsapp ? (
+                    <a href={state.whatsapp} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-400 underline-offset-4 hover:underline">
+                      WhatsApp&apos;ta aç
+                    </a>
+                  ) : null}
+                </DataTableActions>
+              </DataTableRow>
+            );
+          })
+        )}
+      </DataTableBody>
+    </DataTable>
   );
 }

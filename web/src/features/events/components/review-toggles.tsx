@@ -1,10 +1,13 @@
 "use client";
 
-import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
 import { setEventReviewSettingsAction } from "../actions";
 
 type Props = {
@@ -58,22 +61,20 @@ export function ReviewToggles({ id, reviewEnabled, reviewHistoryVisible, canEdit
   }
 
   return (
-    <section aria-labelledby="review-settings-title" className="rounded-xl border border-slate-700 bg-slate-800/50 p-5">
-      <h2 id="review-settings-title" className="mb-4 flex items-center gap-2 text-lg font-medium text-white">
-        <Star className="h-5 w-5 text-amber-400" aria-hidden />
-        Değerlendirme ayarları
-      </h2>
+    <section aria-labelledby="review-settings-title" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")}>
+      <SectionHeading id="review-settings-title" title="Değerlendirme ayarları" icon={<ENTITY_ICONS.review />} />
       <ul className="space-y-4">
         {OPTIONS.map((option) => (
           <li key={option.key} className="flex items-start justify-between gap-4">
             <div>
-              <label htmlFor={`${id}-${option.key}`} className="text-sm font-medium text-white">
+              <label id={`${id}-${option.key}-label`} htmlFor={`${id}-${option.key}`} className="text-sm font-medium text-white">
                 {option.label}
               </label>
               <p className="text-sm text-slate-400">{option.description}</p>
             </div>
             <Switch
               id={`${id}-${option.key}`}
+              aria-labelledby={`${id}-${option.key}-label`}
               checked={values[option.key]}
               disabled={!canEdit || pending !== null}
               onCheckedChange={(next) => void toggle(option.key, next)}

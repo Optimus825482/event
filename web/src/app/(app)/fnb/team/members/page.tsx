@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Users, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { LeaderNoAccess, LeaderStat } from "@/features/reviews/components/leader-ui";
@@ -19,10 +20,14 @@ export default async function LeaderTeamPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Ekip" description="Takımlarınız ve ekip üyeleriniz" />
+      <PageHeader
+        title="Ekip"
+        description="Takımlarınız ve ekip üyeleriniz"
+        icon={<ENTITY_ICONS.team className="text-cyan-400" />}
+      />
       <div className="mb-6 grid grid-cols-2 gap-4 sm:max-w-md">
         <LeaderStat label="Takım" value={teams.length} icon={<UsersRound className="size-5" />} />
-        <LeaderStat label="Toplam Üye" value={memberCount} icon={<Users className="size-5" />} />
+        <LeaderStat label="Toplam Üye" value={memberCount} icon={<ENTITY_ICONS.team className="size-5" />} />
       </div>
       {teams.length === 0 ? (
         <EmptyState
@@ -31,10 +36,7 @@ export default async function LeaderTeamPage() {
           description="Ekip kaptanı olduğunuz ekipler burada listelenir. Şef ya da kısım sorumlusuysanız değerlendireceğiniz personele etkinlik sayfasından ulaşabilirsiniz."
         />
       ) : (
-        <>
-          <h2 className="mb-3 text-lg font-semibold text-white">Takımlarım</h2>
-          <TeamMemberList teams={teams} />
-        </>
+        <TeamMemberList teams={teams} />
       )}
     </div>
   );

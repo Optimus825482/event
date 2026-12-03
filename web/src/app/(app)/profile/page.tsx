@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Mail, Phone, ShieldCheck, User as UserIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { actorLabel } from "@/components/layout/role-labels";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { displayableAvatar } from "@/features/users/avatar";
@@ -16,7 +18,7 @@ export const metadata: Metadata = { title: "Profilim | EventFlow" };
 
 function Row({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-slate-900/40 px-4 py-3">
+    <div className={cn(SURFACE_INSET, "flex items-center gap-3 px-4 py-3")}>
       <span className="text-slate-400">{icon}</span>
       <div className="min-w-0">
         <p className="text-xs text-slate-400">{label}</p>
@@ -37,14 +39,10 @@ export default async function ProfilePage() {
       <PageHeader
         title="Profilim"
         description="Hesap bilgileriniz, profil fotoğrafınız ve parola ayarları"
-        icon={
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-            <UserIcon className="h-5 w-5" aria-hidden="true" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.user className="text-amber-400" />}
       />
       <div className="space-y-6">
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card>
           <CardHeader>
             <CardTitle>{me.name}</CardTitle>
             <p className="text-sm text-slate-400">
@@ -56,14 +54,14 @@ export default async function ProfilePage() {
             <div className="sm:col-span-2">
               <AvatarUpload image={displayableAvatar(me.image)} name={me.name} />
             </div>
-            <Row icon={<Mail className="h-4 w-4" aria-hidden="true" />} label="E-posta" value={me.email} />
-            <Row icon={<Phone className="h-4 w-4" aria-hidden="true" />} label="Telefon" value={me.phone ?? "Belirtilmemiş"} />
+            <Row icon={<ENTITY_ICONS.email className="size-4" aria-hidden="true" />} label="E-posta" value={me.email} />
+            <Row icon={<ENTITY_ICONS.phone className="size-4" aria-hidden="true" />} label="Telefon" value={me.phone ?? "Belirtilmemiş"} />
           </CardContent>
         </Card>
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-amber-400" aria-hidden="true" />
+              <ENTITY_ICONS.permission className="size-5 text-amber-400" aria-hidden="true" />
               Parola değiştir
             </CardTitle>
           </CardHeader>

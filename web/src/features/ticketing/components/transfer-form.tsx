@@ -1,12 +1,14 @@
 "use client";
 
 import { SALE_CATEGORY_LABELS, type SaleCategory } from "@/domain/seating";
-import { Loader2, Minus, Plus } from "lucide-react";
+import { Loader2, Minus } from "lucide-react";
+import { ACTION_ICONS } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { SURFACE } from "@/components/ui/surface";
 import { useToast } from "@/components/ui/toast";
 import { formatCurrency } from "@/lib/money-format";
 import { cn, formatDate } from "@/lib/utils";
@@ -144,7 +146,7 @@ export function TransferForm({ source, targets }: Props) {
 
   return (
     <div className="space-y-6">
-      <section aria-label="Özet" className="rounded-xl border border-border bg-card p-4">
+      <section aria-label="Özet" className={cn(SURFACE, "p-4")}>
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div className="min-w-0">
             <dt className="text-xs text-muted-foreground">Açık bilet</dt>
@@ -159,7 +161,7 @@ export function TransferForm({ source, targets }: Props) {
         </dl>
       </section>
 
-      <section className="space-y-2 rounded-xl border border-border bg-card p-4">
+      <section className={cn(SURFACE, "space-y-2 p-4")}>
         <h2 className="text-sm font-semibold text-foreground">1. Hedef etkinlik</h2>
         {targets.length === 0 ? (
           <p className="text-sm text-muted-foreground">Şu anda satışta olan başka etkinlik yok.</p>
@@ -180,7 +182,7 @@ export function TransferForm({ source, targets }: Props) {
       </section>
 
       {eventId ? (
-        <section className="space-y-3 rounded-xl border border-border bg-card p-4" aria-busy={loading}>
+        <section className={cn(SURFACE, "space-y-3 p-4")} aria-busy={loading}>
           <div className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
             <h2 className="text-sm font-semibold text-foreground">2. Koltuklar</h2>
             <p
@@ -275,7 +277,7 @@ export function TransferForm({ source, targets }: Props) {
                           onClick={() => setCount(t, sel + 1)}
                           className={cn(chipBase, chipOff)}
                         >
-                          <Plus aria-hidden className="size-4" />
+                          <ACTION_ICONS.create aria-hidden className="size-4" />
                         </button>
                       </div>
                     )}
@@ -288,7 +290,7 @@ export function TransferForm({ source, targets }: Props) {
       ) : null}
 
       {map ? (
-        <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <section className={cn(SURFACE, "space-y-3 p-4")}>
           <p className="text-sm break-words text-muted-foreground">
             Fiyat farkı aranmaz. Ödenen: {formatCurrency(source.amount, source.currency)} · Hedef koltukların liste tutarı:{" "}
             {listTotal !== null ? formatCurrency(listTotal, map.currency) : "—"}
@@ -315,10 +317,15 @@ export function TransferForm({ source, targets }: Props) {
               {submitError}
             </p>
           ) : null}
-          <Button type="button" disabled={picked !== need || submitting} onClick={() => void submit()}>
-            {submitting ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+          <ActionButton
+            action="transfer"
+            variant="default"
+            icon={submitting ? <Loader2 className="size-4 animate-spin" /> : undefined}
+            disabled={picked !== need || submitting}
+            onClick={() => void submit()}
+          >
             Aktarım talebi oluştur
-          </Button>
+          </ActionButton>
         </section>
       ) : null}
     </div>

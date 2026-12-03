@@ -1,13 +1,24 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { type LucideIcon } from "@/components/ui/icons";
 import { useRef, type KeyboardEvent } from "react";
+import {
+  TAB_ACTIVE,
+  TAB_BAR,
+  TAB_BASE,
+  TAB_IDLE,
+} from "@/components/ui/tab-styles";
 import { cn } from "@/lib/utils";
 
-export type ConsoleTabDef<Id extends string> = { id: Id; label: string; icon: LucideIcon };
+export type ConsoleTabDef<Id extends string> = {
+  id: Id;
+  label: string;
+  icon: LucideIcon;
+};
 
 export const tabDomId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
-export const panelDomId = (prefix: string, id: string) => `${prefix}-panel-${id}`;
+export const panelDomId = (prefix: string, id: string) =>
+  `${prefix}-panel-${id}`;
 
 /**
  * Erişilebilir sekme çubuğu (tablist/tab): oklar, Home ve End ile gezinilir; yalnızca etkin sekme
@@ -32,7 +43,8 @@ export function ConsoleTabs<Id extends string>({
     const index = tabs.findIndex((t) => t.id === active);
     let next = index;
     if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "ArrowLeft")
+      next = (index - 1 + tabs.length) % tabs.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = tabs.length - 1;
     else return;
@@ -49,7 +61,7 @@ export function ConsoleTabs<Id extends string>({
       aria-label={label}
       onKeyDown={onKeyDown}
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-      className="grid gap-1 rounded-xl border border-slate-700 bg-slate-800 p-1"
+      className={cn(TAB_BAR, "grid")}
     >
       {tabs.map(({ id, label: text, icon: Icon }) => {
         const selected = id === active;
@@ -68,8 +80,9 @@ export function ConsoleTabs<Id extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
-              selected ? "bg-emerald-600 text-white" : "text-slate-400 hover:bg-slate-700 hover:text-white",
+              TAB_BASE,
+              "w-full",
+              selected ? TAB_ACTIVE.blue : TAB_IDLE,
             )}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />

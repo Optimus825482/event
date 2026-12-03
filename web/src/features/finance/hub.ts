@@ -33,6 +33,16 @@ export type FinanceHubRow = {
   sellableSeats: number;
   /** Satılan bilet / satılabilir sandalye (yüzde). */
   sellThrough: number | null;
+  /** Casino'ya ayrılan masaların toplam kapasitesi (sandalye). */
+  casinoCapacity: number;
+  /** Satılabilir sandalye + Casino kapasitesi. */
+  totalSeats: number;
+  /** Etkin rezervasyonlar FK gereği (reservations_casino_table_fk) yalnızca Casino masalarındadır. */
+  casinoReserved: number;
+  /** Karşılanmış (giriş yapmış) Casino misafiri. */
+  casinoArrived: number;
+  /** Casino rezerve edilen / kapasite (yüzde); kapasite yoksa null. */
+  casinoFillRate: number | null;
   /** Öngörünün dayandığı fiyat; `none` ise fiyat girilmemiştir. */
   priceStatus: FinanceRevenue["projectionBasis"];
   unpaid: string;
@@ -125,6 +135,11 @@ export async function listFinanceHub(
       ticketsSold: core.revenue.ticketsSold,
       sellableSeats: core.revenue.sellableSeats,
       sellThrough: core.metrics.sellThrough,
+      casinoCapacity: core.headcount.casinoCapacity,
+      totalSeats: core.headcount.expected,
+      casinoReserved: core.headcount.casinoReserved,
+      casinoArrived: core.headcount.casinoArrived,
+      casinoFillRate: core.metrics.casino.fillRate,
       priceStatus: core.revenue.projectionBasis,
       unpaid: core.metrics.payables.unpaid,
       overdueCount: core.metrics.payables.overdueCount,

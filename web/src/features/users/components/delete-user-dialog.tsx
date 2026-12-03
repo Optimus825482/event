@@ -46,6 +46,7 @@ export function DeleteUserDialog({ user, onClose, onDeleted }: Props) {
           ? `${user.username} hesabı silinecek ve tüm oturumları kapatılacak. Etkinlik sahibi ya da değerlendiren olarak anılıyorsa kayıt bozulmasın diye hesap anonimleştirilip kalıcı olarak kapatılır. Bu işlem geri alınamaz.`
           : ""
       }
+      action="delete"
       confirmText="Sil"
       variant="destructive"
       loading={pending}

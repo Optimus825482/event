@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { completeAllReviewsAction } from "../actions";
@@ -43,11 +43,11 @@ export function CompleteAllButton({ eventId }: { eventId: string }) {
 
   return (
     <div className="space-y-2">
-      <Button type="button" variant="outline" onClick={() => setOpen(true)} disabled={pending}>
+      <ActionButton action="approve" onClick={() => setOpen(true)} disabled={pending}>
         Tüm taslakları tamamla
-      </Button>
+      </ActionButton>
       {message ? (
-        <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-sm text-destructive" : "text-sm text-emerald-600"}>
+        <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-sm text-destructive" : "text-sm text-emerald-400"}>
           {message.text}
         </p>
       ) : null}
@@ -56,6 +56,7 @@ export function CompleteAllButton({ eventId }: { eventId: string }) {
         onOpenChange={setOpen}
         title="Tüm taslakları tamamla"
         description="Tüm kategorileri puanlanmış taslaklar tamamlanır ve kilitlenir. Eksik puanlı taslaklar olduğu gibi kalır."
+        action="approve"
         confirmText="Tamamla"
         loading={pending}
         onConfirm={() => void run()}

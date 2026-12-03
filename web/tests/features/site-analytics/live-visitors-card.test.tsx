@@ -13,7 +13,7 @@ function summary(o: Partial<SiteLiveSummary> = {}): SiteLiveSummary {
     pageViewsToday: 120,
     checkoutStartsToday: 5,
     paidOrdersToday: 2,
-    topEvents: [{ eventId: EVENT, name: "Yılbaşı Gecesi", views: 17 }],
+    topEvents: [{ eventId: EVENT, name: "Yılbaşı Gecesi", coverImage: null, views: 17 }],
     updatedAt: "2027-06-15T10:00:00.000Z",
     ...o,
   };
@@ -60,6 +60,23 @@ describe("LiveVisitorsCard", () => {
     expect(screen.getByRole("link", { name: "Yılbaşı Gecesi" }).getAttribute("href")).toBe(`/sales-site/${EVENT}`);
     expect(screen.getByRole("link", { name: "Ayrıntılar" }).getAttribute("href")).toBe("/sales-site/insights");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("kapak görseli varsa afişi /api/uploads yolundan çizer", () => {
+    const { container } = render(
+      <LiveVisitorsCard
+        initial={summary({ topEvents: [{ eventId: EVENT, name: "Yılbaşı Gecesi", coverImage: "event/abc.webp", views: 17 }] })}
+      />,
+    );
+    const img = container.querySelector("ol img");
+    expect(img?.getAttribute("src")).toBe("/api/uploads/event/abc.webp");
+    expect(screen.getByRole("link", { name: "Yılbaşı Gecesi" }).getAttribute("href")).toBe(`/sales-site/${EVENT}`);
+  });
+
+  it("kapak görseli yoksa kırık görsel yerine yer tutucu çizer", () => {
+    const { container } = render(<LiveVisitorsCard initial={summary()} />);
+    expect(container.querySelector("ol img")).toBeNull();
+    expect(container.querySelector("ol [data-poster-placeholder]")?.textContent).toBe("Y");
   });
 
   it("veri yokken boş durum gösterir", () => {

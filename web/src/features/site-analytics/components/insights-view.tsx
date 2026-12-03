@@ -1,5 +1,16 @@
-import { BarChart3, CreditCard, Eye, MousePointerClick, Receipt, ShoppingBag, Sparkles, Timer, Users } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { TAB_BAR, tabLinkClass } from "@/components/ui/tab-styles";
 import { SectionTabs } from "@/features/staffing/components/section-tabs";
 import { cn } from "@/lib/utils";
 import type { DataQuality, SiteOverview } from "../overview";
@@ -9,20 +20,13 @@ import {
   Delta,
   EmptyNote,
   ExportLink,
-  firstColClass,
-  focusRing,
   formatDuration,
   formatPercent,
   formatScroll,
-  lastColClass,
   MetricTile,
   numberFormat,
   Panel,
   PERIOD_LABELS,
-  rowClass,
-  TableScroll,
-  tdClass,
-  thClass,
 } from "./report-ui";
 
 // Günlük satırlar zaten yerel takvim günüdür (`YYYY-MM-DD`): UTC öğlesi olarak biçimlenir, bölge kayması olmaz.
@@ -30,6 +34,14 @@ const dayLongFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: 
 const dayShortFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
 const dayNumberFormat = new Intl.DateTimeFormat("tr-TR", { day: "numeric", timeZone: "UTC" });
 const calendarDay = (date: string) => new Date(`${date}T12:00:00Z`);
+
+const TAB_ICONS: Record<InsightTab, ReactNode> = {
+  genel: <SECTION_ICONS.overview />,
+  huni: <SECTION_ICONS.events />,
+  salon: <SECTION_ICONS.tables />,
+  sayfalar: <SECTION_ICONS.content />,
+  trafik: <SECTION_ICONS.traffic />,
+};
 
 const TAB_LABELS: Record<InsightTab, string> = {
   genel: "Genel",
@@ -46,18 +58,15 @@ export function periodLabel(days: InsightDays): string {
 /** Dönem seçici: bağlantılar `?gun=` ile sayfayı yeniden yükler, diğer seçimler korunur; etkin olan `aria-current` taşır. */
 export function PeriodLinks({ state }: { state: InsightsState }) {
   return (
-    <nav aria-label="Dönem" className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-700 bg-slate-900/60 p-1">
+    <nav aria-label="Dönem" className={cn("inline-flex", TAB_BAR)}>
       {INSIGHT_PERIODS.map((days) => (
         <Link
           key={days}
           href={insightsHref(state, { days })}
           aria-current={days === state.days ? "page" : undefined}
-          className={cn(
-            "inline-flex min-h-9 shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors duration-200 ease-out-quint max-sm:min-h-11",
-            focusRing,
-            days === state.days ? "bg-blue-500/20 font-medium text-blue-200" : "text-slate-400 hover:text-slate-200",
-          )}
+          className={tabLinkClass(days === state.days, "blue")}
         >
+          <ENTITY_ICONS.calendar aria-hidden="true" />
           {PERIOD_LABELS[days]}
         </Link>
       ))}
@@ -71,11 +80,11 @@ export function InsightsTabs({ state }: { state: InsightsState }) {
     <SectionTabs
       label="Rapor bölümleri"
       tone="blue"
-      className="mb-0"
       tabs={(Object.keys(TAB_LABELS) as InsightTab[]).map((tab) => ({
         href: insightsHref(state, { tab }),
         label: TAB_LABELS[tab],
         active: tab === state.tab,
+        icon: TAB_ICONS[tab],
       }))}
     />
   );
@@ -112,7 +121,7 @@ export function DailyTrend({ daily, exportUrl }: { daily: SiteOverview["daily"];
   );
 
   return (
-    <Panel id="daily-trend-heading" title="Günlük eğilim" aside={legend}>
+    <Panel id="daily-trend-heading" title="Günlük eğilim" icon={<ENTITY_ICONS.chart />} aside={legend}>
       {max === 0 ? (
         <EmptyNote>Bu dönemde ziyaret kaydı yok.</EmptyNote>
       ) : (
@@ -171,41 +180,33 @@ export function DataQualityPanel({ quality }: { quality: DataQuality }) {
     <Panel
       id="data-quality-heading"
       title="Veri kalitesi"
+      icon={<STATUS_ICONS.info />}
       description="Bu sayfadaki tüm sayılar yalnız insan sayılan kayıtlardan (bot puanı 40'ın altı) hesaplanır. Dışlanan kayıtlar silinmez; aşağıda ayrıca gösterilir."
     >
       {excluded === 0 ? (
         <EmptyNote>Bu dönemde dışlanan kayıt yok.</EmptyNote>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <TableScroll label="Dışlanan kayıtlar">
-            <table className="w-full border-collapse text-sm">
-              <caption className="sr-only">Dışlanan kayıtlar: sınıf başına olay ve tekil ziyaretçi</caption>
-              <thead>
-                <tr className="border-b border-slate-700">
-                  <th scope="col" className={cn(thClass, firstColClass)}>
-                    Sınıf
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Olay
-                  </th>
-                  <th scope="col" className={cn(thClass, lastColClass)}>
-                    Ziyaretçi
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {classes.map((item) => (
-                  <tr key={item.key} className={rowClass}>
-                    <th scope="row" className={cn("py-2.5 pr-3 font-normal text-slate-100", firstColClass)}>
-                      {item.label} <span className="text-xs text-slate-500">({item.range})</span>
-                    </th>
-                    <td className={tdClass}>{numberFormat.format(item.events)}</td>
-                    <td className={cn(tdClass, lastColClass)}>{numberFormat.format(item.visitors)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
+          <DataTable label="Dışlanan kayıtlar" embedded minWidth="20rem" stickyFirst>
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Sınıf</DataTableHead>
+                <DataTableHead numeric>Olay</DataTableHead>
+                <DataTableHead numeric>Ziyaretçi</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
+              {classes.map((item) => (
+                <DataTableRow key={item.key}>
+                  <DataTableCell primary>
+                    {item.label} <span className="text-xs font-normal text-muted-foreground">({item.range})</span>
+                  </DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(item.events)}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(item.visitors)}</DataTableCell>
+                </DataTableRow>
+              ))}
+            </DataTableBody>
+          </DataTable>
           <div className="min-w-0">
             <h3 className="mb-2 text-xs font-medium tracking-wide text-slate-400 uppercase">En sık nedenler</h3>
             {quality.reasons.length === 0 ? (
@@ -247,7 +248,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint={`${numberFormat.format(now.newVisitors)} yeni · ${numberFormat.format(now.returningVisitors)} geri dönen`}
           delta={delta(now.visitors, before.visitors)}
           tone="blue"
-          icon={<Users aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.team aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Oturum"
@@ -267,7 +268,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint="Tüm sayfalar"
           delta={delta(now.pageViews, before.pageViews)}
           tone="cyan"
-          icon={<Eye aria-hidden="true" className={icon} />}
+          icon={<ACTION_ICONS.view aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Etkileşimli ziyaret"
@@ -275,7 +276,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint={`Ort. ilgi ${formatDuration(now.avgEngagedMs)} · kaydırma ${formatScroll(now.avgScrollPct)}`}
           delta={engagedRate !== null && previousEngagedRate !== null ? delta(engagedRate, previousEngagedRate) : undefined}
           tone="cyan"
-          icon={<Timer aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.time aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Etkinlik görüntüleme"
@@ -283,7 +284,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint={`${numberFormat.format(now.planOpens)} plan açıldı`}
           delta={delta(now.eventViews, before.eventViews)}
           tone="purple"
-          icon={<BarChart3 aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.report aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Koltuk seçimi"
@@ -291,7 +292,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint="Planda yapılan seçimler"
           delta={delta(now.seatSelects, before.seatSelects)}
           tone="amber"
-          icon={<MousePointerClick aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.session aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Ödemeye başlayan"
@@ -299,7 +300,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint="Ödeme adımına geçiş"
           delta={delta(now.checkoutStarts, before.checkoutStarts)}
           tone="amber"
-          icon={<CreditCard aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.payment aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Satın alan ziyaretçi"
@@ -307,7 +308,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint="Bilet sayfasına ulaşan tekil ziyaretçi"
           delta={delta(now.purchasers, before.purchasers)}
           tone="emerald"
-          icon={<ShoppingBag aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.order aria-hidden="true" className={icon} />}
         />
         <MetricTile
           label="Ödenen sipariş"
@@ -315,7 +316,7 @@ export function OverviewTab({ overview, state }: { overview: SiteOverview; state
           hint="Sipariş sayısı (ziyaretçi değil)"
           delta={delta(now.paidOrders, before.paidOrders)}
           tone="emerald"
-          icon={<Receipt aria-hidden="true" className={icon} />}
+          icon={<ENTITY_ICONS.invoice aria-hidden="true" className={icon} />}
         />
       </section>
 

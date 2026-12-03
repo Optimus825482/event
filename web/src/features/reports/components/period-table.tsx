@@ -1,4 +1,6 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { ArchiveTable } from "@/features/archive/components/archive-table";
 import { NetAmount } from "@/features/archive/components/net-amount";
 import { DEMO_NOTICE, formatMoney, formatRate } from "@/features/archive/format";
@@ -13,43 +15,35 @@ export function PeriodTable({ report }: { report: PeriodReport }) {
   return (
     <div className="space-y-6">
       <ArchiveTable items={report.rows} caption="Dönem raporu" />
-      <section aria-labelledby="period-totals" className="space-y-2">
-        <h2 id="period-totals" className="text-lg font-medium text-foreground">
-          Para birimi başına toplamlar
-        </h2>
-        <Table>
-          <caption className="sr-only">Para birimi başına toplamlar</caption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Para birimi</TableHead>
-              <TableHead scope="col" className="text-right">Etkinlik</TableHead>
-              <TableHead scope="col" className="text-right">Satılan bilet</TableHead>
-              <TableHead scope="col" className="text-right">Bilet geliri</TableHead>
-              <TableHead scope="col" className="text-right">Net (gerçekleşen)</TableHead>
-              <TableHead scope="col" className="text-right">Doluluk</TableHead>
-              <TableHead scope="col" className="text-right">Katılım</TableHead>
-              <TableHead scope="col" className="text-right">No-show</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {report.totals.map((t) => (
-              <TableRow key={t.currency}>
-                <TableCell className="font-medium text-foreground">{t.currency}</TableCell>
-                <TableCell className="text-right tabular-nums text-foreground">{t.eventCount}</TableCell>
-                <TableCell className="text-right tabular-nums text-foreground">{t.ticketsSold}</TableCell>
-                <TableCell className="whitespace-nowrap text-right tabular-nums text-foreground">
-                  {formatMoney(t.ticketRevenue, t.currency)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <NetAmount amount={t.netActual} currency={t.currency} />
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-foreground">{formatRate(t.rates.occupancy)}</TableCell>
-                <TableCell className="text-right tabular-nums text-foreground">{formatRate(t.rates.attendance)}</TableCell>
-                <TableCell className="text-right tabular-nums text-foreground">{formatRate(t.rates.noShow)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <section aria-labelledby="period-totals" className="space-y-3">
+        <SectionHeading id="period-totals" title="Para birimi başına toplamlar" icon={<ENTITY_ICONS.revenue />} />
+        <SimpleDataTable
+          label="Para birimi başına toplamlar"
+          minWidth={720}
+          rows={report.totals}
+          rowKey="currency"
+          columns={[
+            { key: "currency", header: "Para birimi", cell: (t) => t.currency },
+            { key: "eventCount", header: "Etkinlik", numeric: true, cell: (t) => t.eventCount },
+            { key: "ticketsSold", header: "Satılan bilet", numeric: true, cell: (t) => t.ticketsSold },
+            {
+              key: "ticketRevenue",
+              header: "Bilet geliri",
+              numeric: true,
+              cellClassName: "whitespace-nowrap",
+              cell: (t) => formatMoney(t.ticketRevenue, t.currency),
+            },
+            {
+              key: "netActual",
+              header: "Net (gerçekleşen)",
+              numeric: true,
+              cell: (t) => <NetAmount amount={t.netActual} currency={t.currency} />,
+            },
+            { key: "occupancy", header: "Doluluk", numeric: true, cell: (t) => formatRate(t.rates.occupancy) },
+            { key: "attendance", header: "Katılım", numeric: true, cell: (t) => formatRate(t.rates.attendance) },
+            { key: "noShow", header: "No-show", numeric: true, cell: (t) => formatRate(t.rates.noShow) },
+          ]}
+        />
         {hasDemo ? (
           <div className="rounded-lg border border-amber-700 p-3 text-sm text-amber-900 dark:border-amber-400 dark:text-amber-200">
             <p className="font-medium">{DEMO_NOTICE}</p>

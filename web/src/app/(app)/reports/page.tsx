@@ -1,7 +1,8 @@
-import { Archive, BarChart3, Calendar, Coins, FileDown, Ticket, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { SummaryTile } from "@/components/layout/summary-tile";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -50,26 +51,26 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
           label: "Etkinlik",
           value: String(report.totals.reduce((sum, t) => sum + t.eventCount, 0)),
           tone: "blue",
-          icon: <Calendar aria-hidden className="size-5" />,
+          icon: <ENTITY_ICONS.calendar aria-hidden className="size-5" />,
         },
         ...report.totals.slice(0, 3).flatMap((t) => [
           {
             label: `Satılan bilet (${t.currency})`,
             value: String(t.ticketsSold),
             tone: "emerald" as const,
-            icon: <Ticket aria-hidden className="size-5" />,
+            icon: <ENTITY_ICONS.ticket aria-hidden className="size-5" />,
           },
           {
             label: `Bilet geliri (${t.currency})`,
             value: formatMoney(t.ticketRevenue, t.currency),
             tone: "purple" as const,
-            icon: <Coins aria-hidden className="size-5" />,
+            icon: <ENTITY_ICONS.budget aria-hidden className="size-5" />,
           },
           {
             label: `Net gerçekleşen (${t.currency})`,
             value: formatMoney(t.netActual, t.currency),
             tone: "amber" as const,
-            icon: <TrendingUp aria-hidden className="size-5" />,
+            icon: <ENTITY_ICONS.revenue aria-hidden className="size-5" />,
           },
         ]),
       ]
@@ -79,27 +80,25 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <PageHeader
         className="mb-0"
-        icon={<BarChart3 className="text-blue-400" />}
+        icon={<ENTITY_ICONS.report className="text-blue-400" />}
         title="Raporlar"
         description="Dönem raporu (etkinlik tarihine göre)"
         actions={
           <>
             {/* Arşiv de `archive:view` ister; bu sayfaya ulaşan kullanıcı onu da görür. */}
-            <Link className={cn(buttonVariants({ variant: "outline" }), "gap-2")} href="/archive">
-              <Archive aria-hidden className="size-4" />
+            <ActionButton action="open" href="/archive" label="Arşiv">
               Arşiv
-            </Link>
+            </ActionButton>
             {report ? (
-              <a className={cn(buttonVariants({ variant: "secondary" }), "gap-2")} href={exportHref}>
-                <FileDown aria-hidden className="size-4" />
-                Excel&apos;e aktar
-              </a>
+              <ActionButton action="export" asChild label="Excel'e aktar">
+                <a href={exportHref} />
+              </ActionButton>
             ) : null}
           </>
         }
       />
 
-      <section aria-label="Dönem seçimi" className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section aria-label="Dönem seçimi" className={cn(SURFACE, SURFACE_PADDING.md)}>
         <PeriodForm from={input.from} to={input.to} chips={chips} template={template?.id} errorId={errors.length > 0 ? "period-error" : undefined} />
         {usedDefault ? (
           <p className="mt-3 text-xs text-muted-foreground">
@@ -131,11 +130,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
         {built && template ? (
           <>
             <div>
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {DEPARTMENT_LABELS[template.department]}
               </p>
-              <h2 className="text-lg font-medium text-foreground">{template.title}</h2>
-              <p className="text-sm text-muted-foreground">{template.description}</p>
+              <SectionHeading title={template.title} icon={<ENTITY_ICONS.report />} description={template.description} />
             </div>
             <TemplateTable report={built} />
           </>

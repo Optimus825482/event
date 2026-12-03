@@ -1,14 +1,13 @@
-import { Archive, BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton, ActionIcon, actionLinkClass } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { ArchiveTable } from "@/features/archive/components/archive-table";
 import { listArchives } from "@/features/archive/read";
 import { requirePolicyActor } from "@/features/auth/permissions";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Arşiv | EventFlow" };
 
@@ -38,36 +37,45 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
     list = await listArchives(db, actor, { search: q, page: totalPages });
   }
 
+  const searchForm = (
+    <form action="/archive" method="get" role="search" className="flex gap-2">
+      <input
+        type="search"
+        name="q"
+        defaultValue={q}
+        placeholder="Etkinlik veya sanatçı ara"
+        aria-label="Arşivde ara"
+        className="h-10 w-full max-w-md rounded-lg border border-slate-500 bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+      />
+      <ActionButton action="search" type="submit" />
+      {q ? (
+        <Link href="/archive" className={actionLinkClass("clear")}>
+          <ActionIcon action="clear" />
+          Temizle
+        </Link>
+      ) : null}
+    </form>
+  );
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title="Arşiv"
         description="Tamamlanan etkinliklerin anlık görüntüsü"
-        icon={<Archive className="size-8 text-blue-400" aria-hidden />}
+        icon={<ENTITY_ICONS.archive className="size-8 text-blue-400" aria-hidden />}
         actions={
           // Dönem raporları da `archive:view` ister; bu sayfaya ulaşan kullanıcı onu da görür.
-          <Link href="/reports" className={cn(buttonVariants({ variant: "outline" }), "gap-2")}>
-            <BarChart3 aria-hidden className="size-4" />
+          <Link href="/reports" className={actionLinkClass("open")}>
+            <ENTITY_ICONS.report aria-hidden />
             Dönem raporları
           </Link>
         }
       />
-      <form action="/archive" method="get" role="search" className="flex gap-2">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Etkinlik veya sanatçı ara"
-          aria-label="Arşivde ara"
-          className="h-10 w-full max-w-md rounded-lg border border-slate-500 bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/40"
-        />
-        <button type="submit" className={buttonVariants({ variant: "secondary" })}>
-          Ara
-        </button>
-      </form>
       {list.items.length === 0 ? (
+        <>
+        {searchForm}
         <EmptyState
-          icon={<Archive aria-hidden />}
+          icon={<ENTITY_ICONS.archive aria-hidden />}
           title={q ? "Aramayla eşleşen arşiv kaydı yok" : list.total > 0 ? "Bu sayfada kayıt yok" : "Henüz arşivlenmiş etkinlik yok"}
           description={
             q
@@ -75,29 +83,36 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
               : "Etkinlik tamamlandığında anlık görüntüsü ve raporu burada görünür."
           }
         />
+        </>
       ) : (
-        <>
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <ArchiveTable items={list.items} caption="Arşivlenmiş etkinlikler" pdfDepartment="entertainment" />
-          </div>
-          <nav aria-label="Sayfalama" className="flex items-center justify-between text-sm">
+        <ArchiveTable
+          items={list.items}
+          caption="Arşivlenmiş etkinlikler"
+          title="Arşivlenmiş etkinlikler"
+          pdfDepartment="entertainment"
+          toolbarActions={searchForm}
+          footer={
+          <nav aria-label="Sayfalama" className="flex items-center justify-between px-4 py-3 text-sm">
             <span className="text-muted-foreground">
               {list.total} kayıt, sayfa {list.page}/{totalPages}
             </span>
             <span className="flex gap-2">
               {list.page > 1 ? (
-                <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={pageHref(q, list.page - 1)}>
+                <Link className={actionLinkClass("back", { size: "sm" })} href={pageHref(q, list.page - 1)}>
+                  <ActionIcon action="back" />
                   Önceki
                 </Link>
               ) : null}
               {list.page < totalPages ? (
-                <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={pageHref(q, list.page + 1)}>
+                <Link className={actionLinkClass("next", { size: "sm" })} href={pageHref(q, list.page + 1)}>
                   Sonraki
+                  <ActionIcon action="next" />
                 </Link>
               ) : null}
             </span>
           </nav>
-        </>
+          }
+        />
       )}
     </div>
   );

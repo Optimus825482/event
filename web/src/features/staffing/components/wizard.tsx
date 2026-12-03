@@ -1,9 +1,12 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, ClipboardList, FolderOpen, Layers, Sofa, UserCog, UserPlus, Users } from "lucide-react";
+import { Check, ClipboardList, FolderOpen, Layers, Sofa, UserCog } from "lucide-react";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
+import { TAB_ACTIVE, TAB_BAR, TAB_BASE, TAB_IDLE } from "@/components/ui/tab-styles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import type { TeamOrganizationData } from "../queries";
@@ -29,9 +32,9 @@ import { TutorialDialog } from "./tutorial-dialog";
 const STEP_ICONS: Record<WizardStepId, ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
   groups: Layers,
   loca: Sofa,
-  teams: Users,
+  teams: ENTITY_ICONS.team,
   assignments: UserCog,
-  extra: UserPlus,
+  extra: ENTITY_ICONS.walkIn,
   summary: ClipboardList,
 };
 
@@ -64,39 +67,28 @@ function Stepper({ current, onSelect }: { current: WizardStepId; onSelect: (id: 
   }, [current]);
   return (
     <nav ref={nav} aria-label="Sihirbaz adımları" className="overflow-x-auto">
-      <ol className="mx-auto flex w-max items-start">
+      <ol className={cn(TAB_BAR, "mx-auto flex w-max max-w-none overflow-visible")}>
         {WIZARD_STEPS.map((s, i) => {
           const active = i === index;
           const done = i < index;
           const Icon = STEP_ICONS[s.id];
           return (
-            <li key={s.id} className="flex items-start">
+            <li key={s.id} className="flex">
               <button
                 type="button"
                 onClick={() => onSelect(s.id)}
                 aria-current={active ? "step" : undefined}
-                className="flex w-20 flex-col items-center gap-1 text-center sm:w-32"
+                title={s.description}
+                className={cn(
+                  TAB_BASE,
+                  active ? TAB_ACTIVE.blue : done ? "border-transparent bg-green-700 text-white shadow-control hover:bg-green-600" : TAB_IDLE,
+                )}
               >
-                <span
-                  className={cn(
-                    "flex size-10 items-center justify-center rounded-full border-2 transition-colors duration-150 sm:size-12",
-                    done ? "border-green-600 bg-green-600" : active ? "border-blue-600 bg-blue-600" : "border-slate-600 bg-slate-800",
-                  )}
-                >
-                  {done ? (
-                    <Check aria-hidden className="size-5 text-white" />
-                  ) : (
-                    <Icon aria-hidden className={cn("size-5", active ? "text-white" : "text-slate-400")} />
-                  )}
-                </span>
-                <span className={cn("text-xs font-medium sm:text-sm", active ? "text-white" : "text-slate-400")}>
+                {done ? <Check aria-hidden /> : <Icon aria-hidden />}
+                <span>
                   {i + 1}. {s.title}
                 </span>
-                <span className="hidden text-xs text-slate-500 lg:block">{s.description}</span>
               </button>
-              {i < WIZARD_STEPS.length - 1 ? (
-                <span aria-hidden className={cn("mt-5 h-0.5 w-4 sm:mt-6 sm:w-10", done ? "bg-green-600" : "bg-slate-700")} />
-              ) : null}
             </li>
           );
         })}
@@ -138,7 +130,7 @@ function WizardBody({ data }: { data: TeamOrganizationData }) {
           <TutorialDialog />
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
+              <Button variant="neutral" size="sm">
                 <FolderOpen aria-hidden className="size-4" />
                 Şablonlar
               </Button>
@@ -168,27 +160,24 @@ function WizardBody({ data }: { data: TeamOrganizationData }) {
       {step === "summary" ? <SummaryStep eventId={eventId} readOnly={readOnly} sectionHeads={data.organization.sectionHeads} /> : null}
 
       <div className="flex justify-between">
-        <Button
-          variant="outline"
+        <ActionButton
+          action="back"
           disabled={index <= 0}
           onClick={() => {
             const prev = WIZARD_STEPS[index - 1];
             if (prev) changeStep(prev.id);
           }}
         >
-          <ChevronLeft aria-hidden className="size-4" />
           Geri
-        </Button>
-        <Button
+        </ActionButton>
+        <ActionButton
+          action="next"
           disabled={index >= WIZARD_STEPS.length - 1}
           onClick={() => {
             const next = WIZARD_STEPS[index + 1];
             if (next) changeStep(next.id);
           }}
-        >
-          İleri
-          <ChevronRight aria-hidden className="size-4" />
-        </Button>
+        />
       </div>
     </div>
   );

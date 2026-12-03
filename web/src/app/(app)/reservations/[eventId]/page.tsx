@@ -1,9 +1,9 @@
-import { ArrowLeft, FileSpreadsheet, FileText, LayoutGrid, Plus, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton, actionLinkClass } from "@/components/ui/actions";
+import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { RESERVATION_STATUSES, type ReservationStatus } from "@/domain/reservation-status";
 import { can } from "@/features/auth/policy";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
@@ -15,6 +15,7 @@ import { ReservationList } from "@/features/reservations/components/reservation-
 import { ReservationMap } from "@/features/reservations/components/reservation-map";
 import { RESERVATION_STATUS_LABELS } from "@/features/reservations/labels";
 import { loadInvitationRecipients, loadReservationList, loadReservationMap } from "@/features/reservations/queries";
+import { SectionTabs } from "@/features/staffing/components/section-tabs";
 import { AutoRefresh } from "@/features/realtime/components/auto-refresh";
 import { cn } from "@/lib/utils";
 import { isAdmin } from "@/features/auth/scope";
@@ -71,49 +72,38 @@ export default async function EventReservationsPage({ params, searchParams }: { 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AutoRefresh eventId={eventId} />
-      <Link href="/reservations" className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white">
-        <ArrowLeft className="size-4" />
-        Rezervasyonlar
-      </Link>
       <PageHeader
         className="mb-0"
         title={event.name}
         description={`${dateFormat.format(event.startsAt)} · ${EVENT_STATUS_LABELS[event.status]}${event.reservationEnabled ? "" : " · Rezervasyona kapalı"}`}
-        icon={<Ticket className="size-8 text-purple-400" />}
+        icon={<ENTITY_ICONS.reservation className="text-purple-400" />}
+        back={{ href: "/reservations", label: "Rezervasyonlar" }}
         actions={
           <>
             {canEdit && event.status === "completed" ? (
               <MarkNoShowsButton eventId={event.id} candidates={statusCounts.pending + statusCounts.confirmed} />
             ) : null}
             {recipients ? <InvitationDialog recipients={recipients} canSend={can(actor, "invitations", "edit")} /> : null}
-            <Link href={`/reservations/${eventId}/allocation`} className={buttonVariants({ variant: "outline" })}>
-              <LayoutGrid />
+            <Link href={`/reservations/${eventId}/allocation`} className={actionLinkClass("open")}>
+              <ENTITY_ICONS.table aria-hidden />
               Masa tahsisi
             </Link>
-            <a
-              href={`/api/reports/organization/${eventId}/pdf?departman=casino`}
-              aria-label={`${event.name} Casino raporu (PDF)`}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <FileText />
-              Rapor indir
-            </a>
+            <ActionButton action="download" label="Rapor indir" asChild>
+              <a
+                href={`/api/reports/organization/${eventId}/pdf?departman=casino`}
+                aria-label={`${event.name} Casino raporu (PDF)`}
+              />
+            </ActionButton>
             {canCreate ? (
-              <Link href={`/import/reservations/${eventId}`} className={buttonVariants({ variant: "outline" })}>
-                <FileSpreadsheet />
+              <Link href={`/import/reservations/${eventId}`} className={actionLinkClass("upload")}>
+                <ACTION_ICONS.upload aria-hidden />
                 Excel&apos;den içe aktar
               </Link>
             ) : null}
             {bookable && canCreate ? (
-              <Link
-                href={`/reservations/${eventId}/new`}
-                className={buttonVariants({
-                  className: "bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-500 hover:to-violet-500",
-                })}
-              >
-                <Plus />
+              <ActionButton action="create" href={`/reservations/${eventId}/new`}>
                 Yeni rezervasyon
-              </Link>
+              </ActionButton>
             ) : null}
           </>
         }
@@ -128,28 +118,15 @@ export default async function EventReservationsPage({ params, searchParams }: { 
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Görünüm" className="flex gap-2 text-sm">
-          {[
-            { view: "list", label: "Liste", href: `/reservations/${eventId}` },
-            { view: "map", label: "Harita", href: `/reservations/${eventId}?view=map` },
-          ].map((tab) => {
-            const active = (tab.view === "map") === mapView;
-            return (
-              <Link
-                key={tab.view}
-                href={tab.href}
-                aria-current={active ? "page" : undefined}
-                className={buttonVariants({
-                  variant: active ? "default" : "outline",
-                  size: "sm",
-                  className: active ? "bg-purple-600 text-white hover:bg-purple-500" : undefined,
-                })}
-              >
-                {tab.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <SectionTabs
+          label="Görünüm"
+          tone="blue"
+          className="mb-0 inline-flex"
+          tabs={[
+            { href: `/reservations/${eventId}`, label: "Liste", active: !mapView, icon: <SECTION_ICONS.list /> },
+            { href: `/reservations/${eventId}?view=map`, label: "Harita", active: mapView, icon: <SECTION_ICONS.organization /> },
+          ]}
+        />
         <ul className="flex flex-wrap gap-2 text-sm" aria-label="Durum sayıları">
           {RESERVATION_STATUSES.map((s) => (
             <li key={s}>
@@ -183,19 +160,19 @@ export default async function EventReservationsPage({ params, searchParams }: { 
               className="h-10 min-w-0 flex-1 basis-56 rounded-lg border border-slate-700 bg-slate-800/50 px-3 text-base text-white placeholder:text-slate-500 focus:border-purple-500/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 md:text-sm"
             />
             {activeStatus ? <input type="hidden" name="status" value={activeStatus} /> : null}
-            <button type="submit" className={buttonVariants({ variant: "outline" })}>
+            <ActionButton action="filter" type="submit">
               Süz
-            </button>
+            </ActionButton>
             {activeStatus ? (
-              <Link href={href({ status: undefined })} className={buttonVariants({ variant: "ghost" })}>
+              <ActionButton action="clear" href={href({ status: undefined })}>
                 Süzgeci temizle
-              </Link>
+              </ActionButton>
             ) : null}
           </form>
 
           {items.length === 0 ? (
             <EmptyState
-              icon={<Ticket />}
+              icon={<ENTITY_ICONS.reservation />}
               title={q || status ? "Aramaya uyan rezervasyon yok." : "Bu etkinlikte henüz rezervasyon yok."}
             />
           ) : (

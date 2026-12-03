@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Ticket } from "lucide-react";
-import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { can } from "@/features/auth/policy";
 import { ReservationForm } from "@/features/reservations/components/reservation-form";
 import { loadNewReservationPage } from "@/features/reservations/queries";
 import { isAdmin } from "@/features/auth/scope";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Yeni rezervasyon | EventFlow" };
 
@@ -25,33 +26,28 @@ export default async function NewReservationPage({ params, searchParams }: { par
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-3">
-        <Link href={`/reservations/${eventId}`} className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white">
-          <ArrowLeft className="size-4" />
-          {event.name}
-        </Link>
-        <PageHeader
-          className="mb-0"
-          title="Yeni rezervasyon"
-          description={`${freeCount} / ${tables.length} masa boş`}
-          icon={<Ticket className="size-8 text-purple-400" />}
-        />
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={{ href: `/reservations/${eventId}`, label: event.name }}
+        title="Yeni rezervasyon"
+        description={`${freeCount} / ${tables.length} masa boş`}
+        icon={<ENTITY_ICONS.reservation className="text-purple-400" />}
+      />
 
       {!can(actor, "reservations", "create") ? (
         <p role="alert" className="text-sm text-destructive">
           Rezervasyon oluşturma yetkiniz yok.
         </p>
       ) : !bookable ? (
-        <p role="alert" className="rounded-md border border-border p-4 text-sm">
+        <p role="alert" className={cn(SURFACE, SURFACE_PADDING.md, "text-sm")}>
           Bu etkinlik şu anda rezervasyona açık değil (yalnızca yayında veya devam eden ve rezervasyonu açık etkinlikler).
         </p>
       ) : !hasCasinoTables ? (
-        <div role="status" className="space-y-3 rounded-md border border-border p-4 text-sm">
+        <div role="status" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3 text-sm")}>
           <p>Casino&apos;ya ayrılmış masa yok. Önce masa tahsisi yapın.</p>
-          <Link href={`/reservations/${eventId}/allocation`} className={buttonVariants({ variant: "outline" })}>
+          <ActionButton action="open" href={`/reservations/${eventId}/allocation`}>
             Masa tahsisi
-          </Link>
+          </ActionButton>
         </div>
       ) : (
         <>
@@ -64,9 +60,9 @@ export default async function NewReservationPage({ params, searchParams }: { par
                 aria-label="Misafir ara"
                 className="min-w-64 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
               />
-              <button type="submit" className={buttonVariants({ variant: "outline" })}>
+              <ActionButton action="search" type="submit">
                 Misafir ara
-              </button>
+              </ActionButton>
             </form>
           ) : null}
           {customerQ && customerResults.length === 0 ? (

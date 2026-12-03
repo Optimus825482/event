@@ -1,10 +1,20 @@
-import { CalendarClock, CalendarDays, FileDown, Users, UsersRound } from "lucide-react";
+import { CalendarClock, FileDown, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionHeading } from "@/components/layout/section-heading";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+  SimpleDataTable,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -13,10 +23,9 @@ import { listDepartmentEvents, type DepartmentEventRow } from "@/features/events
 import { StageBadge } from "@/features/planning/components/stage-badge";
 import { LeaderStat, Panel, SectionTitle, TrendText } from "@/features/reviews/components/leader-ui";
 import { getLeaderReport } from "@/features/reviews/leader-queries";
-import { fnbReportHref } from "@/features/staffing/components/fnb-event-row";
+import { FnbReportButton } from "@/features/staffing/components/fnb-event-row";
 import { canOpenLeaderSection } from "@/features/staffing/team-sections";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Raporlar | Food & Beverage | EventFlow" };
 
@@ -35,7 +44,11 @@ export default async function FnbReportsPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Raporlar" description="Takım göstergeleri ve etkinlik bazında antetli raporlar" />
+      <PageHeader
+        title="Raporlar"
+        description="Takım göstergeleri ve etkinlik bazında antetli raporlar"
+        icon={<ENTITY_ICONS.report className="text-cyan-400" />}
+      />
       <div className="space-y-8">
         {canSummary ? <TeamSummary actor={actor} /> : null}
         {canPdf ? <EventReports actor={actor} /> : null}
@@ -48,18 +61,16 @@ async function TeamSummary({ actor }: { actor: Actor }) {
   const report = await getLeaderReport(db, actor);
   return (
     <section aria-labelledby="takim-ozeti" className="space-y-6">
-      <h2 id="takim-ozeti" className="text-lg font-semibold text-white">
-        Takım özeti
-      </h2>
+      <SectionHeading id="takim-ozeti" title="Takım özeti" icon={<ENTITY_ICONS.team />} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <LeaderStat label="Toplam Takım" value={report.teamCount} icon={<UsersRound className="size-5" />} />
-        <LeaderStat label="Ekip Üyesi" value={report.memberCount} icon={<Users className="size-5" />} />
+        <LeaderStat label="Ekip Üyesi" value={report.memberCount} icon={<ENTITY_ICONS.team className="size-5" />} />
         <LeaderStat
           label="Yaklaşan Etkinlik"
           value={report.upcomingEventCount}
           icon={<CalendarClock className="size-5" />}
         />
-        <LeaderStat label="Atanan Etkinlik" value={report.eventCount} icon={<CalendarDays className="size-5" />} />
+        <LeaderStat label="Atanan Etkinlik" value={report.eventCount} icon={<ENTITY_ICONS.event className="size-5" />} />
       </div>
 
       {report.teamCount === 0 ? (
@@ -69,32 +80,35 @@ async function TeamSummary({ actor }: { actor: Actor }) {
         />
       ) : (
         <>
-          <Panel>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Takım</TableHead>
-                  <TableHead>Etkinlik</TableHead>
-                  <TableHead className="text-right">Üye</TableHead>
-                  <TableHead className="text-right">Değerlendirilen</TableHead>
-                  <TableHead className="text-right">Ortalama puan (0-100)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {report.rows.map((row) => (
-                  <TableRow key={row.teamId}>
-                    <TableCell className="font-medium">{row.teamName}</TableCell>
-                    <TableCell>{row.eventName ?? "Genel ekip"}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.memberCount}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.reviewedCount}/{row.memberCount}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{row.averageScore ?? "-"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Panel>
+          <DataTable
+            label="Takım özeti"
+            minWidth={640}
+            stickyFirst
+            toolbar={<DataTableToolbar title="Takımlar" icon={<ENTITY_ICONS.team />} count={report.rows.length} />}
+          >
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Takım</DataTableHead>
+                <DataTableHead>Etkinlik</DataTableHead>
+                <DataTableHead numeric>Üye</DataTableHead>
+                <DataTableHead numeric>Değerlendirilen</DataTableHead>
+                <DataTableHead numeric>Ortalama puan (0-100)</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
+              {report.rows.map((row) => (
+                <DataTableRow key={row.teamId}>
+                  <DataTableCell primary>{row.teamName}</DataTableCell>
+                  <DataTableCell>{row.eventName ?? "Genel ekip"}</DataTableCell>
+                  <DataTableCell numeric>{row.memberCount}</DataTableCell>
+                  <DataTableCell numeric>
+                    {row.reviewedCount}/{row.memberCount}
+                  </DataTableCell>
+                  <DataTableCell numeric>{row.averageScore ?? "-"}</DataTableCell>
+                </DataTableRow>
+              ))}
+            </DataTableBody>
+          </DataTable>
           <div className="grid gap-4 sm:grid-cols-3">
             <LeaderStat label="Ortalama Puan (0-100)" value={report.averageScore ?? "-"} />
             <LeaderStat label="Tamamlanan Değerlendirme" value={report.reviewCount} />
@@ -124,14 +138,12 @@ async function EventReports({ actor }: { actor: Actor }) {
 
   return (
     <section aria-labelledby="etkinlik-raporlari" className="space-y-4">
-      <div>
-        <h2 id="etkinlik-raporlari" className="text-lg font-semibold text-white">
-          Etkinlik raporları
-        </h2>
-        <p className="text-sm text-slate-400">
-          Personel, ekip, servis noktası ve değerlendirme özetini içeren antetli PDF.
-        </p>
-      </div>
+      <SectionHeading
+        id="etkinlik-raporlari"
+        title="Etkinlik raporları"
+        icon={<SECTION_ICONS.list />}
+        description="Personel, ekip, servis noktası ve değerlendirme özetini içeren antetli PDF."
+      />
       {empty ? (
         <EmptyState
           icon={<FileDown aria-hidden />}
@@ -159,35 +171,36 @@ function EventReportList({
 }) {
   if (list.length === 0) return null;
   return (
-    <Panel>
-      <h3 className="mb-3 font-medium text-white">{title}</h3>
-      <ul className="divide-y divide-slate-700/70">
-        {list.map((event) => (
-          <li key={event.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <p className="min-w-0 truncate font-medium text-white" title={event.name}>{event.name}</p>
-                <StageBadge stage={event.planningStage} status={event.status} />
-              </div>
-              <p className="text-sm text-slate-400">
-                {dateFormat.format(event.startsAt)} · {event.tableCount} masa · {event.teamCount} ekip
-              </p>
-            </div>
-            <a
-              href={fnbReportHref(event.id)}
-              aria-label={`${event.name} raporunu indir`}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "shrink-0 self-start border-slate-600 bg-transparent sm:self-auto",
-              )}
-            >
-              <FileDown aria-hidden className="size-4" />
-              Rapor indir
-            </a>
-          </li>
-        ))}
-      </ul>
-      {truncated ? <p className="mt-3 text-sm text-slate-400">İlk {EVENT_LIMIT} etkinlik gösteriliyor.</p> : null}
-    </Panel>
+    <SimpleDataTable
+      label={title}
+      toolbar={<DataTableToolbar title={title} icon={<ENTITY_ICONS.event />} count={list.length} />}
+      minWidth={680}
+      stickyFirst
+      footer={truncated ? `İlk ${EVENT_LIMIT} etkinlik gösteriliyor.` : undefined}
+      rows={list}
+      rowKey="id"
+      columns={[
+        {
+          key: "name",
+          header: "Etkinlik",
+          cell: (event) => (
+            <span className="block max-w-64 truncate" title={event.name}>
+              {event.name}
+            </span>
+          ),
+        },
+        { key: "date", header: "Tarih", muted: true, cell: (event) => dateFormat.format(event.startsAt) },
+        {
+          key: "stage",
+          header: "Aşama",
+          cell: (event) => <StageBadge stage={event.planningStage} status={event.status} />,
+        },
+        { key: "tables", header: "Masa", numeric: true, hideBelow: "sm", cell: (event) => event.tableCount },
+        { key: "teams", header: "Ekip", numeric: true, hideBelow: "sm", cell: (event) => event.teamCount },
+      ]}
+      actions={(event) => (
+        <FnbReportButton eventName={event.name} eventId={event.id} />
+      )}
+    />
   );
 }

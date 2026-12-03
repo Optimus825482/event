@@ -1,8 +1,7 @@
 "use client";
 
-import { Redo2, Undo2 } from "lucide-react";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { historyShortcut } from "../history";
 import { useOrganization, useOrganizationStoreApi } from "./store";
 
@@ -44,14 +43,8 @@ export function HistoryControls() {
 
   return (
     <div role="group" aria-label="Değişiklik geçmişi" className="flex gap-1">
-      <Button variant="outline" size="sm" disabled={!canUndo} onClick={undo} title="Geri al (Ctrl+Z)">
-        <Undo2 aria-hidden className="size-4" />
-        Geri al
-      </Button>
-      <Button variant="outline" size="sm" disabled={!canRedo} onClick={redo} title="Yinele (Ctrl+Y)">
-        <Redo2 aria-hidden className="size-4" />
-        Yinele
-      </Button>
+      <ActionButton action="undo" size="sm" disabled={!canUndo} onClick={undo} title="Geri al (Ctrl+Z)" />
+      <ActionButton action="redo" size="sm" disabled={!canRedo} onClick={redo} title="Yinele (Ctrl+Y)" />
     </div>
   );
 }

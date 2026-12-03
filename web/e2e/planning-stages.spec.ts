@@ -127,7 +127,7 @@ test.describe("Planlama aşamaları", () => {
     await fnb.getByRole("button", { name: "Grup ekle" }).click();
     await fnb.getByRole("button", { name: "Grupsuzları ekle" }).click();
     await fnb.getByRole("button", { name: /Özet ve Kaydet/ }).click();
-    await fnb.getByRole("button", { name: "Tümünü kaydet" }).click();
+    await fnb.getByRole("button", { name: "Planı kaydet ve devret" }).click();
     await expect(fnb.getByRole("status").filter({ hasText: "Organizasyon kaydedildi." })).toBeVisible();
 
     await stageButton(fnb, "Personel planı hazır olarak işaretle");
@@ -162,7 +162,7 @@ test.describe("Planlama aşamaları", () => {
     await expect(panel).toContainText("Kesin fiyatı girilmemiş kategori var: Standart");
 
     // Kesin fiyat Finans ekranından girilir; ardından aşama geçilir.
-    await ent.goto(`/events/${eventId}/finance`);
+    await ent.goto(`/events/${eventId}/finance?sekme=fiyatlandirma`);
     await expect(ent.getByText("Kesin fiyat gerekli")).toBeVisible();
     await ent.getByLabel("Standart kesin fiyat").fill("1500");
     await ent.getByRole("button", { name: "Fiyatları kaydet" }).click();

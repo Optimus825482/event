@@ -20,6 +20,16 @@
   --muted-foreground: oklch(0.554 0.046 257.417);
   --accent-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
+  --success: oklch(0.508 0.118 165.612);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.555 0.163 48.998);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.5 0.134 242.749);
+  --info-foreground: oklch(1 0 0);
+  --surface-sunken: oklch(0.968 0.007 247.896);
+  --surface-hover: oklch(0.968 0.007 247.896);
+  --surface-zebra: oklch(0.984 0.003 247.858);
+  --surface-selected: oklch(0.932 0.032 255.585);
   --border: oklch(0.929 0.013 255.508);
   --input: oklch(0.929 0.013 255.508);
   --ring: oklch(0.704 0.04 256.788);
@@ -60,6 +70,16 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-zebra: var(--surface-zebra);
+  --color-surface-selected: var(--surface-selected);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -82,6 +102,43 @@
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-quint: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /*
+   * Yükselti ölçeği (koyu arayüz için): katmanlı koyu gölge + üst kenarda 1px iç ışık. Paneller zeminden hafifçe
+   * kalkık okunur; parlama yok. `shadow-surface` duran panel, `shadow-raised` üzerine gelinen/öne çıkan kart,
+   * `shadow-overlay` diyalog/açılır menü, `shadow-control` dolu düğmeler. Ring yardımcılarıyla birlikte çalışır.
+   */
+  --shadow-surface: inset 0 1px 0 0 rgb(255 255 255 / 0.045), 0 1px 2px 0 rgb(0 0 0 / 0.45),
+    0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --shadow-raised: inset 0 1px 0 0 rgb(255 255 255 / 0.07), 0 2px 4px -1px rgb(0 0 0 / 0.5),
+    0 12px 24px -8px rgb(0 0 0 / 0.6);
+  --shadow-overlay: inset 0 1px 0 0 rgb(255 255 255 / 0.08), 0 8px 16px -4px rgb(0 0 0 / 0.55),
+    0 24px 48px -12px rgb(0 0 0 / 0.7);
+  --shadow-control: inset 0 1px 0 0 rgb(255 255 255 / 0.14), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+
+  /*
+   * Düğme dolguları (işlev = renk). Hepsi dolu, beyaz etiketle ≥ 4.5:1; hover %6–10 beyaz karışımıyla bir tık açılır
+   * ve yine ≥ 4.5:1 kalır. Açıklık oklch L≈0.50–0.55 bandında tutulur (renkler aynı ağırlıkta okunur).
+   * primary blue-600 5.2:1 · success emerald-700 5.5:1 · danger red-700 6.5:1 · warning amber-700 5.0:1 ·
+   * info sky-700 5.9:1 · accent violet-700 7.1:1 · neutral slate-600 7.6:1 · subtle slate-700 10.4:1.
+   * Kartla (slate-900) ayrım: neutral 2.4:1, subtle 1.7:1 + açık kenar; renkli dolgular ≥ 2.7:1.
+   */
+  --color-action-primary: oklch(0.546 0.245 262.881);
+  --color-action-primary-hover: color-mix(in srgb, oklch(0.546 0.245 262.881) 94%, white);
+  --color-action-success: oklch(0.508 0.118 165.612);
+  --color-action-success-hover: color-mix(in srgb, oklch(0.508 0.118 165.612) 92%, white);
+  --color-action-danger: oklch(0.505 0.213 27.518);
+  --color-action-danger-hover: color-mix(in srgb, oklch(0.505 0.213 27.518) 90%, white);
+  --color-action-warning: oklch(0.555 0.163 48.998);
+  --color-action-warning-hover: color-mix(in srgb, oklch(0.555 0.163 48.998) 94%, white);
+  --color-action-info: oklch(0.5 0.134 242.749);
+  --color-action-info-hover: color-mix(in srgb, oklch(0.5 0.134 242.749) 90%, white);
+  --color-action-accent: oklch(0.491 0.27 292.581);
+  --color-action-accent-hover: color-mix(in srgb, oklch(0.491 0.27 292.581) 90%, white);
+  --color-action-neutral: oklch(0.446 0.043 257.281);
+  --color-action-neutral-hover: color-mix(in srgb, oklch(0.446 0.043 257.281) 88%, white);
+  --color-action-subtle: oklch(0.372 0.044 257.287);
+  --color-action-subtle-hover: color-mix(in srgb, oklch(0.372 0.044 257.287) 88%, white);
 }
 
 body {
@@ -118,20 +175,36 @@ body {
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
   --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
+  /* Açılır katman kartın bir tık üstünde (slate-900 ile slate-800 arası). */
+  --popover: oklch(0.236 0.042 264.9);
   --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
+  /* Marka birincil rengi: blue-600, beyaz metinle 5.2:1. */
+  --primary: oklch(0.546 0.245 262.881);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.984 0.003 247.858);
   --muted: oklch(0.279 0.041 260.031);
   --muted-foreground: oklch(0.704 0.04 256.788);
   --accent: oklch(0.279 0.041 260.031);
   --accent-foreground: oklch(0.984 0.003 247.858);
+  /* Metin/kenar için red-400 kalır (koyu zeminde okunur); dolu Sil düğmesi red-600 kullanır. */
   --destructive: oklch(0.704 0.191 22.216);
+  /* Dolu düğme renkleri; beyaz metinle: emerald-700 5.5:1, amber-700 5.0:1, sky-700 5.9:1. */
+  --success: oklch(0.508 0.118 165.612);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.555 0.163 48.998);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.5 0.134 242.749);
+  --info-foreground: oklch(1 0 0);
+  /* Opak yüzey tonları: tablo başlık bandı/çukur alan, satır üzeri, zebra, seçili satır (yapışkan hücreler için opak). */
+  --surface-sunken: oklch(0.176 0.04 265.3);
+  --surface-hover: oklch(0.238 0.042 264.9);
+  --surface-zebra: oklch(0.219 0.041 265.4);
+  --surface-selected: oklch(0.262 0.068 262.5);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  /* Odak halkası: blue-400, koyu zeminde belirgin. */
+  --ring: oklch(0.707 0.165 254.624);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

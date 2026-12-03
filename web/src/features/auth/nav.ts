@@ -27,7 +27,8 @@ export type NavIconName =
   | "music"
   | "image"
   | "wallet"
-  | "activity";
+  | "activity"
+  | "palette";
 
 export type NavItem = {
   href: string;
@@ -121,6 +122,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   // etkinlik planlanırken Entertainment seçer.
   { href: "/admin/definitions", label: "Tanımlamalar", module: "settings", group: "admin", icon: "table", activePrefixes: ["/settings/table-types", "/settings/organization"] },
   { href: "/admin/settings", label: "Sistem Ayarları", module: "settings", group: "admin", icon: "settings" },
+  // Arayüz arşivi: simge ve bileşen vitrini (sayfa yalnızca admine açılır).
+  { href: "/admin/ui-kit", label: "Arayüz Arşivi", module: "settings", group: "admin", icon: "palette" },
   { href: "/notifications", label: "Bildirimler", module: "notifications", group: "general", icon: "bell" },
 ];
 

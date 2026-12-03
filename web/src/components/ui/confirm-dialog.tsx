@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Loader2, Trash2, Info } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { ACTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,6 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ACTIONS, type ActionKey } from "@/components/ui/actions";
+import { buttonVariants, type ButtonVariant } from "@/components/ui/button";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -21,32 +24,50 @@ interface ConfirmDialogProps {
   confirmText?: string;
   cancelText?: string;
   variant?: "default" | "destructive" | "warning";
+  /**
+   * Onay düğmesinin eylemi (`ACTIONS` kayıt defteri): etiket varsayılanı, simge ve renk buradan gelir
+   * (`confirmText` yine önceliklidir). Verilmezse renk `variant`'tan gelir: default → mavi, destructive → kırmızı,
+   * warning → amber.
+   */
+  action?: ActionKey;
   onConfirm: () => void;
   loading?: boolean;
 }
 
+const CONFIRM_VARIANT: Record<NonNullable<ConfirmDialogProps["variant"]>, ButtonVariant> = {
+  default: "default",
+  destructive: "destructive",
+  warning: "warning",
+};
+
+/**
+ * Onay diyaloğu. Vazgeç (varsayılan iptal etiketi; "İptal" yalnızca etkinlik/sipariş iptali içindir) + onay düğmesi.
+ *
+ * @example
+ *   <ConfirmDialog open={open} onOpenChange={setOpen} action="delete" variant="destructive"
+ *     title="Bileti sil" description="Bu işlem geri alınamaz." onConfirm={remove} loading={pending} />
+ */
 export function ConfirmDialog({
   open,
   onOpenChange,
   title,
   description,
-  confirmText = "Onayla",
-  cancelText = "İptal",
+  confirmText,
+  cancelText = ACTIONS.cancel.label,
   variant = "default",
+  action,
   onConfirm,
   loading = false,
 }: ConfirmDialogProps) {
   const icons = {
-    default: <Info className="w-6 h-6 text-blue-400" />,
-    destructive: <Trash2 className="w-6 h-6 text-red-400" />,
-    warning: <AlertTriangle className="w-6 h-6 text-amber-400" />,
+    default: <STATUS_ICONS.info className="w-6 h-6 text-blue-400" />,
+    destructive: <ACTION_ICONS.delete className="w-6 h-6 text-red-400" />,
+    warning: <STATUS_ICONS.warning className="w-6 h-6 text-amber-400" />,
   };
 
-  const confirmButtonStyles = {
-    default: "bg-blue-600 hover:bg-blue-700 text-white",
-    destructive: "bg-red-600 hover:bg-red-700 text-white",
-    warning: "bg-amber-500 hover:bg-amber-400 text-slate-950",
-  };
+  const confirmVariant: ButtonVariant = action ? ACTIONS[action].variant : CONFIRM_VARIANT[variant];
+  const ConfirmIcon = action ? ACTIONS[action].icon : null;
+  const confirmLabel = confirmText ?? (action ? ACTIONS[action].label : ACTIONS.approve.label);
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -83,10 +104,10 @@ export function ConfirmDialog({
             }}
             disabled={loading}
             aria-busy={loading}
-            className={confirmButtonStyles[variant]}
+            className={buttonVariants({ variant: confirmVariant })}
           >
-            {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {loading ? "İşleniyor..." : confirmText}
+            {loading ? <Loader2 className="animate-spin" aria-hidden /> : ConfirmIcon ? <ConfirmIcon aria-hidden /> : null}
+            {loading ? "İşleniyor..." : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

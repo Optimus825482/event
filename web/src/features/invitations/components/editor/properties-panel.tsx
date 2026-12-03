@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
+import { SURFACE_TOOLBAR } from "@/components/ui/surface";
 import type { Dispatch } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SELECT_CLASS } from "@/features/users/components/field";
@@ -51,9 +51,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string |
           value={value && HEX.test(value) ? value : "#000000"}
           onChange={(e) => onChange(e.target.value)}
         />
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} disabled={!value}>
-          Temizle
-        </Button>
+        <ActionButton action="clear" size="sm" onClick={() => onChange(undefined)} disabled={!value} />
       </div>
     </label>
   );
@@ -71,19 +69,11 @@ export function PropertiesPanel({ element, images, dispatch, onRemove }: Props) 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium">{ELEMENT_LABELS[element.type]}</h3>
-        <div className="flex gap-1">
-          <Button type="button" variant="outline" size="icon-sm" aria-label="Öne getir" onClick={() => dispatch({ type: "layer", id: element.id, direction: "up" })}>
-            <ArrowUp />
-          </Button>
-          <Button type="button" variant="outline" size="icon-sm" aria-label="Arkaya gönder" onClick={() => dispatch({ type: "layer", id: element.id, direction: "down" })}>
-            <ArrowDown />
-          </Button>
-          <Button type="button" variant="outline" size="icon-sm" aria-label="Çoğalt" onClick={() => dispatch({ type: "duplicate", id: element.id, newId: crypto.randomUUID() })}>
-            <Copy />
-          </Button>
-          <Button type="button" variant="destructive" size="icon-sm" aria-label="Öğeyi sil" onClick={() => (onRemove ? onRemove(element.id) : dispatch({ type: "remove", id: element.id }))}>
-            <Trash2 />
-          </Button>
+        <div className={SURFACE_TOOLBAR} role="group" aria-label="Öğe işlemleri">
+          <ActionIconButton action="moveUp" label="Öne getir" onClick={() => dispatch({ type: "layer", id: element.id, direction: "up" })} />
+          <ActionIconButton action="moveDown" label="Arkaya gönder" onClick={() => dispatch({ type: "layer", id: element.id, direction: "down" })} />
+          <ActionIconButton action="copy" label="Çoğalt" onClick={() => dispatch({ type: "duplicate", id: element.id, newId: crypto.randomUUID() })} />
+          <ActionIconButton action="delete" label="Öğeyi sil" onClick={() => (onRemove ? onRemove(element.id) : dispatch({ type: "remove", id: element.id }))} />
         </div>
       </div>
 

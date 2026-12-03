@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/utils";
 import { PREVIEW_LEGEND, previewColor, TemplatePreview } from "./template-preview";
@@ -84,19 +84,13 @@ export function TemplateDetailDialog({
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               {canCreate ? (
-                <Button size="sm" variant="outline" disabled={pending} onClick={() => onDuplicate(template)}>
-                  Kopyala
-                </Button>
+                <ActionButton action="copy" size="sm" disabled={pending} onClick={() => onDuplicate(template)} />
               ) : null}
               {canEdit && template.canManage ? (
-                <Button size="sm" variant="outline" disabled={pending} onClick={() => onEdit(template)}>
-                  Düzenle
-                </Button>
+                <ActionButton action="edit" size="sm" disabled={pending} onClick={() => onEdit(template)} />
               ) : null}
               {canDelete && template.canManage ? (
-                <Button size="sm" variant="destructive" disabled={pending} onClick={() => onDelete(template)}>
-                  Sil
-                </Button>
+                <ActionButton action="delete" size="sm" disabled={pending} onClick={() => onDelete(template)} />
               ) : null}
             </div>
           </>

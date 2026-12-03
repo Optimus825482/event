@@ -1,6 +1,8 @@
 "use client";
 
-import { MapPin } from "lucide-react";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -31,8 +33,8 @@ export function ServicePointStaffDialog({ point, readOnly }: { point: ServicePoi
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`${point.name} personeli`}>
-          <MapPin aria-hidden className="size-4" />
+        <Button size="sm" variant="neutral" aria-label={`${point.name} personeli`}>
+          <ENTITY_ICONS.location aria-hidden className="size-4" />
           Personel
         </Button>
       </DialogTrigger>
@@ -112,7 +114,7 @@ function ServicePointCard({
   const rows = servicePointAssignments(assignments, p.id);
   const short = (p.requiredStaffCount > 0 && rows.length < p.requiredStaffCount) || hasShortRole(roles, rows);
   return (
-    <li className="flex items-center gap-2 rounded-lg border border-slate-700 p-2 text-sm">
+    <li className={cn(SURFACE_INSET, "flex items-center gap-2 p-2 text-sm")}>
       <Swatch color={p.color} />
       <span className="flex-1 text-slate-100">
         {p.name}

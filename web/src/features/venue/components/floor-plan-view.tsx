@@ -1,6 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { EmptyState } from "@/components/layout/empty-state";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import type { PlanStatus } from "../plan-status";
 import type { FloorPlanData } from "../plan-types";
 
@@ -39,7 +43,7 @@ const Scene = dynamic(() => import("./floor-plan-scene"), {
   ssr: false,
   loading: () => (
     <div
-      className="flex h-56 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-sm text-slate-400"
+      className={cn(SURFACE_INSET, "flex h-56 items-center justify-center text-sm text-slate-400")}
       aria-busy="true"
     >
       Plan yükleniyor…
@@ -51,9 +55,7 @@ const Scene = dynamic(() => import("./floor-plan-scene"), {
 export function FloorPlanView(props: FloorPlanViewProps) {
   if (props.plan.tables.length === 0 && props.plan.decor.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-slate-600 bg-slate-900 p-6 text-center text-sm text-slate-400">
-        Bu etkinlik için henüz yerleşim planı yok.
-      </p>
+      <EmptyState icon={<ENTITY_ICONS.table />} title="Bu etkinlik için henüz yerleşim planı yok." className="py-8" />
     );
   }
   return <Scene {...props} />;

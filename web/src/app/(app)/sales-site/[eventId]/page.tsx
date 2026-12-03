@@ -1,9 +1,11 @@
-import { ArrowLeft, Palette, Search } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import QRCode from "qrcode";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { env } from "@/env";
 import { EntryQrCard } from "@/features/sales-site/components/entry-qr-card";
@@ -36,25 +38,19 @@ export default async function SalesSiteEventPage({
     <PageContainer>
       <div className="space-y-6">
         <div>
-          <Link
-            href="/sales-site"
-            className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-          >
-            <ArrowLeft aria-hidden className="size-4" />
+          <ActionButton action="back" href="/sales-site" className="mb-4">
             Satış Sitesi
-          </Link>
+          </ActionButton>
           <PageHeader
             title={view.eventName}
+            icon={<ENTITY_ICONS.salesSite className="text-purple-400" />}
             description={siteStateLabel(view.siteState)}
             className="mb-0"
             actions={
               canEdit ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/events/${eventId}/visual-studio?kind=cover`}>
-                    <Palette aria-hidden className="size-4" />
-                    Görsel Stüdyo
-                  </Link>
-                </Button>
+                <ActionButton action="open" size="sm" href={`/events/${eventId}/visual-studio?kind=cover`}>
+                  Görsel Stüdyo
+                </ActionButton>
               ) : undefined
             }
           />
@@ -67,19 +63,16 @@ export default async function SalesSiteEventPage({
         ) : tab === "bilet" ? (
           <div className="space-y-6">
             {findTableQr && findTableUrl ? <EntryQrCard qrSrc={findTableQr} url={findTableUrl} /> : null}
-            <section className="space-y-3 rounded-xl border bg-card p-4">
-              <h2 className="text-sm font-medium text-muted-foreground">Bilet/PNR araması</h2>
+            <section className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
+              <SectionHeading as="h2" title="Bilet/PNR araması" icon={<SECTION_ICONS.eTicket />} />
               <p className="text-sm text-muted-foreground">
                 Misafir, e-bilet e-postasındaki PNR koduyla biletini ve masasını görür. Sipariş kaydını PNR veya alıcı
                 adıyla sipariş listesinde arayabilirsiniz.
               </p>
               {canSeeOrders ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/events/${eventId}/orders`}>
-                    <Search aria-hidden className="size-4" />
-                    Siparişlerde PNR ara
-                  </Link>
-                </Button>
+                <ActionButton action="search" size="sm" href={`/events/${eventId}/orders`}>
+                  Siparişlerde PNR ara
+                </ActionButton>
               ) : null}
             </section>
           </div>
@@ -92,7 +85,7 @@ export default async function SalesSiteEventPage({
               {view.artist !== null ? (
                 <SiteImageField eventId={eventId} slot="artist" path={view.artist.image} canEdit={canEdit} />
               ) : (
-                <div className="flex items-center rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+                <div className={cn(SURFACE, SURFACE_PADDING.md, "flex items-center text-sm text-muted-foreground")}>
                   Bu etkinlik bir sanatçı kaydına bağlı değil; sitede hero görseli kullanılır.
                 </div>
               )}

@@ -1,3 +1,20 @@
+/**
+ * Rozet: durum ve sayı etiketi. Durum rozetleri yumuşak (renkli zemin %15, açık metin) çizilir; metin koyu zeminde
+ * ≥ 4.5:1 okunur. Simge çocuğu 12px olur.
+ *
+ * | variant       | Anlamı                           |
+ * | ------------- | -------------------------------- |
+ * | `default`     | Birincil/seçili (dolu mavi)      |
+ * | `secondary`   | Nötr bilgi, sayı                 |
+ * | `success`     | Tamamlandı, yayında, onaylı      |
+ * | `warning`     | Bekliyor, dikkat                 |
+ * | `info`        | Bilgi, taslak dışı ara durum     |
+ * | `destructive` | Hata, iptal, reddedildi          |
+ * | `outline`     | Çerçeveli nötr                   |
+ *
+ * @example
+ *   <Badge variant="success"><STATUS_ICONS.published />Yayında</Badge>
+ */
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -14,9 +31,12 @@ const badgeVariants = cva(
         secondary:
           "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "border-red-400/25 bg-red-500/15 text-red-300 [a&]:hover:bg-red-500/25 focus-visible:ring-destructive/40",
+        success: "border-emerald-400/25 bg-emerald-500/15 text-emerald-300 [a&]:hover:bg-emerald-500/25",
+        warning: "border-amber-400/25 bg-amber-500/15 text-amber-300 [a&]:hover:bg-amber-500/25",
+        info: "border-sky-400/25 bg-sky-500/15 text-sky-300 [a&]:hover:bg-sky-500/25",
         outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+          "border-white/15 text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
       },
     },
     defaultVariants: {

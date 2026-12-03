@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { Chip, EmptyState, Section, hhmm, orNull } from "./bits";
 import { useOrganization } from "./store";
 
@@ -21,11 +24,10 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
   return (
     <Section
       title="Ekstra personel"
+      icon={<ENTITY_ICONS.staff />}
       actions={
         readOnly ? null : (
-          <Button size="sm" variant="outline" onClick={add}>
-            Ekle
-          </Button>
+          <ActionButton action="add" size="sm" onClick={add} />
         )
       }
     >
@@ -34,7 +36,7 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
       ) : (
         <ul className="space-y-3">
           {extras.map((e) => (
-            <li key={e.id} className="space-y-2 rounded-md border border-border p-3">
+            <li key={e.id} className={cn(SURFACE_INSET, "space-y-2 p-3")}>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                 <Input
                   aria-label="Ad soyad"
@@ -99,9 +101,12 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
               </div>
               {readOnly ? null : (
                 <div className="flex justify-end">
-                  <Button size="sm" variant="ghost" onClick={() => setPendingRemove(e)}>
-                    Kaldır
-                  </Button>
+                  <ActionButton
+                    action="remove"
+                    size="sm"
+                    className="text-red-400 hover:text-red-300"
+                    onClick={() => setPendingRemove(e)}
+                  />
                 </div>
               )}
             </li>
@@ -114,8 +119,8 @@ export function ExtraStaffStep({ readOnly }: { readOnly: boolean }) {
         variant="destructive"
         title="Ekstra personel kaldırılsın mı?"
         description={`${pendingRemove?.fullName.trim() || "Adsız personel"} ekstra personel listesinden çıkarılacak.`}
+        action="remove"
         confirmText="Kaldır"
-        cancelText="Vazgeç"
         onConfirm={() => {
           if (pendingRemove) remove(pendingRemove.id);
           setPendingRemove(null);

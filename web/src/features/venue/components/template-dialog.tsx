@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import type { ActionResult } from "@/lib/action";
@@ -111,8 +111,8 @@ export function TemplateDialog({ open, onOpenChange, eventId, templates, canAppl
             {dirty ? (
               <p className="text-sm text-amber-600">Kaydedilmemiş değişiklikleriniz şablon uygulanınca kaybolur.</p>
             ) : null}
-            <Button
-              type="button"
+            <ActionButton
+              action="update"
               size="sm"
               disabled={pending || selected === "" || applyBlocked}
               title={blockedReason ?? undefined}
@@ -130,7 +130,7 @@ export function TemplateDialog({ open, onOpenChange, eventId, templates, canAppl
               }
             >
               Uygula
-            </Button>
+            </ActionButton>
             {blockedReason ? <p className="text-sm text-muted-foreground">{blockedReason}</p> : null}
           </section>
         ) : null}
@@ -160,9 +160,9 @@ export function TemplateDialog({ open, onOpenChange, eventId, templates, canAppl
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="isPublic" /> Herkese açık
             </label>
-            <Button type="submit" size="sm" variant="outline" disabled={pending}>
+            <ActionButton action="save" type="submit" size="sm" disabled={pending}>
               Şablon olarak kaydet
-            </Button>
+            </ActionButton>
           </form>
         ) : null}
 

@@ -1,10 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { FormStatus } from "@/features/users/components/field";
 import { revokeOtherSessionsAction, revokeSessionAction } from "../security-actions";
 import type { SecuritySession } from "../security-queries";
@@ -20,67 +32,72 @@ export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) 
   const hasOthers = sessions.some((s) => !s.isCurrent);
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <CardTitle>Etkin oturumlar</CardTitle>
-          <CardDescription>{sessions.length} etkin oturum</CardDescription>
-        </div>
-        <Button
-          variant="outline"
-          className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
-          disabled={pending || !hasOthers}
-          onClick={() => setBulkConfirmOpen(true)}
-        >
-          Tüm diğer oturumları kapat
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {single.state && !single.state.ok ? <FormStatus state={single.state} /> : null}
-        {bulk.state && !bulk.state.ok ? <FormStatus state={bulk.state} /> : null}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Kullanıcı</TableHead>
-              <TableHead>Başlangıç</TableHead>
-              <TableHead>Bitiş</TableHead>
-              <TableHead>IP</TableHead>
-              <TableHead>Tarayıcı</TableHead>
-              <TableHead className="text-right">İşlem</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sessions.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell>
-                  <span className="font-medium text-white">{s.userName}</span>
-                  <span className="ml-2 text-xs text-slate-400">@{s.username}</span>
-                  {s.isCurrent ? <span className="ml-2 text-xs text-amber-400">(bu oturum)</span> : null}
-                </TableCell>
-                <TableCell>{formatDateTime(s.createdAt)}</TableCell>
-                <TableCell>{formatDateTime(s.expiresAt)}</TableCell>
-                <TableCell>{s.ipAddress ?? "—"}</TableCell>
-                <TableCell className="max-w-56 truncate" title={s.userAgent ?? undefined}>
+    <div className="space-y-3">
+      {single.state && !single.state.ok ? <FormStatus state={single.state} /> : null}
+      {bulk.state && !bulk.state.ok ? <FormStatus state={bulk.state} /> : null}
+      <DataTable
+        label="Etkin oturumlar"
+        toolbar={
+          <DataTableToolbar title="Etkin oturumlar" icon={<ENTITY_ICONS.user />} count={sessions.length}>
+            <ActionButton
+              action="remove"
+              size="sm"
+              disabled={pending || !hasOthers}
+              onClick={() => setBulkConfirmOpen(true)}
+            >
+              Tüm diğer oturumları kapat
+            </ActionButton>
+          </DataTableToolbar>
+        }
+        minWidth={820}
+        stickyFirst
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Kullanıcı</DataTableHead>
+            <DataTableHead>Başlangıç</DataTableHead>
+            <DataTableHead>Bitiş</DataTableHead>
+            <DataTableHead hideBelow="md">IP</DataTableHead>
+            <DataTableHead hideBelow="md">Tarayıcı</DataTableHead>
+            <DataTableActionsHead label="İşlem" />
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {sessions.length === 0 ? (
+            <DataTableEmpty colSpan={6} title="Etkin oturum yok" />
+          ) : (
+            sessions.map((s) => (
+              <DataTableRow key={s.id}>
+                <DataTableCell primary>
+                  <span>{s.userName}</span>
+                  <span className="ml-2 text-xs font-normal text-slate-400">@{s.username}</span>
+                  {s.isCurrent ? (
+                    <Badge variant="warning" className="ml-2">
+                      bu oturum
+                    </Badge>
+                  ) : null}
+                </DataTableCell>
+                <DataTableCell className="whitespace-nowrap">{formatDateTime(s.createdAt)}</DataTableCell>
+                <DataTableCell className="whitespace-nowrap">{formatDateTime(s.expiresAt)}</DataTableCell>
+                <DataTableCell hideBelow="md">{s.ipAddress ?? "—"}</DataTableCell>
+                <DataTableCell hideBelow="md" className="max-w-56 truncate" title={s.userAgent ?? undefined}>
                   {s.userAgent ?? "—"}
-                </TableCell>
-                <TableCell className="text-right">
+                </DataTableCell>
+                <DataTableActions>
                   {s.isCurrent ? null : (
-                    <Button
-                      variant="outline"
-                      size="sm"
+                    <ActionIconButton
+                      action="remove"
+                      label={`${s.username} oturumunu kapat`}
                       disabled={pending}
-                      aria-label={`${s.username} oturumunu kapat`}
                       onClick={() => setSessionToRevoke(s)}
-                    >
-                      Oturumu kapat
-                    </Button>
+                    />
                   )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
+                </DataTableActions>
+              </DataTableRow>
+            ))
+          )}
+        </DataTableBody>
+      </DataTable>
       <ConfirmDialog
         open={sessionToRevoke !== null}
         onOpenChange={(open) => {
@@ -92,6 +109,7 @@ export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) 
             ? `${sessionToRevoke.userName} (@${sessionToRevoke.username}) oturumu kapatılacak; yeniden giriş yapması gerekir.`
             : ""
         }
+        action="remove"
         confirmText="Oturumu kapat"
         variant="destructive"
         loading={single.pending}
@@ -109,11 +127,12 @@ export function SecuritySessions({ sessions }: { sessions: SecuritySession[] }) 
         onOpenChange={setBulkConfirmOpen}
         title="Diğer oturumlar kapatılsın mı?"
         description="Bu oturum dışındaki tüm kullanıcıların oturumları kapanır; yeniden giriş yapmaları gerekir."
+        action="remove"
         confirmText="Hepsini kapat"
         variant="destructive"
         loading={bulk.pending}
         onConfirm={() => bulk.save(() => revokeOtherSessionsAction({}), () => setBulkConfirmOpen(false))}
       />
-    </Card>
+    </div>
   );
 }

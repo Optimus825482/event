@@ -1,11 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { MapPin, Search, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/layout/empty-state";
+import { ActionButton } from "@/components/ui/actions";
+import { ACTION_ICONS, ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE } from "@/components/ui/surface";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
@@ -68,15 +70,12 @@ function GuestCountEditor({ eventId, guest }: { eventId: string; guest: GuestRow
         className="h-8 w-20 border-slate-600 bg-slate-900 text-white"
         aria-describedby={message ? `${id}-msg` : undefined}
       />
-      <Button
+      <ActionButton
+        action="save"
         size="sm"
-        variant="outline"
-        className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-700"
         onClick={save}
         disabled={saving || value === String(guest.guestCount)}
-      >
-        Kaydet
-      </Button>
+      />
       {message ? (
         <span
           id={`${id}-msg`}
@@ -132,7 +131,7 @@ export function GuestSearch({
           Misafir ara
         </Label>
         <div className="relative">
-          <Search
+          <ACTION_ICONS.search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
             aria-hidden="true"
           />
@@ -169,9 +168,11 @@ export function GuestSearch({
         </p>
       ) : null}
       {searchable && guests.data && guests.data.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-400">
-          {query ? "Eşleşen misafir yok." : "Bu etkinlikte rezervasyon yok."}
-        </p>
+        <EmptyState
+          icon={<ENTITY_ICONS.guest aria-hidden />}
+          title={query ? "Eşleşen misafir yok." : "Bu etkinlikte rezervasyon yok."}
+          className="py-8"
+        />
       ) : null}
 
       {guests.isLoading ? <p className="text-sm text-slate-400">Yükleniyor…</p> : null}
@@ -180,7 +181,7 @@ export function GuestSearch({
           {guests.data.map((guest) => (
             <li
               key={guest.reservationId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800 p-3"
+              className={cn(SURFACE, "flex flex-wrap items-center justify-between gap-3 p-3")}
             >
               <div className="min-w-0 space-y-1">
                 <p className="font-medium text-white">
@@ -200,7 +201,7 @@ export function GuestSearch({
                   className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline"
                   aria-label={`${guest.guestName} masasını planda göster`}
                 >
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ENTITY_ICONS.location className="h-3.5 w-3.5" aria-hidden="true" />
                   Masayı planda göster
                 </Link>
                 {canEditGuestCount && (guest.status === "checked_in" || CHECKABLE.has(guest.status)) ? (
@@ -209,24 +210,17 @@ export function GuestSearch({
               </div>
               <div className="flex items-center gap-2">
                 <Badge
-                  variant="outline"
-                  className={cn(
-                    guest.status === "checked_in" && "border-emerald-500/30 bg-emerald-500/20 text-emerald-300",
-                    guest.status === "cancelled" && "border-red-500/50 bg-red-500/15 text-red-300",
-                    guest.status !== "checked_in" && guest.status !== "cancelled" && "border-slate-600 text-slate-300",
-                  )}
+                  variant={
+                    guest.status === "checked_in" ? "success" : guest.status === "cancelled" ? "destructive" : "outline"
+                  }
                 >
-                  {guest.status === "checked_in" ? <UserCheck aria-hidden="true" /> : null}
+                  {guest.status === "checked_in" ? <STATUS_ICONS.success aria-hidden="true" /> : null}
                   {RESERVATION_STATUS_LABELS[guest.status]}
                 </Badge>
                 {canWrite && CHECKABLE.has(guest.status) ? (
-                  <Button
-                    className="bg-emerald-600 text-white hover:bg-emerald-500"
-                    onClick={() => onCheckIn(guest.reservationId)}
-                    disabled={pending}
-                  >
+                  <ActionButton action="approve" onClick={() => onCheckIn(guest.reservationId)} disabled={pending}>
                     Giriş yap
-                  </Button>
+                  </ActionButton>
                 ) : null}
               </div>
             </li>

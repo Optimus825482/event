@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { Field, FormStatus, toFormState, type FormState } from "@/features/users/components/field";
@@ -92,9 +92,9 @@ export function LogoForm({ logo }: { logo: string | null }) {
           />
         </Field>
       </div>
-      <Button type="submit" variant="outline" disabled={pending}>
+      <ActionButton action="upload" type="submit" disabled={pending}>
         {pending ? "Yükleniyor…" : "Logoyu yükle"}
-      </Button>
+      </ActionButton>
       <FormStatus state={state} />
     </form>
   );

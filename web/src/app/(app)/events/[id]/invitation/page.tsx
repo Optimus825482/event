@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { EmptyState } from "@/components/layout/empty-state";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
 import { designFrom } from "@/features/invitations/components/editor/editor-state";
@@ -23,12 +25,13 @@ export default async function EventInvitationPage({ params }: { params: Promise<
       <PageHeader
         className="mb-0"
         back={{ href: `/events/${event.id}`, label: event.name }}
+        icon={<ENTITY_ICONS.invitation className="text-blue-400" />}
         title="E-davetiye tasarımı"
         actions={
           canEdit ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/events/${event.id}/invitation/studio`}>Tasarım stüdyosu</Link>
-            </Button>
+            <ActionButton action="open" size="sm" href={`/events/${event.id}/invitation/studio`}>
+              Tasarım stüdyosu
+            </ActionButton>
           ) : null
         }
       />
@@ -56,16 +59,15 @@ export default async function EventInvitationPage({ params }: { params: Promise<
           }))}
         />
       ) : (
-        <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">
-          Davetiye tasarımını düzenleme yetkiniz yok.
-        </p>
+        <EmptyState icon={<ENTITY_ICONS.invitation />} title="Davetiye tasarımını düzenleme yetkiniz yok." />
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Davetiye gönder</h2>
-        <p className="text-sm text-muted-foreground">
-          Misafire e-postayla gönderin ya da WhatsApp bağlantısı oluşturun. Bağlantı yalnızca o misafirin davetiyesini gösterir.
-        </p>
+        <SectionHeading
+          title="Davetiye gönder"
+          icon={<ENTITY_ICONS.invitation />}
+          description="Misafire e-postayla gönderin ya da WhatsApp bağlantısı oluşturun. Bağlantı yalnızca o misafirin davetiyesini gösterir."
+        />
         <SendPanel recipients={recipients} canSend={canEdit} />
       </section>
     </div>

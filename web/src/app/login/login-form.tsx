@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { SPLASH_COOKIE } from "@/components/layout/splash-cookie";
 import { useRouter } from "next/navigation";
 import { GENERIC_LOGIN_ERROR, loginErrorMessage } from "@/features/auth/login-error";
@@ -117,13 +118,9 @@ export function LoginForm({ next }: { next: string | null }) {
         />
         Beni hatırla
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-blue-600 py-3 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
-      >
+      <Button type="submit" size="lg" disabled={pending} className="h-12 w-full text-base">
         {pending ? "Giriş yapılıyor..." : "Giriş Yap"}
-      </button>
+      </Button>
     </form>
   );
 }

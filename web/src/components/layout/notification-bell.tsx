@@ -1,5 +1,5 @@
-import { Bell } from "lucide-react";
 import Link from "next/link";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 /** Okunmamış sayısı sunucuda hesaplanır (bkz. `(app)/layout.tsx`); gezinmede tazelenir. */
@@ -14,7 +14,7 @@ export function NotificationBell({ unread, className }: { unread: number; classN
         className,
       )}
     >
-      <Bell aria-hidden="true" className="h-5 w-5" />
+      <ENTITY_ICONS.notification aria-hidden="true" className="size-5" />
       {unread > 0 && (
         <span
           aria-hidden="true"

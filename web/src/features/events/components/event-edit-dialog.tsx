@@ -1,9 +1,8 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EventForm, type EventFormValues } from "./event-form";
 
@@ -15,10 +14,7 @@ export function EventEditDialog({ event }: { event: EventFormValues }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Pencil className="mr-1.5 h-4 w-4" aria-hidden />
-          Düzenle
-        </Button>
+        <ActionButton action="edit" size="sm" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>

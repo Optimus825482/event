@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { resetPasswordAction } from "../actions";
@@ -41,9 +41,9 @@ export function ResetPasswordForm({ userId, onDone }: { userId: string; onDone?:
           <Input id="new-password" name="password" type="password" autoComplete="new-password" required />
         </Field>
       </div>
-      <Button type="submit" variant="outline" disabled={pending}>
+      <ActionButton action="update" type="submit" disabled={pending}>
         {pending ? "Sıfırlanıyor…" : "Parolayı sıfırla"}
-      </Button>
+      </ActionButton>
       {state && !state.ok ? <FormStatus state={state} /> : null}
     </form>
   );

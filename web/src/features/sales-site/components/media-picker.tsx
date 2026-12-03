@@ -1,6 +1,7 @@
 "use client";
 
-import { ImageIcon } from "lucide-react";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -81,8 +82,8 @@ export function MediaPicker({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" disabled={disabled}>
-          <ImageIcon aria-hidden className="size-4" />
+        <Button type="button" variant="neutral" size="sm" disabled={disabled}>
+          <ENTITY_ICONS.poster aria-hidden className="size-4" />
           Galeriden seç
         </Button>
       </DialogTrigger>
@@ -126,9 +127,7 @@ export function MediaPicker({
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" variant="ghost" disabled={saving}>
-              Vazgeç
-            </Button>
+            <ActionButton action="cancel" disabled={saving} />
           </DialogClose>
           <Button type="button" onClick={onUse} disabled={!selected || saving}>
             {saving ? "Kaydediliyor…" : "Bu görseli kullan"}

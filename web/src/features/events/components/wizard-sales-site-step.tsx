@@ -2,16 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ChangeEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
 import { useToast } from "@/components/ui/toast";
 import type { SaleMode } from "@/domain/seating";
 import { removeSiteImageAction, uploadSiteImageAction } from "@/features/sales-site/actions";
 import { SiteContentForm } from "@/features/sales-site/components/site-content-form";
 import type { SiteContentView } from "@/features/sales-site/content-service";
 import { IMAGE_SLOT_LABELS, isHeroVideoPath, type ImageSlot } from "@/features/sales-site/image-status";
+import { cn } from "@/lib/utils";
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
 /** Yalnızca hero alanı video kabul eder; sunucu videoyu sıkıştırır. */
@@ -90,7 +92,7 @@ function WizardImageField({ eventId, slot, canEdit }: { eventId: string; slot: I
   }
 
   return (
-    <div className="space-y-2 rounded-lg border bg-card p-4">
+    <div className={cn(SURFACE_INSET, SURFACE_PADDING.md, "space-y-2")}>
       <p className="text-sm font-medium">{label}</p>
       {path && previewIsVideo ? (
         <video
@@ -123,9 +125,7 @@ function WizardImageField({ eventId, slot, canEdit }: { eventId: string; slot: I
             disabled={pending}
           />
           {path ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmRemove(true)} disabled={pending}>
-              Kaldır
-            </Button>
+            <ActionButton action="remove" size="sm" onClick={() => setConfirmRemove(true)} disabled={pending} />
           ) : null}
         </div>
       ) : null}
@@ -140,8 +140,7 @@ function WizardImageField({ eventId, slot, canEdit }: { eventId: string; slot: I
         variant="destructive"
         title="Görsel kaldırılsın mı?"
         description={`${label} kalıcı olarak kaldırılacak. Bu işlem geri alınamaz.`}
-        confirmText="Kaldır"
-        cancelText="Vazgeç"
+        action="remove"
         loading={pending}
         onConfirm={() => {
           setConfirmRemove(false);
@@ -187,9 +186,7 @@ export function WizardSalesSiteStep({ eventId, canEdit, saleMode, onNext }: Prop
       <SiteContentForm view={view} canEdit={canEdit} />
 
       <div className="flex justify-end">
-        <Button onClick={onNext} className="bg-blue-600 text-white hover:bg-blue-700">
-          Devam
-        </Button>
+        <ActionButton action="continue" onClick={onNext} />
       </div>
     </div>
   );

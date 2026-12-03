@@ -1,9 +1,14 @@
-import { ArrowRight, CalendarDays, ClipboardCheck, LayoutGrid, MapPin, UsersRound } from "lucide-react";
+import { ClipboardCheck, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { buttonVariants } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { NavIcon } from "@/components/layout/nav-icons";
+import { PageHeader } from "@/components/layout/page-header";
+import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INSET, SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize, can } from "@/features/auth/policy";
@@ -12,7 +17,7 @@ import { listDepartmentEvents } from "@/features/events/department-list";
 import { AutoRefresh } from "@/features/realtime/components/auto-refresh";
 import { countPendingReviewEvents } from "@/features/reviews/pending";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
-import { FnbEventRow } from "@/features/staffing/components/fnb-event-row";
+import { FnbEventsTable } from "@/features/staffing/components/fnb-event-row";
 import { loadFnbEventAccess } from "@/features/staffing/fnb-event-access";
 import { teamSectionTabs } from "@/features/staffing/team-sections";
 import { cn } from "@/lib/utils";
@@ -29,13 +34,11 @@ type FlowStep = { title: string; description: string; href: string | null; actio
 /** F&B iş akışı şeridi: Yerleşim → Ekip/hiyerarşi → Değerlendirme → Rapor. */
 function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
   return (
-    <section aria-labelledby="fnb-akis" className="rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 sm:p-5">
-      <h2 id="fnb-akis" className="mb-4 text-sm font-medium tracking-wide text-slate-400 uppercase">
-        İş akışı
-      </h2>
+    <section aria-labelledby="fnb-akis" className={cn(SURFACE, SURFACE_PADDING.md)}>
+      <SectionHeading id="fnb-akis" title="İş akışı" icon={<SECTION_ICONS.overview />} className="mb-4" />
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {steps.map((step, index) => (
-          <li key={step.title} className="flex min-w-0 flex-col rounded-lg border border-slate-700/70 bg-slate-800/40 p-4">
+          <li key={step.title} className={cn(SURFACE_INSET, "flex min-w-0 flex-col p-4")}>
             <div className="mb-2 flex min-w-0 items-center gap-2">
               <span
                 aria-hidden
@@ -55,7 +58,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
                 )}
               >
                 {step.action}
-                <ArrowRight aria-hidden className="size-4" />
+                <ACTION_ICONS.next aria-hidden className="size-4" />
               </Link>
             ) : null}
           </li>
@@ -70,27 +73,21 @@ function LinkCard({
   href,
   icon,
   title,
-  hover,
   children,
 }: {
   href: string;
   icon: ReactNode;
   title: string;
-  hover: string;
   children: ReactNode;
 }) {
   return (
     <Link
       href={href}
-      className={cn(
-        "group block min-w-0 rounded-xl border border-slate-700/70 bg-slate-900/60 p-5 transition-colors duration-200 ease-out-quint",
-        focusRing,
-        hover,
-      )}
+      className={cn(SURFACE_INTERACTIVE, SURFACE_PADDING.md, "group block min-w-0")}
     >
       <div className="mb-4 flex items-center justify-between">
         {icon}
-        <ArrowRight
+        <ACTION_ICONS.next
           aria-hidden="true"
           className="h-5 w-5 text-slate-500 transition-colors duration-200 ease-out-quint group-hover:text-slate-300"
         />
@@ -149,6 +146,12 @@ export default async function FnbDashboardPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <AutoRefresh />
+      <PageHeader
+        className="mb-0"
+        title="F&B Panosu"
+        description="Salon yerleşimi, ekip organizasyonu ve değerlendirme hazırlıkları."
+        icon={<NavIcon name="layout-dashboard" className="text-cyan-400" />}
+      />
       <FlowStrip steps={steps} />
 
       {teamHref || canVenues || canStaff || pendingReviews !== null ? (
@@ -157,7 +160,6 @@ export default async function FnbDashboardPage() {
             <LinkCard
               href={teamHref}
               title="Ekip"
-              hover="hover:border-purple-500/50"
               icon={
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-500/20">
                   <UsersRound aria-hidden="true" className="h-6 w-6 text-purple-400" />
@@ -176,10 +178,9 @@ export default async function FnbDashboardPage() {
             <LinkCard
               href="/fnb/templates"
               title="Yerleşim Şablonları"
-              hover="hover:border-green-500/50"
               icon={
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-500/20">
-                  <MapPin aria-hidden="true" className="h-6 w-6 text-green-400" />
+                  <ENTITY_ICONS.location aria-hidden="true" className="h-6 w-6 text-green-400" />
                 </div>
               }
             >
@@ -190,10 +191,9 @@ export default async function FnbDashboardPage() {
             <LinkCard
               href="/fnb/templates/team"
               title="Ekip Şablonları"
-              hover="hover:border-amber-500/50"
               icon={
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/20">
-                  <LayoutGrid aria-hidden="true" className="h-6 w-6 text-amber-400" />
+                  <SECTION_ICONS.cards aria-hidden="true" className="h-6 w-6 text-amber-400" />
                 </div>
               }
             >
@@ -205,7 +205,6 @@ export default async function FnbDashboardPage() {
             <LinkCard
               href={REVIEW_ROUTES.reviews}
               title="Bekleyen Değerlendirmeler"
-              hover="hover:border-cyan-500/50"
               icon={
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/20">
                   <ClipboardCheck aria-hidden="true" className="h-6 w-6 text-cyan-400" />
@@ -226,35 +225,29 @@ export default async function FnbDashboardPage() {
       ) : null}
 
       <section aria-labelledby="fnb-yaklasan" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="fnb-yaklasan" className="text-lg font-semibold text-white">
-            Yaklaşan etkinlikler
-          </h2>
-          <Link
-            href="/fnb/events"
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-cyan-300 hover:text-cyan-200")}
-          >
-            Tümü
-            <ArrowRight aria-hidden className="size-4" />
-          </Link>
-        </div>
+        <SectionHeading
+          id="fnb-yaklasan"
+          title="Yaklaşan etkinlikler"
+          icon={<ENTITY_ICONS.event />}
+          actions={
+            <ActionButton action="open" href="/fnb/events" size="sm" className="text-cyan-300 hover:text-cyan-200">
+              Tümü
+            </ActionButton>
+          }
+        />
         {upcoming.rows.length === 0 ? (
           <EmptyState
-            icon={<CalendarDays aria-hidden />}
+            icon={<ENTITY_ICONS.event aria-hidden />}
             title="Yaklaşan etkinlik yok"
             description="Entertainment yeni bir etkinlik tanımladığında burada listelenir; yerleşim ve ekip adımlarına buradan başlarsınız."
             action={
-              <Link href="/fnb/events?tab=past" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <ActionButton action="open" href="/fnb/events?tab=past" size="sm">
                 Geçmiş etkinlikler
-              </Link>
+              </ActionButton>
             }
           />
         ) : (
-          <ul className="space-y-3">
-            {upcoming.rows.map((event) => (
-              <FnbEventRow key={event.id} event={event} access={access} showSteps />
-            ))}
-          </ul>
+          <FnbEventsTable events={upcoming.rows} access={access} label="Yaklaşan etkinlikler" showSteps />
         )}
         {upcoming.truncated ? (
           <p className="text-sm text-slate-400">

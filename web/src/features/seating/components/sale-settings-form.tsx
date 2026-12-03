@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import type { SaleMode } from "@/domain/seating";
 import { dateToZonedWallClock } from "@/lib/time-zone";
+import { cn } from "@/lib/utils";
 import { saveSaleSettingsAction } from "../actions";
 import type { SaleSettings } from "../settings-service";
 import { parseWholeNumber } from "../view-model";
@@ -149,7 +151,7 @@ export function SaleSettingsForm({
   return (
     <section
       aria-labelledby="sale-rules-heading"
-      className="rounded-xl border border-border bg-card p-4 text-card-foreground"
+      className={cn(SURFACE, SURFACE_PADDING.md)}
     >
       <h2 id="sale-rules-heading" className="mb-4 text-lg font-semibold">
         Satış kuralları
@@ -173,7 +175,7 @@ export function SaleSettingsForm({
                 className="flex min-h-11 items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <Label htmlFor={id} className="leading-snug">
+                  <Label id={`${id}-label`} htmlFor={id} className="leading-snug">
                     {label}
                   </Label>
                   {hint ? (
@@ -194,6 +196,7 @@ export function SaleSettingsForm({
                   </span>
                   <Switch
                     id={id}
+                    aria-labelledby={`${id}-label`}
                     checked={checked}
                     disabled={!canEdit || locked}
                     aria-describedby={hint ? `${id}-hint` : undefined}
@@ -249,9 +252,9 @@ export function SaleSettingsForm({
             Satış kurallarını yalnızca düzenleme yetkisi olanlar değiştirebilir.
           </p>
         ) : null}
-        <Button type="submit" className="h-11" disabled={!canEdit || pending}>
+        <ActionButton action="save" type="submit" className="h-11" disabled={!canEdit || pending}>
           Kuralları kaydet
-        </Button>
+        </ActionButton>
       </form>
     </section>
   );

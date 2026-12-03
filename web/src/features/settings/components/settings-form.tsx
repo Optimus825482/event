@@ -1,7 +1,8 @@
 "use client";
 
-import { Bell, Globe, Mail, Shield, SlidersHorizontal, Ticket } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { TAB_RADIX_TONE } from "@/components/ui/tab-styles";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { DemoStatus } from "@/features/demo/service";
 import type { SecurityOverview } from "../security-queries";
@@ -12,7 +13,7 @@ import { LogoForm } from "./logo-form";
 import { SecurityTab } from "./security-tab";
 import { BehaviorSection, GeneralSection, LifecycleSection, NotificationsSection } from "./settings-sections";
 
-const TRIGGER = "data-[state=active]:bg-amber-600 data-[state=active]:text-white";
+const TRIGGER = TAB_RADIX_TONE.amber;
 
 /**
  * Sistem ayarları sekmeleri (eski arayüzdeki Genel / E-posta / Bildirimler düzeni). Her sekme kendi
@@ -31,39 +32,39 @@ export function SettingsForm({
 }) {
   return (
     <Tabs defaultValue="general" className="w-full">
-      <TabsList className="h-auto flex-wrap border border-slate-700 bg-slate-800">
+      <TabsList className="flex-wrap">
         <TabsTrigger value="general" className={TRIGGER}>
-          <Globe className="h-4 w-4" aria-hidden="true" />
+          <SECTION_ICONS.overview aria-hidden="true" />
           Genel
         </TabsTrigger>
         <TabsTrigger value="behavior" className={TRIGGER}>
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          <SECTION_ICONS.settings aria-hidden="true" />
           Davranış
         </TabsTrigger>
         <TabsTrigger value="email" className={TRIGGER}>
-          <Mail className="h-4 w-4" aria-hidden="true" />
+          <ENTITY_ICONS.invitation aria-hidden="true" />
           E-posta
         </TabsTrigger>
         <TabsTrigger value="notifications" className={TRIGGER}>
-          <Bell className="h-4 w-4" aria-hidden="true" />
+          <ENTITY_ICONS.notification aria-hidden="true" />
           Bildirimler
         </TabsTrigger>
         {security ? (
           <TabsTrigger value="security" className={TRIGGER}>
-            <Shield className="h-4 w-4" aria-hidden="true" />
+            <ENTITY_ICONS.admin aria-hidden="true" />
             Güvenlik
           </TabsTrigger>
         ) : null}
         {demo ? (
           <TabsTrigger value="sales-site" className={TRIGGER}>
-            <Ticket className="h-4 w-4" aria-hidden="true" />
+            <ENTITY_ICONS.salesSite aria-hidden="true" />
             Satış sitesi
           </TabsTrigger>
         ) : null}
       </TabsList>
 
       <TabsContent value="general" className="mt-6 space-y-6">
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card>
           <CardHeader>
             <CardTitle>Logo</CardTitle>
           </CardHeader>

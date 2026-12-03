@@ -107,8 +107,8 @@ describe("site ölçüm sorguları", () => {
         paidOrdersToday: 0,
       });
       expect(summary.topEvents).toEqual([
-        { eventId: a.id, name: "A Konseri", views: 2 },
-        { eventId: b.id, name: "B Konseri", views: 1 },
+        { eventId: a.id, name: "A Konseri", coverImage: null, views: 2 },
+        { eventId: b.id, name: "B Konseri", coverImage: null, views: 1 },
       ]);
     });
 
@@ -128,7 +128,7 @@ describe("site ölçüm sorguları", () => {
       );
       const summary = await getSiteLiveSummary(db, admin, { now: NOW });
       expect(summary).toMatchObject({ activeNow: 2, visitorsToday: 2, pageViewsToday: 2 });
-      expect(summary.topEvents).toEqual([{ eventId: a.id, name: "A Konseri", views: 2 }]);
+      expect(summary.topEvents).toEqual([{ eventId: a.id, name: "A Konseri", coverImage: null, views: 2 }]);
     });
 
     it("gece yarısından hemen sonra dünün son dakikaları da 'şu an' sayılır, bugüne sayılmaz", async () => {
@@ -139,6 +139,13 @@ describe("site ölçüm sorguları", () => {
         visitorsToday: 1,
         pageViewsToday: 1,
       });
+    });
+
+    it("en çok ilgi gören etkinlik kapak görselini döndürür", async () => {
+      const a = await createEvent(db, { name: "A Konseri", coverImage: "event/poster.webp" });
+      await track({ v: "v1", at: "2027-06-15T07:00:00Z", kind: "event_view", eventId: a.id });
+      const { topEvents } = await getSiteLiveSummary(db, admin, { now: NOW });
+      expect(topEvents).toEqual([{ eventId: a.id, name: "A Konseri", coverImage: "event/poster.webp", views: 1 }]);
     });
 
     it("en çok ilgi gören etkinlikler ilk 5 ile sınırlıdır", async () => {

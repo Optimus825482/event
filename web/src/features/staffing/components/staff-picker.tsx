@@ -1,6 +1,9 @@
 "use client";
 
-import { Search, UserPlus } from "lucide-react";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -57,10 +60,10 @@ export function StaffPicker({
   );
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-700 p-3">
+    <div className={cn(SURFACE_INSET, "space-y-2 p-3")}>
       <div className={compact ? "grid gap-2" : "grid gap-2 sm:grid-cols-3"}>
         <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <ACTION_ICONS.search aria-hidden className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
             type="search"
             aria-label="Personel ara"
@@ -110,7 +113,7 @@ export function StaffPicker({
                 {a.ok ? null : <span className="text-xs text-slate-400">{a.reason}</span>}
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="neutral"
                   disabled={!a.ok}
                   aria-label={`${p.fullName} ${pickLabel.toLocaleLowerCase("tr")}`}
                   onClick={() =>
@@ -123,7 +126,7 @@ export function StaffPicker({
                     })
                   }
                 >
-                  <UserPlus aria-hidden className="size-4" />
+                  <ENTITY_ICONS.walkIn aria-hidden className="size-4" />
                   {pickLabel}
                 </Button>
               </li>
@@ -167,7 +170,7 @@ export function AssignedStaffRow({
   const name = person?.fullName ?? "Aktif olmayan personel";
   const [confirmRemove, setConfirmRemove] = useState(false);
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-md border border-slate-700 px-2 py-1.5 text-sm">
+    <li className={cn(SURFACE_INSET, "flex flex-wrap items-center gap-2 px-2 py-1.5 text-sm")}>
       <span className="min-w-32 flex-1 text-slate-100">
         {name}
         <span className="block text-xs text-slate-400">
@@ -185,9 +188,9 @@ export function AssignedStaffRow({
         onChange={(role) => update(assignment.id, { role })}
       />
       {readOnly ? null : (
-        <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(true)} aria-label={`${name} çıkar`}>
+        <ActionButton action="remove" size="sm" onClick={() => setConfirmRemove(true)} aria-label={`${name} çıkar`}>
           Çıkar
-        </Button>
+        </ActionButton>
       )}
       <div className="basis-full">
         <CustomTimeField assignment={assignment} readOnly={readOnly} />

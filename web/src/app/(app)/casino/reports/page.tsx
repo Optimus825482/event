@@ -1,9 +1,11 @@
-import { BarChart3, CalendarDays, FileText, History, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton, ActionIconButton, actionLinkClass } from "@/components/ui/actions";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize, can } from "@/features/auth/policy";
@@ -24,8 +26,6 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeSty
 /** Geçmiş etkinliklerde ilk açılışta gösterilen satır sayısı; "Daha fazla" ile üst sınıra çıkar. */
 const PAST_PAGE_SIZE = 20;
 
-const linkClass = cn(buttonVariants({ variant: "outline", size: "sm" }), "border-slate-600 bg-transparent");
-const SECTION_TITLE = "flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-200 uppercase";
 
 const SUMMARY_FIELDS: { key: keyof CasinoReportSummary; label: string; tone?: string }[] = [
   { key: "casinoTableCount", label: "Ayrılan masa" },
@@ -36,46 +36,68 @@ const SUMMARY_FIELDS: { key: keyof CasinoReportSummary; label: string; tone?: st
   { key: "cancelledCount", label: "İptal" },
 ];
 
-function EventRow({ event, summary, canReservations }: { event: DepartmentEventRow; summary: CasinoReportSummary | undefined; canReservations: boolean }) {
+/** Etkinlik satırları: ad/tarih, rapor özeti sayıları, rezervasyon bağlantısı ve PDF indirme. */
+function ReportTable({
+  label,
+  events,
+  summaries,
+  canReservations,
+}: {
+  label: string;
+  events: DepartmentEventRow[];
+  summaries: Map<string, CasinoReportSummary>;
+  canReservations: boolean;
+}) {
   return (
-    <li className="min-w-0 space-y-3 rounded-xl border border-slate-700/70 bg-slate-900/60 px-4 py-3 transition-colors duration-200 ease-out-quint hover:border-slate-500/70">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-56">
-          <h3 className="truncate text-sm font-semibold text-white" title={event.name}>{event.name}</h3>
-          <p className="truncate text-xs text-slate-400">
-            {dateFormat.format(event.startsAt)} · {EVENT_STATUS_LABELS[event.status]}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canReservations ? (
-            <Link href={`/reservations/${event.id}`} aria-label={`${event.name} rezervasyonları`} className={linkClass}>
-              <Users aria-hidden className="size-4" />
-              Rezervasyonlar
-            </Link>
-          ) : null}
-          <a
-            href={`/api/reports/organization/${event.id}/pdf?departman=casino`}
-            aria-label={`${event.name} Casino raporu (PDF)`}
-            className={buttonVariants({ size: "sm", className: "bg-purple-600 text-white hover:bg-purple-500" })}
-          >
-            <FileText aria-hidden className="size-4" />
-            PDF indir
-          </a>
-        </div>
-      </div>
-      {summary ? (
-        <dl aria-label={`${event.name} rapor özeti`} className="grid grid-cols-3 gap-x-4 gap-y-2 border-t border-slate-700/60 pt-3 sm:grid-cols-6">
-          {SUMMARY_FIELDS.map((field) => (
-            <div key={field.key} className="flex min-w-0 flex-col-reverse">
-              <dt className="truncate text-xs text-slate-400">{field.label}</dt>
-              <dd className={cn("text-lg leading-tight font-semibold text-white tabular-nums", summary[field.key] > 0 && field.tone)}>
-                {summary[field.key]}
-              </dd>
+    <SimpleDataTable
+      label={label}
+      minWidth={760}
+      stickyFirst
+      rows={events}
+      rowKey="id"
+      columns={[
+        {
+          key: "event",
+          header: "Etkinlik",
+          cell: (event) => (
+            <div className="min-w-0">
+              <p className="max-w-64 truncate" title={event.name}>
+                {event.name}
+              </p>
+              <p className="text-xs font-normal text-muted-foreground">
+                {dateFormat.format(event.startsAt)} · {EVENT_STATUS_LABELS[event.status]}
+              </p>
             </div>
-          ))}
-        </dl>
-      ) : null}
-    </li>
+          ),
+        },
+        ...SUMMARY_FIELDS.map((field, index) => ({
+          key: field.key,
+          header: field.label,
+          numeric: true,
+          hideBelow: index >= 4 ? ("lg" as const) : undefined,
+          cell: (event: DepartmentEventRow) => {
+            const summary = summaries.get(event.id);
+            if (!summary) return "—";
+            const value = summary[field.key];
+            return <span className={cn(value > 0 && field.tone)}>{value}</span>;
+          },
+        })),
+      ]}
+      actionsLabel="Rapor"
+      actions={(event) => (
+        <>
+          {canReservations ? (
+            <ActionIconButton action="open" icon={<ENTITY_ICONS.reservation />} label={`${event.name} rezervasyonları`} href={`/reservations/${event.id}`} />
+          ) : null}
+          <ActionButton action="download" size="sm" label="PDF indir" asChild>
+            <a
+              href={`/api/reports/organization/${event.id}/pdf?departman=casino`}
+              aria-label={`${event.name} Casino raporu (PDF)`}
+            />
+          </ActionButton>
+        </>
+      )}
+    />
   );
 }
 
@@ -90,7 +112,7 @@ export default async function CasinoReportsPage({ searchParams }: { searchParams
     <PageHeader
       title="Raporlar"
       description="Etkinlik bazında antetli Casino raporu: ayrılan masa, rezervasyon durumu ve misafir girişi."
-      icon={<BarChart3 className="size-8 text-purple-400" />}
+      icon={<ENTITY_ICONS.report className="text-purple-400" />}
     />
   );
 
@@ -99,13 +121,13 @@ export default async function CasinoReportsPage({ searchParams }: { searchParams
       <div className="mx-auto max-w-5xl space-y-6">
         {header}
         <EmptyState
-          icon={<CalendarDays aria-hidden />}
+          icon={<ENTITY_ICONS.event aria-hidden />}
           title="Etkinlik listesi görüntülenemiyor"
           description="Rapor listesi etkinlik görüntüleme yetkisi ister. Yöneticinizden yetki isteyin; rapor, etkinliğin rezervasyon sayfasındaki Rapor indir bağlantısından da alınabilir."
           action={
-            <Link href="/reservations" className={buttonVariants({ variant: "outline" })}>
+            <ActionButton action="open" href="/reservations">
               Rezervasyonlara git
-            </Link>
+            </ActionButton>
           }
         />
       </div>
@@ -135,53 +157,55 @@ export default async function CasinoReportsPage({ searchParams }: { searchParams
       {header}
 
       <section aria-labelledby="reports-upcoming" className="space-y-3">
-        <h2 id="reports-upcoming" className={SECTION_TITLE}>
-          <CalendarDays aria-hidden className="size-4 text-purple-400" />
-          Yaklaşan Etkinlikler
-          <span className="font-normal text-slate-400 tabular-nums">{upcoming.rows.length}</span>
-        </h2>
+        <SectionHeading
+          id="reports-upcoming"
+          icon={<ENTITY_ICONS.event className="text-purple-400" />}
+          title={
+            <>
+              Yaklaşan Etkinlikler
+              <span className="font-normal text-slate-400 tabular-nums">{upcoming.rows.length}</span>
+            </>
+          }
+        />
         {upcoming.rows.length === 0 ? (
           <EmptyState
-            icon={<CalendarDays aria-hidden />}
+            icon={<ENTITY_ICONS.event aria-hidden />}
             title="Yaklaşan etkinlik yok"
             description="Planlanan etkinlikler burada listelenir; raporu etkinlikten önce de indirebilirsiniz."
           />
         ) : (
-          <ul className="space-y-2">
-            {upcoming.rows.map((event) => (
-              <EventRow key={event.id} event={event} summary={summaries.get(event.id)} canReservations={canReservations} />
-            ))}
-          </ul>
+          <ReportTable label="Yaklaşan etkinlikler" events={upcoming.rows} summaries={summaries} canReservations={canReservations} />
         )}
         {upcoming.truncated ? <p className="text-xs text-slate-500">İlk {upcoming.rows.length} etkinlik gösteriliyor.</p> : null}
       </section>
 
       <section aria-labelledby="reports-past" className="space-y-3">
-        <h2 id="reports-past" className={SECTION_TITLE}>
-          <History aria-hidden className="size-4 text-slate-400" />
-          Geçmiş Etkinlikler
-          <span className="font-normal text-slate-400 tabular-nums">
-            {past.truncated ? `${past.rows.length}+` : past.rows.length}
-          </span>
-        </h2>
+        <SectionHeading
+          id="reports-past"
+          icon={<ENTITY_ICONS.history />}
+          title={
+            <>
+              Geçmiş Etkinlikler
+              <span className="font-normal text-slate-400 tabular-nums">
+                {past.truncated ? `${past.rows.length}+` : past.rows.length}
+              </span>
+            </>
+          }
+        />
         {past.rows.length === 0 ? (
           <EmptyState
-            icon={<History aria-hidden />}
+            icon={<ENTITY_ICONS.history aria-hidden />}
             title="Geçmiş etkinlik yok"
             description="Tarihi geçen etkinlikler burada kalır; Casino raporu her zaman yeniden indirilebilir."
           />
         ) : (
-          <ul className="space-y-2">
-            {past.rows.map((event) => (
-              <EventRow key={event.id} event={event} summary={pastSummaries.get(event.id)} canReservations={canReservations} />
-            ))}
-          </ul>
+          <ReportTable label="Geçmiş etkinlikler" events={past.rows} summaries={pastSummaries} canReservations={canReservations} />
         )}
         {past.truncated ? (
           showAllPast ? (
             <p className="text-xs text-slate-500">En yeni {past.rows.length} geçmiş etkinlik gösteriliyor.</p>
           ) : (
-            <Link href="/casino/reports?gecmis=tum" scroll={false} className={linkClass}>
+            <Link href="/casino/reports?gecmis=tum" scroll={false} className={actionLinkClass("open", { size: "sm" })}>
               Daha fazla göster
             </Link>
           )

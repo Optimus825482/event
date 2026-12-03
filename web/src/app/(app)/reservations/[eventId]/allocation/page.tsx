@@ -6,6 +6,9 @@ import { getEventOrThrow } from "@/features/events/service";
 import { CasinoAllocation } from "@/features/seating/components/casino-allocation";
 import { loadSeatingOverview, type SeatingOverview } from "@/features/seating/queries";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Masa tahsisi | EventFlow" };
 
@@ -31,6 +34,7 @@ export default async function CasinoAllocationPage({ params }: { params: Promise
       <PageHeader
         className="mb-0"
         back={{ href: `/reservations/${eventId}`, label: "Rezervasyonlar" }}
+        icon={<ENTITY_ICONS.table className="text-purple-400" />}
         title="Masa tahsisi"
         description={
           <>
@@ -42,7 +46,7 @@ export default async function CasinoAllocationPage({ params }: { params: Promise
         }
       />
       {closed ? (
-        <p className="rounded-lg border border-border bg-card p-3 text-sm text-card-foreground">
+        <p className={cn(SURFACE, SURFACE_PADDING.sm, "text-sm")}>
           Tamamlanmış veya iptal edilmiş etkinlikte masa tahsisi değiştirilemez; yalnızca görüntüleyebilirsiniz.
         </p>
       ) : null}

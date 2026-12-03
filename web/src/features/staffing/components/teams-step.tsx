@@ -1,9 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { Chip, EmptyState, NativeSelect, Section, Swatch } from "./bits";
 import { useOrganization } from "./store";
 
@@ -23,20 +36,15 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
     <div className="space-y-4">
       <Section
         title="Ekipler"
-        actions={
-          readOnly ? null : (
-            <Button size="sm" variant="outline" onClick={addTeam}>
-              Ekip ekle
-            </Button>
-          )
-        }
+        icon={<ENTITY_ICONS.team />}
+        actions={readOnly ? null : <ActionButton action="add" size="sm" onClick={addTeam}>Ekip ekle</ActionButton>}
       >
         {teams.length === 0 ? (
           <EmptyState>Henüz ekip yok.</EmptyState>
         ) : (
           <ul className="space-y-3">
             {teams.map((team) => (
-              <li key={team.id} className="space-y-2 rounded-md border border-border p-3">
+              <li key={team.id} className={cn(SURFACE_INSET, "space-y-2 p-3")}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Swatch color={team.color} />
                   <Input
@@ -69,9 +77,12 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
                     ))}
                   </NativeSelect>
                   {readOnly ? null : (
-                    <Button size="sm" variant="ghost" onClick={() => setPendingRemove(team)}>
-                      Sil
-                    </Button>
+                    <ActionButton
+                      action="delete"
+                      size="sm"
+                      className="text-red-400 hover:text-red-300"
+                      onClick={() => setPendingRemove(team)}
+                    />
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5" aria-label={`${team.name} üyeleri`}>
@@ -97,17 +108,33 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
         )}
       </Section>
 
-      <Section title="Grup → ekip">
-        {groups.length === 0 ? (
-          <EmptyState>Önce masa grubu oluşturun.</EmptyState>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {groups.map((g) => (
-              <li key={g.id} className="flex items-center gap-2 rounded-md border border-border p-2 text-sm">
-                <Swatch color={g.color} />
-                <span className="flex-1">
-                  {g.name} <span className="text-muted-foreground">({g.tableIds.length} masa)</span>
+      <DataTable
+        label="Grup → ekip"
+        minWidth={420}
+        stickyFirst
+        toolbar={<DataTableToolbar title="Grup → ekip" icon={<ENTITY_ICONS.table />} count={groups.length} />}
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Grup</DataTableHead>
+            <DataTableHead numeric>Masa</DataTableHead>
+            <DataTableHead>Ekip</DataTableHead>
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {groups.length === 0 ? <DataTableEmpty colSpan={3} title="Önce masa grubu oluşturun." /> : null}
+          {groups.map((g) => (
+            <DataTableRow key={g.id}>
+              <DataTableCell primary>
+                <span className="inline-flex items-center gap-2">
+                  <Swatch color={g.color} />
+                  {g.name}
                 </span>
+              </DataTableCell>
+              <DataTableCell numeric muted>
+                {g.tableIds.length} masa
+              </DataTableCell>
+              <DataTableCell>
                 <NativeSelect
                   aria-label={`${g.name} ekibi`}
                   className="max-w-[12rem]"
@@ -122,11 +149,11 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
                     </option>
                   ))}
                 </NativeSelect>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+              </DataTableCell>
+            </DataTableRow>
+          ))}
+        </DataTableBody>
+      </DataTable>
 
       <ConfirmDialog
         open={pendingRemove !== null}
@@ -134,8 +161,8 @@ export function TeamsStep({ readOnly }: { readOnly: boolean }) {
         variant="destructive"
         title="Ekip silinsin mi?"
         description={`"${pendingRemove?.name || "Adsız ekip"}" ekibi ve üyeleri listeden çıkarılacak.`}
+        action="delete"
         confirmText="Sil"
-        cancelText="Vazgeç"
         onConfirm={() => {
           if (pendingRemove) removeTeam(pendingRemove.id);
           setPendingRemove(null);

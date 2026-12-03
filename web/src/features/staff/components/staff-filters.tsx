@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import type { CatalogOption } from "../queries";
 import { NativeSelect } from "./field";
@@ -57,9 +57,7 @@ export function StaffFilters({ options }: { options: Options }) {
         onChange={(e) => setSearch(e.target.value)}
         className="sm:w-64"
       />
-      <Button type="submit" variant="outline">
-        Ara
-      </Button>
+      <ActionButton action="search" type="submit" />
       <NativeSelect
         aria-label="Durum"
         value={params.get("status") ?? ""}

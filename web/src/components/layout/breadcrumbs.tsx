@@ -34,14 +34,14 @@ export function Breadcrumbs({ modules, linkable }: { modules: readonly ShellGrou
               {crumb.href ? (
                 <Link
                   href={crumb.href}
-                  className="max-w-[12rem] truncate rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 transition-colors hover:bg-slate-700 hover:text-white"
+                  className="max-w-[12rem] truncate rounded-full border border-white/[0.07] bg-secondary/70 px-3 py-1 text-xs text-slate-300 transition-colors hover:bg-secondary hover:text-white"
                 >
                   {crumb.label}
                 </Link>
               ) : (
                 <span
                   aria-current={last ? "page" : undefined}
-                  className={cn("max-w-[12rem] truncate rounded-full px-3 py-1 text-xs", last ? "bg-slate-700 text-white" : "bg-slate-800 text-slate-400")}
+                  className={cn("max-w-[12rem] truncate rounded-full px-3 py-1 text-xs", last ? "border border-white/10 bg-secondary text-white" : "border border-white/[0.07] bg-secondary/70 text-slate-400")}
                 >
                   {crumb.label}
                 </span>

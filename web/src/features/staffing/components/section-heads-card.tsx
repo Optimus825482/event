@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { setSectionHeadsAction } from "../section-heads-actions";
 import type { SectionHead } from "../section-heads-service";
@@ -116,11 +116,12 @@ export function SectionHeadsCard({ eventId, heads, candidates, canEdit }: Props)
             })}
           </fieldset>
           <div className="flex items-start gap-3">
-            <Button type="button" onClick={save} disabled={pending || !dirty || guard.blocked}
+            <ActionButton
+              action="save"
+              onClick={save}
+              disabled={pending || !dirty || guard.blocked}
               aria-describedby={guard.blocked ? noteId : undefined}
-            >
-              Kaydet
-            </Button>
+            />
             {guard.note ? <p id={noteId} role="note" className="text-sm text-amber-400">{guard.note}</p> : null}
             {message ? (
               <div role="status" className={message.error ? "text-sm text-red-400" : "text-sm text-emerald-400"}>

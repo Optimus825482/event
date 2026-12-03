@@ -1,14 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, BellOff } from "lucide-react";
-import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { tabLinkClass, TAB_BAR } from "@/components/ui/tab-styles";
+import { cn } from "@/lib/utils";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
 import { CreateNotificationForm } from "@/features/notifications/components/create-form";
 import { MarkAllReadButton, MarkReadButton } from "@/features/notifications/components/read-buttons";
-import { PRIORITY_STYLES, READ_CARD } from "@/features/notifications/components/priority-style";
+import { PRIORITY_STYLES } from "@/features/notifications/components/priority-style";
 import { PRIORITY_LABELS, AUDIENCE_LABELS } from "@/features/notifications/labels";
 import { listNotificationsSchema } from "@/features/notifications/schemas";
 import { listNotifications } from "@/features/notifications/service";
@@ -45,97 +59,108 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const totalPages = Math.max(1, Math.ceil(list.total / list.pageSize));
   const canCreate = can(actor, "notifications", "create");
 
-  const filterClass = (active: boolean) =>
-    active
-      ? "rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white"
-      : "rounded-lg px-3 py-1.5 text-slate-400 hover:bg-slate-700 hover:text-white";
+  const filter = (
+    <nav aria-label="Bildirim süzgeci" className={cn(TAB_BAR, "inline-flex")}>
+      <Link href={href(1, false)} aria-current={unreadOnly ? undefined : "page"} className={tabLinkClass(!unreadOnly)}>
+        <SECTION_ICONS.list aria-hidden="true" />
+        Tümü
+      </Link>
+      <Link href={href(1, true)} aria-current={unreadOnly ? "page" : undefined} className={tabLinkClass(unreadOnly)}>
+        <ENTITY_ICONS.inbox aria-hidden="true" />
+        Okunmamış
+      </Link>
+    </nav>
+  );
+
+  const footer =
+    totalPages > 1 ? (
+      <nav aria-label="Sayfalama" className="flex items-center justify-between text-sm text-slate-300">
+        {list.page > 1 ? <Link href={href(list.page - 1, unreadOnly)} className="hover:text-white">Önceki</Link> : <span />}
+        <span>
+          Sayfa {list.page} / {totalPages}
+        </span>
+        {list.page < totalPages ? <Link href={href(list.page + 1, unreadOnly)} className="hover:text-white">Sonraki</Link> : <span />}
+      </nav>
+    ) : undefined;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         className="mb-0"
         title="Bildirimler"
         description={list.unreadCount > 0 ? `${list.unreadCount} okunmamış bildirim` : "Okunmamış bildirim yok"}
-        icon={
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/20 text-blue-400">
-            <Bell className="h-5 w-5" aria-hidden="true" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.notification className="text-blue-400" />}
         actions={<MarkAllReadButton disabled={list.unreadCount === 0} />}
       />
 
       {canCreate ? <CreateNotificationForm /> : null}
 
-      <nav aria-label="Bildirim süzgeci" className="inline-flex gap-1 rounded-xl border border-slate-700 bg-slate-800 p-1 text-sm">
-        <Link href={href(1, false)} aria-current={unreadOnly ? undefined : "page"} className={filterClass(!unreadOnly)}>
-          Tümü
-        </Link>
-        <Link href={href(1, true)} aria-current={unreadOnly ? "page" : undefined} className={filterClass(unreadOnly)}>
-          Okunmamış
-        </Link>
-      </nav>
-
-      {list.items.length === 0 ? (
-        <EmptyState
-          icon={<BellOff aria-hidden="true" />}
-          title={unreadOnly ? "Okunmamış bildirim yok." : "Henüz bildirim yok."}
-        />
-      ) : (
-        <ul className="space-y-3">
-          {list.items.map((item) => {
-            const style = PRIORITY_STYLES[item.priority];
-            const Icon = style.icon;
-            return (
-              <li
-                key={item.id}
-                className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 ${
-                  item.isRead ? READ_CARD : style.unreadCard
-                }`}
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${style.tile}`}>
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className={item.isRead ? "font-medium text-slate-300" : "font-semibold text-white"}>{item.title}</h2>
-                      {item.isRead ? null : (
-                        <span className="rounded-full border border-blue-500/30 bg-blue-500/20 px-2 py-0.5 text-xs font-medium text-blue-300">
-                          Yeni
-                        </span>
-                      )}
-                      <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${style.badge}`}>
-                        {PRIORITY_LABELS[item.priority]}
-                      </span>
+      <DataTable
+        label="Bildirimler"
+        toolbar={
+          <DataTableToolbar title="Bildirimler" icon={<ENTITY_ICONS.notification />} count={list.total}>
+            {filter}
+          </DataTableToolbar>
+        }
+        footer={footer}
+        minWidth={760}
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Öncelik</DataTableHead>
+            <DataTableHead>Bildirim</DataTableHead>
+            <DataTableHead hideBelow="md">Hedef kitle</DataTableHead>
+            <DataTableHead>Tarih</DataTableHead>
+            <DataTableActionsHead />
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {list.items.length === 0 ? (
+            <DataTableEmpty
+              colSpan={5}
+              icon={<ENTITY_ICONS.notification />}
+              title={unreadOnly ? "Okunmamış bildirim yok." : "Henüz bildirim yok."}
+            />
+          ) : (
+            list.items.map((item) => {
+              const style = PRIORITY_STYLES[item.priority];
+              const Icon = style.icon;
+              return (
+                <DataTableRow key={item.id} current={!item.isRead}>
+                  <DataTableCell>
+                    <Badge variant={style.variant}>
+                      <Icon aria-hidden="true" />
+                      {PRIORITY_LABELS[item.priority]}
+                    </Badge>
+                  </DataTableCell>
+                  <DataTableCell className="max-w-md whitespace-normal">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={item.isRead ? "font-medium text-slate-300" : "font-semibold text-white"}>{item.title}</span>
+                        {item.isRead ? null : <Badge variant="default">Yeni</Badge>}
+                      </div>
+                      <p className="whitespace-pre-wrap text-sm text-slate-400">{item.message}</p>
+                      {item.eventName ? <p className="text-xs text-slate-500">{item.eventName}</p> : null}
+                      {item.actionUrl ? (
+                        <Link href={item.actionUrl} className="text-sm text-blue-400 hover:underline">
+                          Ayrıntıya git
+                        </Link>
+                      ) : null}
                     </div>
-                    <p className="whitespace-pre-wrap text-sm text-slate-400">{item.message}</p>
-                    <p className="text-xs text-slate-500">
-                      {dateFormat.format(item.createdAt)} · {AUDIENCE_LABELS[item.audience]}
-                      {item.eventName ? ` · ${item.eventName}` : ""}
-                    </p>
-                    {item.actionUrl ? (
-                      <Link href={item.actionUrl} className="text-sm text-blue-400 hover:underline">
-                        Ayrıntıya git
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-                {item.isRead ? null : <MarkReadButton id={item.id} />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {totalPages > 1 ? (
-        <nav aria-label="Sayfalama" className="flex items-center justify-between text-sm text-slate-300">
-          {list.page > 1 ? <Link href={href(list.page - 1, unreadOnly)} className="hover:text-white">Önceki</Link> : <span />}
-          <span>
-            Sayfa {list.page} / {totalPages}
-          </span>
-          {list.page < totalPages ? <Link href={href(list.page + 1, unreadOnly)} className="hover:text-white">Sonraki</Link> : <span />}
-        </nav>
-      ) : null}
+                  </DataTableCell>
+                  <DataTableCell hideBelow="md" muted>
+                    {AUDIENCE_LABELS[item.audience]}
+                  </DataTableCell>
+                  <DataTableCell muted className="whitespace-nowrap">
+                    {dateFormat.format(item.createdAt)}
+                  </DataTableCell>
+                  <DataTableActions>{item.isRead ? null : <MarkReadButton id={item.id} title={item.title} />}</DataTableActions>
+                </DataTableRow>
+              );
+            })
+          )}
+        </DataTableBody>
+      </DataTable>
     </div>
   );
 }

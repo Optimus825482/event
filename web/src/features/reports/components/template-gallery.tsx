@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import { type ReportDepartment, templatesByDepartment } from "../templates";
 
@@ -12,11 +15,10 @@ const DOT: Record<ReportDepartment, string> = {
   reception: "bg-cyan-400",
 };
 
-// Basış geri bildirimi (scale) ve renk geçişi; yalnız gerekli özellikler, 150 ms.
-const CARD =
-  "flex h-full flex-col gap-1 rounded-lg border px-3.5 py-3 transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
-const IDLE = "border-border bg-card hover:border-slate-500/60";
-const ACTIVE = "border-blue-500/50 bg-blue-500/10";
+// Seçim kartı: basış/üzerine gelme geri bildirimi `SURFACE_INTERACTIVE`'den gelir.
+const CARD = cn(SURFACE_INTERACTIVE, "flex h-full flex-col gap-1 rounded-lg px-3.5 py-3");
+const IDLE = "";
+const ACTIVE = "border-blue-500/50 bg-blue-500/10 hover:border-blue-500/60";
 const TAG = "flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase";
 const GRID = "grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
@@ -25,15 +27,13 @@ export function TemplateGallery({ from, to, selected }: { from: string; to: stri
   const href = (id: string | null) =>
     `/reports?${new URLSearchParams({ from, to, ...(id ? { rapor: id } : {}) }).toString()}#rapor`;
   return (
-    <section aria-labelledby="ready-reports" className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="ready-reports" className="text-base font-semibold text-foreground">
-          Hazır raporlar
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          Bir format seçin; tablo ve Excel çıktısı seçili döneme göre hazırlanır.
-        </p>
-      </div>
+    <section aria-labelledby="ready-reports" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")}>
+      <SectionHeading
+        id="ready-reports"
+        title="Hazır raporlar"
+        icon={<ENTITY_ICONS.template />}
+        description="Bir format seçin; tablo ve Excel çıktısı seçili döneme göre hazırlanır."
+      />
       {/* Tek ızgara: departman, kartın üstünde renkli noktalı etiket olarak durur (tek kartlı departman satır harcamaz). */}
       <ul className={GRID}>
         <li>

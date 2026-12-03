@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -62,12 +62,10 @@ export function RevertDialog({ open, onOpenChange, pending, onSubmit }: Props) {
             </p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-              Vazgeç
-            </Button>
-            <Button type="submit" variant="destructive" disabled={invalid || pending}>
+            <ActionButton action="cancel" onClick={() => onOpenChange(false)} disabled={pending} />
+            <ActionButton action="undo" type="submit" variant="destructive" disabled={invalid || pending}>
               {pending ? "İşleniyor..." : "Geri al"}
-            </Button>
+            </ActionButton>
           </DialogFooter>
         </form>
       </DialogContent>

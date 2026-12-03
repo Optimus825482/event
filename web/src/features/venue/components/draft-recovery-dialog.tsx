@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDraftStamp } from "../editor/draft";
 
@@ -24,12 +24,12 @@ export function DraftRecoveryDialog({
         </DialogHeader>
         <p className="text-sm text-muted-foreground">{`Son kayıt: ${formatDraftStamp(savedAt)}`}</p>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onDiscard}>
+          <ActionButton action="delete" onClick={onDiscard}>
             Taslağı Sil
-          </Button>
-          <Button type="button" className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={onRestore}>
+          </ActionButton>
+          <ActionButton action="upload" variant="success" onClick={onRestore}>
             Taslağı Yükle
-          </Button>
+          </ActionButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useReducer, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ActionResult } from "@/lib/action";
+import { cn } from "@/lib/utils";
 import type { FieldValues } from "../../elements";
 import { DesignPanel, ElementToolbar } from "./design-panel";
 import { EditorCanvas } from "./editor-canvas";
@@ -71,13 +74,13 @@ export function InvitationEditor({ initial, eventName, eventDescription = "", on
             <input type="range" min={0.3} max={1.2} step={0.1} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Yakınlaştırma" />
             {Math.round(zoom * 100)}%
           </label>
-          <Button type="button" onClick={() => void save()} disabled={pending || !state.dirty} className="bg-blue-600 text-white hover:bg-blue-700">
+          <ActionButton action="save" onClick={() => void save()} disabled={pending || !state.dirty}>
             {pending ? "Kaydediliyor..." : saveLabel}
-          </Button>
+          </ActionButton>
         </div>
       </div>
       {status ? (
-        <p role={status.ok ? "status" : "alert"} className={status.ok ? "text-sm text-green-400" : "text-sm text-red-400"}>
+        <p role={status.ok ? "status" : "alert"} className={status.ok ? "text-sm text-emerald-400" : "text-sm text-red-400"}>
           {status.message}
         </p>
       ) : state.dirty ? (
@@ -86,13 +89,24 @@ export function InvitationEditor({ initial, eventName, eventDescription = "", on
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <EditorCanvas design={state.design} selectedId={state.selectedId} zoom={zoom} fields={fields} imageSrc={uploadSrc} dispatch={dispatch} onRemove={setPendingRemoveId} />
-        <aside className="space-y-4 rounded-xl border border-slate-700 bg-slate-800/50 p-4">
+        <aside className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")}>
           <ElementToolbar dispatch={dispatch} />
           <Tabs defaultValue="element">
             <TabsList>
-              <TabsTrigger value="element">Öğe</TabsTrigger>
-              <TabsTrigger value="design">Tasarım</TabsTrigger>
-              {eventImages ? <TabsTrigger value="images">Görseller</TabsTrigger> : null}
+              <TabsTrigger value="element">
+                <SECTION_ICONS.content aria-hidden="true" />
+                Öğe
+              </TabsTrigger>
+              <TabsTrigger value="design">
+                <ENTITY_ICONS.template aria-hidden="true" />
+                Tasarım
+              </TabsTrigger>
+              {eventImages ? (
+                <TabsTrigger value="images">
+                  <ENTITY_ICONS.poster aria-hidden="true" />
+                  Görseller
+                </TabsTrigger>
+              ) : null}
             </TabsList>
             <TabsContent value="element" className="pt-3">
               <PropertiesPanel element={selected} images={images} dispatch={dispatch} onRemove={setPendingRemoveId} />

@@ -1,8 +1,8 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
 import { useEffect, useReducer } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ACTION_ICONS } from "@/components/ui/icons";
 import { APP_BUILD, buildLabel, normalizeBuild } from "@/lib/app-build";
 import { dismissUpdate, initialUpdateState, onControllerChange, onServerBuild, type UpdatePromptState } from "./update-prompt-state";
 
@@ -76,25 +76,17 @@ export function UpdatePrompt() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom,0px),calc(var(--install-banner-h,0px)+0.75rem))] z-[100] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 shadow-xl"
+      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom,0px),calc(var(--install-banner-h,0px)+0.75rem))] z-[100] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-white/10 bg-popover px-4 py-3 shadow-overlay"
     >
-      <RefreshCw className="h-4 w-4 shrink-0 text-green-500" aria-hidden="true" />
+      <ACTION_ICONS.refresh className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
       <span className="text-sm font-medium text-white">
         Sistem güncellendi
         {state.serverBuild && <span className="ml-1.5 font-normal text-slate-400">{buildLabel(state.serverBuild)}</span>}
       </span>
-      <Button type="button" size="sm" onClick={() => window.location.reload()} className="bg-green-600 text-white hover:bg-green-700">
-        Yenile
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => dispatch({ type: "dismiss" })}
-        className="border-slate-600 text-slate-300 hover:bg-slate-700"
-      >
+      <ActionButton action="refresh" variant="default" size="sm" onClick={() => window.location.reload()} />
+      <ActionButton action="cancel" size="sm" onClick={() => dispatch({ type: "dismiss" })}>
         Sonra
-      </Button>
+      </ActionButton>
     </div>
   );
 }

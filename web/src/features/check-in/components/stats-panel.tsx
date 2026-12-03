@@ -1,6 +1,9 @@
 "use client";
 
-import { Ban, CheckCircle2, Clock, Percent, Ticket, TicketCheck, UserX, Users, type LucideIcon } from "lucide-react";
+import { TicketCheck, UserX } from "lucide-react";
+import { ENTITY_ICONS, type LucideIcon, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import type { EventStats } from "../stats";
 
 type Tone = "slate" | "emerald" | "amber" | "blue" | "red";
@@ -28,7 +31,7 @@ function Tile({
   tone: Tone;
 }) {
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-800 p-3">
+    <div className={cn(SURFACE_INSET, "p-3")}>
       <div className="flex items-center gap-3">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`} aria-hidden="true">
           <Icon className="h-4 w-4" />
@@ -64,22 +67,22 @@ export function StatsPanel({ stats, stale }: { stats: EventStats; stale: boolean
         />
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Tile label="Beklenen" value={stats.totalExpected} hint={`${stats.expectedGuests} kişi`} icon={Users} tone="slate" />
+        <Tile label="Beklenen" value={stats.totalExpected} hint={`${stats.expectedGuests} kişi`} icon={ENTITY_ICONS.team} tone="slate" />
         <Tile
           label="Giriş yaptı"
           value={stats.checkedIn}
           hint={`${stats.checkedInGuests} kişi`}
-          icon={CheckCircle2}
+          icon={STATUS_ICONS.success}
           tone="emerald"
         />
-        <Tile label="Kalan" value={stats.remaining} icon={Clock} tone="amber" />
-        <Tile label="Oran" value={`%${stats.checkInPercentage}`} icon={Percent} tone="blue" />
-        <Tile label="İptal" value={stats.cancelled} icon={Ban} tone="red" />
+        <Tile label="Kalan" value={stats.remaining} icon={ENTITY_ICONS.time} tone="amber" />
+        <Tile label="Oran" value={`%${stats.checkInPercentage}`} icon={ENTITY_ICONS.percent} tone="blue" />
+        <Tile label="İptal" value={stats.cancelled} icon={STATUS_ICONS.cancelled} tone="red" />
         <Tile label="Gelmedi" value={stats.noShow} icon={UserX} tone="slate" />
       </div>
       {stats.ticketsIssued > 0 ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <Tile label="Bilet" value={stats.ticketsIssued} icon={Ticket} tone="blue" />
+          <Tile label="Bilet" value={stats.ticketsIssued} icon={ENTITY_ICONS.ticket} tone="blue" />
           <Tile label="Bilet girişi" value={stats.ticketsCheckedIn} icon={TicketCheck} tone="emerald" />
         </div>
       ) : null}

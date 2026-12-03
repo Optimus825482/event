@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { useEditor, type TableTypeOption } from "./editor-context";
 import { computeLayoutStats } from "./layout-stats-core";
 import { CAPACITY_COLORS } from "./table-visual";
@@ -16,19 +18,19 @@ export function LayoutStats({ tableTypes }: { tableTypes: readonly TableTypeOpti
   return (
     <section aria-label="İstatistikler" className="space-y-3">
       <dl className="grid grid-cols-2 gap-2">
-        <div className="rounded-md border border-border p-2">
+        <div className={cn(SURFACE_INSET, "p-2")}>
           <dt className="text-xs text-muted-foreground">Toplam Masa</dt>
           <dd className="text-lg font-semibold">{stats.tables}</dd>
         </div>
-        <div className="rounded-md border border-border p-2">
+        <div className={cn(SURFACE_INSET, "p-2")}>
           <dt className="text-xs text-muted-foreground">Toplam Loca</dt>
           <dd className="text-lg font-semibold">{stats.locas}</dd>
         </div>
-        <div className="rounded-md border border-border p-2">
+        <div className={cn(SURFACE_INSET, "p-2")}>
           <dt className="text-xs text-muted-foreground">Toplam Kapasite</dt>
           <dd className="text-lg font-semibold text-emerald-600 dark:text-emerald-400">{stats.capacity}</dd>
         </div>
-        <div className="rounded-md border border-border p-2">
+        <div className={cn(SURFACE_INSET, "p-2")}>
           <dt className="text-xs text-muted-foreground">VIP</dt>
           <dd className="text-lg font-semibold text-amber-600 dark:text-amber-400">{stats.vip}</dd>
         </div>

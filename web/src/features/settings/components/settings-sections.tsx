@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, FormStatus, SELECT_CLASS, type FormState } from "@/features/users/components/field";
@@ -110,9 +110,9 @@ export function SectionCard({
         <CardContent className="space-y-6">
           {children}
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={pending} className="bg-amber-500 text-slate-950 hover:bg-amber-400">
+            <ActionButton action="save" type="submit" disabled={pending}>
               {pending ? "Kaydediliyor…" : "Kaydet"}
-            </Button>
+            </ActionButton>
             {state && !state.ok ? <FormStatus state={state} /> : null}
           </div>
         </CardContent>

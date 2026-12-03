@@ -1,4 +1,12 @@
-import { cn } from "@/lib/utils";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import type { ReportEventOption } from "../funnel";
 import type { TableHeatReport } from "../tables";
 import { exportHref, type InsightsState } from "../view-params";
@@ -6,17 +14,11 @@ import {
   EmptyNote,
   eventDateFormat,
   ExportLink,
-  firstColClass,
   formatDuration,
-  lastColClass,
   numberFormat,
   Panel,
   PERIOD_LABELS,
   PickerForm,
-  rowClass,
-  TableScroll,
-  tdClass,
-  thClass,
 } from "./report-ui";
 import { TableHeatmap } from "./table-heatmap";
 
@@ -40,6 +42,7 @@ export function SalonTab({
       <Panel
         id="salon-heatmap-heading"
         title="Salon ısı haritası"
+        icon={<ENTITY_ICONS.table />}
         description={`Masalar, seçili dönemdeki (${PERIOD_LABELS[state.days].toLocaleLowerCase("tr")}) ziyaretçi ilgisine göre renklendirilir; satış durumu günceldir.`}
         aside={report && report.tables.length > 0 ? <ExportLink href={exportHref(state, "masalar")} /> : undefined}
       >
@@ -73,49 +76,33 @@ export function SalonTab({
         <Panel
           id="unmatched-tables-heading"
           title="Güncel planda bulunmayan masalar"
+          icon={<STATUS_ICONS.warning />}
           description="Bu olaylar kaydedildikten sonra plan yeniden üretilmiş; masa ne kimliğiyle ne etiketiyle güncel planda bulunabildi."
         >
-          <TableScroll label="Eşleşmeyen masa etiketleri">
-            <table className="w-full min-w-[34rem] border-collapse text-sm">
-              <caption className="sr-only">Güncel planda bulunmayan masa etiketleri ve ilgi sayıları</caption>
-              <thead>
-                <tr className="border-b border-slate-700">
-                  <th scope="col" className={cn(thClass, firstColClass)}>
-                    Eski etiket
-                  </th>
-                  <th scope="col" className={thClass}>
-                    İnceleme
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Tekil inceleyen
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Ort. süre
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Seçim
-                  </th>
-                  <th scope="col" className={cn(thClass, lastColClass)}>
-                    Çıkarma
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.unmatched.map((row) => (
-                  <tr key={row.label} className={rowClass}>
-                    <th scope="row" className={cn("py-2.5 pr-3 font-normal text-slate-100", firstColClass)}>
-                      {row.label}
-                    </th>
-                    <td className={tdClass}>{numberFormat.format(row.views)}</td>
-                    <td className={tdClass}>{numberFormat.format(row.uniqueViewers)}</td>
-                    <td className={tdClass}>{formatDuration(row.avgEngagedMs)}</td>
-                    <td className={tdClass}>{numberFormat.format(row.selects)}</td>
-                    <td className={cn(tdClass, lastColClass)}>{numberFormat.format(row.deselects)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
+          <DataTable label="Eşleşmeyen masa etiketleri" embedded minWidth="34rem" stickyFirst>
+            <DataTableHeader>
+              <DataTableRow>
+                <DataTableHead>Eski etiket</DataTableHead>
+                <DataTableHead numeric>İnceleme</DataTableHead>
+                <DataTableHead numeric>Tekil inceleyen</DataTableHead>
+                <DataTableHead numeric>Ort. süre</DataTableHead>
+                <DataTableHead numeric>Seçim</DataTableHead>
+                <DataTableHead numeric>Çıkarma</DataTableHead>
+              </DataTableRow>
+            </DataTableHeader>
+            <DataTableBody>
+              {report.unmatched.map((row) => (
+                <DataTableRow key={row.label}>
+                  <DataTableCell primary>{row.label}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(row.views)}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(row.uniqueViewers)}</DataTableCell>
+                  <DataTableCell numeric>{formatDuration(row.avgEngagedMs)}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(row.selects)}</DataTableCell>
+                  <DataTableCell numeric>{numberFormat.format(row.deselects)}</DataTableCell>
+                </DataTableRow>
+              ))}
+            </DataTableBody>
+          </DataTable>
         </Panel>
       )}
     </div>

@@ -29,7 +29,7 @@ export function GroupStaffDialog({ group, readOnly }: { group: DraftGroup; readO
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" aria-label={`${name} personeli`}>
+        <Button size="sm" variant="neutral" aria-label={`${name} personeli`}>
           <UserCog aria-hidden className="size-4" />
           {rows.length + linkedExtras.length}
         </Button>

@@ -1,7 +1,7 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -86,9 +86,7 @@ export function MediaDialog({ eventId, open, onOpenChange, onPick }: Props) {
         )}
 
         <DialogClose asChild>
-          <Button type="button" variant="outline" size="sm" className="sm:w-fit">
-            Kapat
-          </Button>
+          <ActionButton action="close" size="sm" className="sm:w-fit" />
         </DialogClose>
       </DialogContent>
     </Dialog>

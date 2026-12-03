@@ -1,8 +1,11 @@
 "use client";
 
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { STATUS_ICONS } from "@/components/ui/icons";
 import { useEffect, useId, useState } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
+import { SURFACE_INSET } from "@/components/ui/surface";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +51,7 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-white/[0.03] px-3 py-2.5">
+    <div className={cn(SURFACE_INSET, "min-w-0 px-3 py-2.5")}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-lg font-semibold break-words text-foreground tabular-nums">
         {value}
@@ -142,7 +145,7 @@ function CancelEventBody({
       <DialogHeader>
         <div className="flex items-start gap-4">
           <span className="rounded-full bg-red-500/10 p-3">
-            <AlertTriangle aria-hidden className="size-6 text-red-400" />
+            <STATUS_ICONS.warning aria-hidden className="size-6 text-red-400" />
           </span>
           <div className="min-w-0 flex-1 text-left">
             <DialogTitle>Etkinlik iptal edilsin mi?</DialogTitle>
@@ -290,9 +293,7 @@ function CancelEventBody({
       )}
 
       <DialogFooter>
-        <Button variant="outline" disabled={pending} onClick={onClose}>
-          Vazgeç
-        </Button>
+        <ActionButton action="cancel" disabled={pending} onClick={onClose} />
         <Button
           variant="destructive"
           disabled={!canConfirm}

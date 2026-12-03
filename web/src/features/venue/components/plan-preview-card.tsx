@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import type { FloorPlanData } from "../plan-types";
 import { FloorPlanView } from "./floor-plan-view";
 
@@ -11,7 +12,7 @@ export function PlanPreviewCard({ eventId, plan, canEdit }: Props) {
   const tables = plan.tables.filter((t) => !t.isLoca).length;
   const locas = plan.tables.length - tables;
   return (
-    <section aria-labelledby="plan-preview-title" className="space-y-3 rounded-md border border-border p-4">
+    <section aria-labelledby="plan-preview-title" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="plan-preview-title" className="text-lg font-medium">
@@ -21,9 +22,13 @@ export function PlanPreviewCard({ eventId, plan, canEdit }: Props) {
             {empty ? "Henüz masa yerleştirilmedi." : `${tables} masa${locas > 0 ? ` · ${locas} loca` : ""}`}
           </p>
         </div>
-        <Link href={`/events/${eventId}/venue`} className={buttonVariants({ variant: empty ? "default" : "outline", size: "sm" })}>
+        <ActionButton
+          action={empty ? (canEdit ? "create" : "open") : canEdit ? "edit" : "open"}
+          size="sm"
+          href={`/events/${eventId}/venue`}
+        >
           {empty ? (canEdit ? "Yerleşim planı oluştur" : "Yerleşim planını aç") : canEdit ? "Düzenle" : "Planı aç"}
-        </Link>
+        </ActionButton>
       </div>
       {empty ? null : <FloorPlanView plan={plan} compact ariaLabel="Yerleşim planı önizlemesi" />}
     </section>

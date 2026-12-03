@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Clock, MapPin, XCircle, X } from "lucide-react";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { seatLabel } from "@/domain/seating";
@@ -26,17 +27,8 @@ function formatTime(iso: string): string {
   return Number.isNaN(date.getTime()) || date.getTime() === 0 ? "bilinmeyen saat" : timeFormat.format(date);
 }
 
-function CloseButton({ onClose, className }: { onClose: () => void; className: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClose}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm transition-colors ${className}`}
-    >
-      <X className="h-4 w-4" aria-hidden="true" />
-      Kapat
-    </button>
-  );
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return <ActionButton action="close" size="sm" className="shrink-0" onClick={onClose} />;
 }
 
 /** Son check-in denemesinin sonucu: yeşil başarı, sarı "zaten giriş yaptı", mavi kuyruk, kırmızı ret. */
@@ -66,13 +58,13 @@ export function CheckInFeedbackBanner({
         className="flex items-start justify-between gap-4 rounded-xl border-2 border-red-500/60 bg-red-500/10 p-4 text-red-100"
       >
         <div className="flex items-start gap-3">
-          <XCircle className="mt-1 h-6 w-6 shrink-0 text-red-400" aria-hidden="true" />
+          <STATUS_ICONS.error className="mt-1 h-6 w-6 shrink-0 text-red-400" aria-hidden="true" />
           <div>
             <p className="text-lg font-semibold">Giriş yapılamadı</p>
             <p>{feedback.message}</p>
           </div>
         </div>
-        <CloseButton onClose={onClose} className="text-red-200 hover:bg-red-500/20" />
+        <CloseButton onClose={onClose} />
       </div>
     );
   }
@@ -86,13 +78,13 @@ export function CheckInFeedbackBanner({
         className="flex items-start justify-between gap-4 rounded-xl border-2 border-sky-500/60 bg-sky-500/10 p-4 text-sky-100"
       >
         <div className="flex items-start gap-3">
-          <Clock className="mt-1 h-6 w-6 shrink-0 text-sky-400" aria-hidden="true" />
+          <ENTITY_ICONS.time className="mt-1 h-6 w-6 shrink-0 text-sky-400" aria-hidden="true" />
           <div className="space-y-1">
             <p className="text-lg font-semibold">{QUEUED_TITLE[feedback.reason]}</p>
             <p>Bu giriş henüz sunucuda ONAYLANMADI. Bağlantı gelince otomatik gönderilir; bekleyen sayısı aşağıda görünür.</p>
           </div>
         </div>
-        <CloseButton onClose={onClose} className="text-sky-200 hover:bg-sky-500/20" />
+        <CloseButton onClose={onClose} />
       </div>
     );
   }
@@ -124,21 +116,14 @@ export function CheckInFeedbackBanner({
             </p>
           ) : null}
         </div>
-        <CloseButton
-          onClose={onClose}
-          className={cn(
-            tone === "ok" && "text-emerald-200 hover:bg-emerald-500/20",
-            tone === "warn" && "text-amber-200 hover:bg-amber-500/20",
-            tone === "info" && "text-sky-200 hover:bg-sky-500/20",
-          )}
-        />
+        <CloseButton onClose={onClose} />
       </div>
     );
   }
 
   const { result } = feedback;
   const success = feedback.kind === "success";
-  const Icon = success ? CheckCircle2 : AlertTriangle;
+  const Icon = success ? STATUS_ICONS.success : STATUS_ICONS.warning;
   return (
     <div
       {...focusable}
@@ -166,15 +151,12 @@ export function CheckInFeedbackBanner({
             href={`/check-in/${result.eventId}/plan?masa=${encodeURIComponent(result.tableId)}`}
             className="inline-flex items-center gap-1 text-sm underline underline-offset-2 hover:text-white"
           >
-            <MapPin className="h-4 w-4" aria-hidden="true" />
+            <ENTITY_ICONS.location className="h-4 w-4" aria-hidden="true" />
             Masayı planda göster
           </Link>
         </div>
       </div>
-      <CloseButton
-        onClose={onClose}
-        className={success ? "text-emerald-200 hover:bg-emerald-500/20" : "text-amber-200 hover:bg-amber-500/20"}
-      />
+      <CloseButton onClose={onClose} />
     </div>
   );
 }

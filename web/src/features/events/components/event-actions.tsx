@@ -2,13 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { Button, type ButtonVariant } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { STATUS_ICONS } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast";
 import type { EventStatus } from "@/domain/event-status";
 import { changeEventStatusAction, deleteEventAction } from "../actions";
 import { CancelEventDialog } from "./cancel-event-dialog";
 import { EVENT_TRANSITION_ACTIONS, manualTransitionTargets, transitionConfirmation } from "../labels";
+
+/** Durum geçiş düğmesi: renk işleve göre (yayınla mavi, başlat/tamamla yeşil, iptal kırmızı, taslağa alma nötr). */
+const TRANSITION_STYLE: Record<EventStatus, { variant: ButtonVariant; Icon: (typeof STATUS_ICONS)[keyof typeof STATUS_ICONS] }> = {
+  draft: { variant: "outline", Icon: STATUS_ICONS.draft },
+  published: { variant: "default", Icon: STATUS_ICONS.published },
+  active: { variant: "success", Icon: STATUS_ICONS.live },
+  completed: { variant: "success", Icon: STATUS_ICONS.completed },
+  cancelled: { variant: "destructive", Icon: STATUS_ICONS.cancelled },
+};
 
 const STATUS_TOAST: Record<EventStatus, string> = {
   draft: "Etkinlik taslağa alındı",
@@ -82,10 +93,11 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
           ? targets.map((to) => {
               const blocked = blockedReason(to, saleOpened);
               const reasonId = `event-status-${to}-reason`;
+              const { variant, Icon } = TRANSITION_STYLE[to];
               return (
                 <div key={to} className="space-y-1">
                   <Button
-                    variant={to === "cancelled" ? "destructive" : "outline"}
+                    variant={variant}
                     size="sm"
                     disabled={pending || Boolean(blocked)}
                     title={blocked}
@@ -94,6 +106,7 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
                       transitionConfirmation(to) ? setConfirmStatus(to) : void run(() => changeEventStatusAction({ id, status: to }), STATUS_TOAST[to])
                     }
                   >
+                    <Icon aria-hidden />
                     {EVENT_TRANSITION_ACTIONS[to].label}
                   </Button>
                   {blocked ? (
@@ -106,9 +119,7 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
             })
           : null}
         {canDelete && deletable ? (
-          <Button variant="destructive" size="sm" disabled={pending} onClick={() => setConfirmDelete(true)}>
-            Sil
-          </Button>
+          <ActionButton action="delete" size="sm" disabled={pending} onClick={() => setConfirmDelete(true)} />
         ) : null}
       </div>
       {error ? (
@@ -144,7 +155,7 @@ export function EventActions({ id, status, canEdit, canDelete, deletable, saleOp
         onOpenChange={setConfirmDelete}
         title="Etkinlik silinsin mi?"
         description="Bu işlem geri alınamaz."
-        confirmText="Sil"
+        action="delete"
         variant="destructive"
         loading={pending}
         onConfirm={() =>

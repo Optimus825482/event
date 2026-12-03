@@ -1,9 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,10 +42,9 @@ export function GuestNoteDialog({ customerId, guestName }: { customerId: string;
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`${guestName} için yeni not ekle`}>
-          <Plus />
+        <ActionButton action="create" size="sm" aria-label={`${guestName} için yeni not ekle`}>
           Yeni Not
-        </Button>
+        </ActionButton>
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={submit} className="space-y-4">
@@ -85,12 +83,10 @@ export function GuestNoteDialog({ customerId, guestName }: { customerId: string;
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Vazgeç
-            </Button>
-            <Button type="submit" disabled={pending}>
+            <ActionButton action="cancel" onClick={() => setOpen(false)} />
+            <ActionButton action="add" type="submit" disabled={pending}>
               {pending ? "Ekleniyor…" : "Not ekle"}
-            </Button>
+            </ActionButton>
           </DialogFooter>
         </form>
       </DialogContent>

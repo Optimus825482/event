@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import {
@@ -33,11 +35,9 @@ export default async function LeaderMemberPage({ params }: { params: Promise<{ s
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href={REVIEW_ROUTES.members} className="text-sm text-slate-400 hover:text-cyan-300 hover:underline">
-        Ekip
-      </Link>
       <PageHeader
-        className="mt-2"
+        back={{ href: REVIEW_ROUTES.members, label: "Ekip" }}
+        icon={<ENTITY_ICONS.staff className="text-cyan-400" />}
         title={perf.fullName}
         description={[`Sicil ${perf.sicilNo}`, ...(perf.teams.length > 0 ? [perf.teams.map((t) => t.name).join(", ")] : [])].join(" · ")}
       />
@@ -72,20 +72,21 @@ export default async function LeaderMemberPage({ params }: { params: Promise<{ s
               })}
             </ul>
           </Panel>
-          <Panel>
-            <SectionTitle>Değerlendirme geçmişi</SectionTitle>
-            <ul className="divide-y divide-slate-700">
-              {perf.history.map((h) => (
-                <li key={h.eventId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>
-                    <span className="block text-sm font-medium text-white">{h.eventName}</span>
-                    <span className="block text-xs text-slate-400">{formatDate(h.completedAt)}</span>
-                  </span>
-                  <ScoreBadge score={h.score} band={h.band} />
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          <section aria-labelledby="gecmis" className="space-y-3">
+            <SectionHeading id="gecmis" title="Değerlendirme geçmişi" icon={<SECTION_ICONS.reviews />} />
+            <SimpleDataTable
+              label="Değerlendirme geçmişi"
+              minWidth={420}
+              stickyFirst
+              rows={perf.history}
+              rowKey="eventId"
+              columns={[
+                { key: "event", header: "Etkinlik", cell: (h) => h.eventName },
+                { key: "date", header: "Tarih", muted: true, cell: (h) => formatDate(h.completedAt) },
+                { key: "score", header: "Puan", align: "right", cell: (h) => <ScoreBadge score={h.score} band={h.band} /> },
+              ]}
+            />
+          </section>
         </div>
       )}
     </div>

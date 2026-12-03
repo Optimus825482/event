@@ -1,10 +1,12 @@
-import { Ban, CalendarCheck, Ticket, UserX } from "lucide-react";
+import { UserX } from "lucide-react";
+import { ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import { StatCard } from "@/components/layout/stat-card";
 import { cn } from "@/lib/utils";
 import { vipTier } from "../vip";
 import { TagChips } from "./tag-chips";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { nameInitial } from "@/lib/initial";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 
 type Props = {
   fullName: string;
@@ -24,7 +26,7 @@ export function CustomerSummary({ fullName, vipScore, isBlacklisted, totalReserv
   const tier = vipTier(vipScore);
   const score = Math.max(0, Math.min(100, vipScore));
   return (
-    <section aria-label="Misafir özeti" className="space-y-4 rounded-2xl border border-slate-700 bg-slate-800/50 p-5">
+    <section aria-label="Misafir özeti" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")}>
       <div className="flex flex-wrap items-center gap-4">
         <span
           className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-2xl font-bold text-white"
@@ -37,7 +39,7 @@ export function CustomerSummary({ fullName, vipScore, isBlacklisted, totalReserv
             {fullName}
             {isBlacklisted ? (
               <span className="inline-flex items-center gap-1 rounded border border-red-500/30 bg-red-600/20 px-2 py-0.5 text-xs font-medium text-red-400">
-                <Ban className="size-3" aria-hidden />
+                <STATUS_ICONS.cancelled className="size-3" aria-hidden />
                 Kara liste
               </span>
             ) : null}
@@ -65,12 +67,12 @@ export function CustomerSummary({ fullName, vipScore, isBlacklisted, totalReserv
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard tone="purple" icon={<Ticket className="size-5" />} value={totalReservations} label="Rezervasyon" />
-        <StatCard tone="emerald" icon={<CalendarCheck className="size-5" />} value={totalAttendedEvents} label="Katılım" />
+        <StatCard tone="purple" icon={<ENTITY_ICONS.ticket className="size-5" />} value={totalReservations} label="Rezervasyon" />
+        <StatCard tone="emerald" icon={<ENTITY_ICONS.reservation className="size-5" />} value={totalAttendedEvents} label="Katılım" />
         <StatCard tone="red" icon={<UserX className="size-5" />} value={noShowCount} label="Gelmedi" />
         <StatCard
           tone="blue"
-          icon={<CalendarCheck className="size-5" />}
+          icon={<ENTITY_ICONS.reservation className="size-5" />}
           value={<span className="text-base">{lastEventAt ? dateFormat.format(lastEventAt) : "-"}</span>}
           label="Son Katılım"
         />

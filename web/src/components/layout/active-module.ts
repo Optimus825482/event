@@ -41,6 +41,7 @@ const ROUTE_LABELS: Record<string, string> = {
   events: "Etkinlikler",
   fnb: "Pano",
   casino: "Pano",
+  dashboard: "Pano",
   new: "Yeni",
   venue: "Yerleşim Planı",
   costs: "Giderler",

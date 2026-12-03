@@ -1,18 +1,41 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory } from "@/domain/seating";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import {
+  SALE_CATEGORIES,
+  SALE_CATEGORY_LABELS,
+  type SaleCategory,
+} from "@/domain/seating";
 import { cn } from "@/lib/utils";
 import type { SeatingTable } from "../queries";
 import { isReleasedFromCasino, parseSellableInput } from "../view-model";
 import { AllocationBadge, INFO_TONES } from "./allocation-badge";
 
-export type ClassifyPatch = { category?: SaleCategory; sellableSeats?: number | null };
+export type ClassifyPatch = {
+  category?: SaleCategory;
+  sellableSeats?: number | null;
+};
 
 /** Onay kutusu 16 px'tir; çevresindeki etiket dokunma hedefini 44 px yapar. */
 const checkboxClass = "border-muted-foreground";
@@ -28,7 +51,9 @@ function SellableCell({
   onCommit: (patch: ClassifyPatch) => Promise<boolean>;
   onInvalid: () => void;
 }) {
-  const [draft, setDraft] = useState(table.sellableSeats === null ? "" : String(table.sellableSeats));
+  const [draft, setDraft] = useState(
+    table.sellableSeats === null ? "" : String(table.sellableSeats),
+  );
   const [error, setError] = useState<string | null>(null);
   const errorId = `sellable-${table.id}-error`;
   const inFlight = useRef(false);
@@ -52,7 +77,8 @@ function SellableCell({
       inFlight.current = false;
     }
     // Reddedilirse alan sunucudaki değere döner; başarıda yeni değer yenilenen veriyle gelir.
-    if (!ok) setDraft(table.sellableSeats === null ? "" : String(table.sellableSeats));
+    if (!ok)
+      setDraft(table.sellableSeats === null ? "" : String(table.sellableSeats));
   }
 
   return (
@@ -97,6 +123,7 @@ export function SeatingTableList({
   onClassifyOne,
   onInvalidInput,
   emptyMessage = "Bu etkinlikte henüz masa yok.",
+  filters,
 }: {
   tables: readonly SeatingTable[];
   selectedIds: ReadonlySet<string>;
@@ -108,43 +135,66 @@ export function SeatingTableList({
   /** Satır içi alanda doğrulama hatası olunca eski sunucu hatasını temizlemek için. */
   onInvalidInput: () => void;
   emptyMessage?: string;
+  /** Araç çubuğunda gösterilen filtre düğmeleri (üst bileşenin durumu). */
+  filters?: ReactNode;
 }) {
-  const allSelected = tables.length > 0 && tables.every((t) => selectedIds.has(t.id));
-  const someSelected = !allSelected && tables.some((t) => selectedIds.has(t.id));
+  const allSelected =
+    tables.length > 0 && tables.every((t) => selectedIds.has(t.id));
+  const someSelected =
+    !allSelected && tables.some((t) => selectedIds.has(t.id));
 
-  if (tables.length === 0) {
-    return <p className="p-4 text-sm text-muted-foreground">{emptyMessage}</p>;
-  }
+  const colSpan = canEdit ? 6 : 5;
 
   return (
-    <Table aria-label="Masalar">
-      <TableHeader>
-        <TableRow>
+    <DataTable
+      label="Masalar"
+      minWidth={760}
+      toolbar={
+        <DataTableToolbar
+          title="Masalar"
+          icon={<ENTITY_ICONS.table />}
+          count={tables.length}
+        >
+          {filters}
+        </DataTableToolbar>
+      }
+    >
+      <DataTableHeader>
+        <DataTableRow>
           {canEdit ? (
-            <TableHead className="w-12">
+            <DataTableHead className="w-12">
               <label className="flex min-h-11 cursor-pointer items-center gap-2 whitespace-nowrap">
                 <Checkbox
                   aria-label="Tümünü seç"
                   className={checkboxClass}
-                  checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                  checked={
+                    allSelected ? true : someSelected ? "indeterminate" : false
+                  }
                   onCheckedChange={(v) => onToggleAll(v === true)}
                 />
                 <span className="text-xs font-medium">Tümünü seç</span>
               </label>
-            </TableHead>
+            </DataTableHead>
           ) : null}
-          <TableHead>Masa</TableHead>
-          <TableHead>Kapasite</TableHead>
-          <TableHead>Satılabilir</TableHead>
-          <TableHead>Kategori</TableHead>
-          <TableHead>Tahsis</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+          <DataTableHead>Masa</DataTableHead>
+          <DataTableHead numeric>Kapasite</DataTableHead>
+          <DataTableHead>Satılabilir</DataTableHead>
+          <DataTableHead>Kategori</DataTableHead>
+          <DataTableHead>Tahsis</DataTableHead>
+        </DataTableRow>
+      </DataTableHeader>
+      <DataTableBody>
+        {tables.length === 0 ? (
+          <DataTableEmpty
+            colSpan={colSpan}
+            icon={<ENTITY_ICONS.table />}
+            title={emptyMessage}
+          />
+        ) : null}
         {tables.map((table) => (
-          <TableRow key={table.id} data-state={selectedIds.has(table.id) ? "selected" : undefined}>
+          <DataTableRow key={table.id} selected={selectedIds.has(table.id)}>
             {canEdit ? (
-              <TableCell>
+              <DataTableCell>
                 <label className="flex size-11 cursor-pointer items-center justify-center">
                   <Checkbox
                     aria-label={`${table.label} masasını seç`}
@@ -153,11 +203,11 @@ export function SeatingTableList({
                     onCheckedChange={() => onToggle(table.id)}
                   />
                 </label>
-              </TableCell>
+              </DataTableCell>
             ) : null}
-            <TableCell>
+            <DataTableCell primary>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-medium">{table.label}</span>
+                <span>{table.label}</span>
                 {table.isLoca ? (
                   <Badge variant="outline" className={cn(INFO_TONES.loca)}>
                     Loca
@@ -169,14 +219,17 @@ export function SeatingTableList({
                   </Badge>
                 ) : null}
                 {isReleasedFromCasino(table) ? (
-                  <Badge variant="outline" className={cn(INFO_TONES.released, "whitespace-nowrap")}>
+                  <Badge
+                    variant="outline"
+                    className={cn(INFO_TONES.released, "whitespace-nowrap")}
+                  >
                     Casino&apos;dan bırakıldı
                   </Badge>
                 ) : null}
               </div>
-            </TableCell>
-            <TableCell>{table.capacity}</TableCell>
-            <TableCell>
+            </DataTableCell>
+            <DataTableCell numeric>{table.capacity}</DataTableCell>
+            <DataTableCell>
               {canEdit ? (
                 <SellableCell
                   key={`${table.id}:${table.sellableSeats ?? "null"}`}
@@ -188,17 +241,23 @@ export function SeatingTableList({
               ) : (
                 table.effectiveSellable
               )}
-            </TableCell>
-            <TableCell>
+            </DataTableCell>
+            <DataTableCell>
               {canEdit ? (
                 <Select
                   value={table.category}
                   disabled={busy}
                   onValueChange={(v) => {
-                    if (v !== table.category) void onClassifyOne(table.id, { category: v as SaleCategory });
+                    if (v !== table.category)
+                      void onClassifyOne(table.id, {
+                        category: v as SaleCategory,
+                      });
                   }}
                 >
-                  <SelectTrigger aria-label={`${table.label} kategorisi`} className="w-36 data-[size=default]:h-11">
+                  <SelectTrigger
+                    aria-label={`${table.label} kategorisi`}
+                    className="w-36 data-[size=default]:h-11"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -212,13 +271,13 @@ export function SeatingTableList({
               ) : (
                 SALE_CATEGORY_LABELS[table.category]
               )}
-            </TableCell>
-            <TableCell>
+            </DataTableCell>
+            <DataTableCell>
               <AllocationBadge allocation={table.allocation} />
-            </TableCell>
-          </TableRow>
+            </DataTableCell>
+          </DataTableRow>
         ))}
-      </TableBody>
-    </Table>
+      </DataTableBody>
+    </DataTable>
   );
 }

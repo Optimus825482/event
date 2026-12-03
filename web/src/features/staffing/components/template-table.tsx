@@ -2,8 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionIconButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { deleteTemplateAction } from "../actions";
 
 export type OrganizationTemplateRow = {
@@ -34,32 +37,39 @@ export function OrganizationTemplateTable({ templates, canDelete }: { templates:
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-slate-700 rounded-xl border border-slate-700 bg-slate-800/50">
-        {templates.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-white">{t.name}</span>
-                <span className="rounded-full border border-slate-600 px-2 py-0.5 text-xs text-slate-400">
-                  {t.isDefault ? "Varsayılan" : "Kişisel"}
-                </span>
-              </div>
-              {t.description ? <p className="mt-1 text-sm text-slate-400">{t.description}</p> : null}
-              <p className="mt-1 text-xs text-slate-500">
-                {t.isDefault ? "Tüm ekipler kullanabilir" : "Yalnızca sizin kullanımınızda"} · {dateFormat.format(new Date(t.createdAt))}
-              </p>
-            </div>
-            {canDelete && t.canManage ? (
-              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(t)}>
-                Sil
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <SimpleDataTable
+        label="Ekip şablonları"
+        toolbar={<DataTableToolbar title="Şablonlar" icon={<ENTITY_ICONS.template />} count={templates.length} />}
+        minWidth={620}
+        stickyFirst
+        rows={templates}
+        rowKey="id"
+        columns={[
+          { key: "name", header: "Şablon", cell: (t) => t.name },
+          {
+            key: "kind",
+            header: "Tür",
+            cell: (t) => <Badge variant={t.isDefault ? "info" : "secondary"}>{t.isDefault ? "Varsayılan" : "Kişisel"}</Badge>,
+          },
+          { key: "description", header: "Açıklama", muted: true, hideBelow: "md", cell: (t) => t.description ?? "—" },
+          {
+            key: "usage",
+            header: "Kullanım",
+            muted: true,
+            hideBelow: "sm",
+            cell: (t) => (t.isDefault ? "Tüm ekipler kullanabilir" : "Yalnızca sizin kullanımınızda"),
+          },
+          { key: "created", header: "Oluşturulma", muted: true, cell: (t) => dateFormat.format(new Date(t.createdAt)) },
+        ]}
+        actions={(t) =>
+          canDelete && t.canManage ? (
+            <ActionIconButton action="delete" label={`${t.name} şablonunu sil`} disabled={pending} onClick={() => setConfirming(t)} />
+          ) : null
+        }
+      />
 
       {message ? (
-        <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm text-green-400"}>
+        <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-destructive" : "text-sm text-emerald-400"}>
           {message.text}
         </p>
       ) : null}
@@ -71,6 +81,7 @@ export function OrganizationTemplateTable({ templates, canDelete }: { templates:
         }}
         title="Şablon silinsin mi?"
         description={`"${confirming?.name ?? ""}" listeden kaldırılır.`}
+        action="delete"
         confirmText="Sil"
         variant="destructive"
         onConfirm={() => {

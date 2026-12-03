@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,9 +113,9 @@ export function CustomerForm({ customer }: Props) {
       <p role="alert" aria-live="polite" className="min-h-5 text-sm text-destructive">
         {failure && Object.keys(errors).length === 0 ? failure.message : null}
       </p>
-      <Button type="submit" disabled={pending}>
+      <ActionButton action={customer ? "save" : "create"} type="submit" disabled={pending}>
         {pending ? "Kaydediliyor…" : customer ? "Değişiklikleri kaydet" : "Misafir oluştur"}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

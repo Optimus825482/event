@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { History, ScanLine, Search, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
 import type { SettledEvent } from "../offline/queue-core";
 import { realtimeKeys } from "@/features/realtime/keys";
 import { useEventStream, type EventStreamStatus } from "@/features/realtime/use-event-stream";
@@ -51,10 +51,10 @@ type TabId = "scan" | "search" | "history" | "walkin";
 const TAB_PREFIX = "check-in";
 
 const ALL_TABS: readonly ConsoleTabDef<TabId>[] = [
-  { id: "scan", label: "Tarama", icon: ScanLine },
-  { id: "search", label: "Ara", icon: Search },
-  { id: "history", label: "Geçmiş", icon: History },
-  { id: "walkin", label: "Walk-in", icon: UserPlus },
+  { id: "scan", label: "Tarama", icon: ENTITY_ICONS.checkIn },
+  { id: "search", label: "Ara", icon: ACTION_ICONS.search },
+  { id: "history", label: "Geçmiş", icon: ENTITY_ICONS.history },
+  { id: "walkin", label: "Walk-in", icon: ENTITY_ICONS.walkIn },
 ];
 
 function ConsoleBody({ eventId, eventEndsAt, userId, initialStats, canWrite, canWalkIn, canEditGuestCount, readOnlyNote }: ConsoleProps) {

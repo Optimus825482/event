@@ -1,11 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileText, Pencil, Plus, Star, Trash2 } from "lucide-react";
-import { EmptyState } from "@/components/layout/empty-state";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import { ActionTooltip } from "@/components/ui/action-tooltip";
+import { Badge } from "@/components/ui/badge";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { SELECT_CLASS } from "@/features/users/components/field";
@@ -83,7 +97,7 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
     <div className="space-y-6">
       {canCreate ? (
         <form
-          className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4"
+          className={cn(SURFACE, SURFACE_PADDING.md, "flex flex-wrap items-end gap-3")}
           onSubmit={(e) => {
             e.preventDefault();
             void run(create, "Şablon oluşturuldu");
@@ -103,73 +117,90 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
               ))}
             </select>
           </label>
-          <Button type="submit" disabled={busy || name.trim() === ""} className="bg-blue-600 text-white hover:bg-blue-700">
-            <Plus aria-hidden="true" />
+          <ActionButton action="create" type="submit" disabled={busy || name.trim() === ""}>
             Oluştur
-          </Button>
+          </ActionButton>
         </form>
       ) : null}
 
       {message ? (
-        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-green-400" : "text-sm text-red-400"}>
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-emerald-400" : "text-sm text-red-400"}>
           {message.text}
         </p>
       ) : null}
 
-      {templates.length === 0 ? (
-        <EmptyState title="Henüz şablon yok" description="Yukarıdan yeni bir davetiye şablonu oluşturun." icon={<FileText />} />
-      ) : null}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {templates.map((t) => (
-          <li key={t.id} className="space-y-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-muted-foreground/40">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="truncate font-medium text-foreground">{t.name}</h2>
-                <p className="text-xs text-muted-foreground">{t.description ?? "Açıklama yok"}</p>
-              </div>
-              <div className="flex shrink-0 gap-1 text-xs">
-                <span className="rounded-full border border-border px-2 py-0.5 text-foreground">{t.size}</span>
-                {t.isDefault ? <span className="rounded-full border border-green-500/30 bg-green-500/20 px-2 py-0.5 text-green-400">Varsayılan</span> : null}
-                {t.isSystemTemplate ? <span className="rounded-full border border-blue-500/30 bg-blue-500/20 px-2 py-0.5 text-blue-400">Sistem</span> : null}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {canEdit && t.canManage ? (
-                <Button asChild size="sm" variant="outline">
-                  <Link href={`/templates/${t.id}`}>
-                    <Pencil aria-hidden="true" />
-                    Düzenle
-                  </Link>
-                </Button>
-              ) : null}
-              {canEdit && isAdmin && !t.isDefault ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => void run(() => setDefaultTemplateAction({ id: t.id }), "Varsayılan şablon güncellendi")}
-                >
-                  <Star aria-hidden="true" />
-                  Varsayılan yap
-                </Button>
-              ) : null}
-              {canDelete && t.canManage && !t.isSystemTemplate ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => setConfirmDelete({ id: t.id, name: t.name })}
-                >
-                  <Trash2 aria-hidden="true" />
-                  Sil
-                </Button>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <DataTable
+        label="Davetiye şablonları"
+        toolbar={<DataTableToolbar title="Şablonlar" icon={<ENTITY_ICONS.template />} count={templates.length} />}
+        minWidth={680}
+        stickyFirst
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Ad</DataTableHead>
+            <DataTableHead hideBelow="md">Açıklama</DataTableHead>
+            <DataTableHead>Boyut</DataTableHead>
+            <DataTableHead>Durum</DataTableHead>
+            <DataTableActionsHead />
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {templates.length === 0 ? (
+            <DataTableEmpty
+              colSpan={5}
+              icon={<ENTITY_ICONS.template />}
+              title="Henüz şablon yok"
+              description="Yukarıdan yeni bir davetiye şablonu oluşturun."
+            />
+          ) : (
+            templates.map((t) => (
+              <DataTableRow key={t.id}>
+                <DataTableCell primary>{t.name}</DataTableCell>
+                <DataTableCell hideBelow="md" muted>
+                  {t.description ?? "Açıklama yok"}
+                </DataTableCell>
+                <DataTableCell>
+                  <Badge variant="outline">{t.size}</Badge>
+                </DataTableCell>
+                <DataTableCell>
+                  <span className="flex flex-wrap gap-1">
+                    {t.isDefault ? (
+                      <Badge variant="success">
+                        <ACTION_ICONS.approve aria-hidden="true" />
+                        Varsayılan
+                      </Badge>
+                    ) : null}
+                    {t.isSystemTemplate ? <Badge variant="info">Sistem</Badge> : null}
+                  </span>
+                </DataTableCell>
+                <DataTableActions>
+                  {canEdit && t.canManage ? (
+                    <ActionIconButton action="edit" label={`${t.name} düzenle`} href={`/templates/${t.id}`} />
+                  ) : null}
+                  {canEdit && isAdmin && !t.isDefault ? (
+                    <ActionTooltip label={`${t.name} varsayılan yap`}>
+                      <ActionIconButton
+                        action="setDefault"
+                        disabled={busy}
+                        label={`${t.name} varsayılan yap`}
+                        onClick={() => void run(() => setDefaultTemplateAction({ id: t.id }), "Varsayılan şablon güncellendi")}
+                      />
+                    </ActionTooltip>
+                  ) : null}
+                  {canDelete && t.canManage && !t.isSystemTemplate ? (
+                    <ActionIconButton
+                      action="delete"
+                      label={`${t.name} sil`}
+                      disabled={busy}
+                      onClick={() => setConfirmDelete({ id: t.id, name: t.name })}
+                    />
+                  ) : null}
+                </DataTableActions>
+              </DataTableRow>
+            ))
+          )}
+        </DataTableBody>
+      </DataTable>
       <ConfirmDialog
         open={confirmDelete !== null}
         onOpenChange={(open) => {
@@ -177,6 +208,7 @@ export function TemplateList({ templates, canCreate, canEdit, canDelete, isAdmin
         }}
         title="Şablon silinsin mi?"
         description={confirmDelete ? `"${confirmDelete.name}" şablonu silinecek. Devam edilsin mi?` : ""}
+        action="delete"
         confirmText="Sil"
         variant="destructive"
         loading={busy}

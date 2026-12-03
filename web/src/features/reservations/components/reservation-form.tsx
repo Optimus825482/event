@@ -2,9 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { EmptyState } from "@/components/layout/empty-state";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { SURFACE_INSET } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { FloorPlanView } from "@/features/venue/components/floor-plan-view";
 import { isTableSelectable, type PlanStatus } from "@/features/venue/plan-status";
 import type { FloorPlanData } from "@/features/venue/plan-types";
@@ -78,9 +83,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
 
   if (free.length === 0) {
     return (
-      <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        Bu etkinlikte boş masa yok.
-      </p>
+      <EmptyState icon={<ENTITY_ICONS.table />} title="Bu etkinlikte boş masa yok." />
     );
   }
 
@@ -98,7 +101,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
         {customers.length > 0 ? (
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Bulunan misafirler</legend>
-            <ul className="divide-y divide-border rounded-md border border-border">
+            <ul className={cn(SURFACE_INSET, "divide-y divide-border")}>
               {customers.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                   <span>
@@ -109,7 +112,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
                   <Button
                     type="button"
                     size="sm"
-                    variant={selected?.id === c.id ? "default" : "outline"}
+                    variant={selected?.id === c.id ? "default" : "neutral"}
                     onClick={() => setSelected(selected?.id === c.id ? null : c)}
                     aria-pressed={selected?.id === c.id}
                   >
@@ -182,7 +185,7 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
-                variant="outline"
+                variant="neutral"
                 size="sm"
                 aria-expanded={showPlan}
                 aria-controls="reservation-plan"
@@ -233,13 +236,9 @@ export function ReservationForm({ eventId, tables, customers, canOverrideBlackli
             {failure.message}
           </p>
         ) : null}
-        <Button
-          type="submit"
-          disabled={pending}
-          className="bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-500 hover:to-violet-500"
-        >
+        <ActionButton action="create" type="submit" disabled={pending}>
           {pending ? "Kaydediliyor..." : "Rezervasyonu oluştur"}
-        </Button>
+        </ActionButton>
       </WizardCard>
     </form>
   );

@@ -4,12 +4,24 @@ import { formatCurrency } from "@/lib/money-format";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import {
+  DataTable,
+  DataTableActions,
+  DataTableActionsHead,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ActionResult } from "@/lib/action";
 import { createTableTypeAction, deleteTableTypeAction, updateTableTypeAction } from "../actions";
 import { MAX_TABLE_CAPACITY, TABLE_SHAPES } from "../schemas";
@@ -103,71 +115,73 @@ export function TableTypeManager({ tableTypes, canCreate, canEdit, canDelete }: 
 
   return (
     <div className="space-y-4">
-      {canCreate ? (
-        <Button onClick={() => setEditing("new")} disabled={pending} className="bg-amber-600 text-white hover:bg-amber-700">
-          Yeni masa tipi
-        </Button>
-      ) : null}
       {error && editing === null ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
 
-      {tableTypes.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400">
-          Henüz masa tipi yok.
-        </p>
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-700 bg-slate-800">
-        <Table>
-          <TableHeader className="bg-slate-900/50">
-            <TableRow>
-              <TableHead>Ad</TableHead>
-              <TableHead>Şekil</TableHead>
-              <TableHead className="text-right">Kapasite</TableHead>
-              <TableHead className="text-right">Taban fiyat</TableHead>
-              <TableHead className="text-right">Kullanım</TableHead>
-              <TableHead>Durum</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {tableTypes.map((t) => (
-              <TableRow key={t.id}>
-                <TableCell>
+      <DataTable
+        label="Masa tipleri"
+        toolbar={
+          <DataTableToolbar title="Masa tipleri" icon={<ENTITY_ICONS.table />} count={tableTypes.length}>
+            {canCreate ? (
+              <ActionButton action="create" size="sm" onClick={() => setEditing("new")} disabled={pending}>
+                Yeni masa tipi
+              </ActionButton>
+            ) : null}
+          </DataTableToolbar>
+        }
+        minWidth={720}
+        stickyFirst
+      >
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Ad</DataTableHead>
+            <DataTableHead hideBelow="md">Şekil</DataTableHead>
+            <DataTableHead numeric>Kapasite</DataTableHead>
+            <DataTableHead numeric>Taban fiyat</DataTableHead>
+            <DataTableHead numeric hideBelow="md">
+              Kullanım
+            </DataTableHead>
+            <DataTableHead>Durum</DataTableHead>
+            <DataTableActionsHead />
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {tableTypes.length === 0 ? (
+            <DataTableEmpty colSpan={7} icon={<ENTITY_ICONS.table />} title="Henüz masa tipi yok." />
+          ) : (
+            tableTypes.map((t) => (
+              <DataTableRow key={t.id}>
+                <DataTableCell primary>
                   <span className="inline-flex items-center gap-2">
                     <span className="size-3 rounded-full" style={{ backgroundColor: t.color }} aria-hidden />
                     {t.name}
                   </span>
-                </TableCell>
-                <TableCell>{SHAPE_LABELS[t.shape as keyof typeof SHAPE_LABELS] ?? t.shape}</TableCell>
-                <TableCell className="text-right">{t.capacity}</TableCell>
-                <TableCell className="text-right">
-                  {formatCurrency(String(t.basePrice), t.currency)}
-                </TableCell>
-                <TableCell className="text-right">{t.usageCount} masa</TableCell>
-                <TableCell>
-                  <Badge variant={t.isActive ? "default" : "secondary"}>{t.isActive ? "Aktif" : "Pasif"}</Badge>
-                </TableCell>
-                <TableCell className="space-x-2 text-right">
+                </DataTableCell>
+                <DataTableCell hideBelow="md">{SHAPE_LABELS[t.shape as keyof typeof SHAPE_LABELS] ?? t.shape}</DataTableCell>
+                <DataTableCell numeric>{t.capacity}</DataTableCell>
+                <DataTableCell numeric>{formatCurrency(String(t.basePrice), t.currency)}</DataTableCell>
+                <DataTableCell numeric hideBelow="md">
+                  {t.usageCount} masa
+                </DataTableCell>
+                <DataTableCell>
+                  <Badge variant={t.isActive ? "success" : "secondary"}>{t.isActive ? "Aktif" : "Pasif"}</Badge>
+                </DataTableCell>
+                <DataTableActions>
                   {canEdit ? (
-                    <Button size="sm" variant="outline" disabled={pending} onClick={() => setEditing(t)}>
-                      Düzenle
-                    </Button>
+                    <ActionIconButton action="edit" label={`${t.name} düzenle`} disabled={pending} onClick={() => setEditing(t)} />
                   ) : null}
                   {canDelete && t.usageCount === 0 ? (
-                    <Button size="sm" variant="destructive" disabled={pending} onClick={() => setDeleting(t)}>
-                      Sil
-                    </Button>
+                    <ActionIconButton action="delete" label={`${t.name} sil`} disabled={pending} onClick={() => setDeleting(t)} />
                   ) : null}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        </div>
-      )}
+                </DataTableActions>
+              </DataTableRow>
+            ))
+          )}
+        </DataTableBody>
+      </DataTable>
 
       <Dialog open={editing !== null} onOpenChange={(open) => (open ? null : setEditing(null))}>
         <DialogContent>
@@ -220,12 +234,8 @@ export function TableTypeManager({ tableTypes, canCreate, canEdit, canDelete }: 
               </p>
             ) : null}
             <div className="flex justify-end gap-2 sm:col-span-2">
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                Vazgeç
-              </Button>
-              <Button type="submit" disabled={pending}>
-                Kaydet
-              </Button>
+              <ActionButton action="cancel" onClick={() => setEditing(null)} />
+              <ActionButton action="save" type="submit" disabled={pending} />
             </div>
           </form>
         </DialogContent>
@@ -236,6 +246,7 @@ export function TableTypeManager({ tableTypes, canCreate, canEdit, canDelete }: 
         onOpenChange={(open) => (open ? null : setDeleting(null))}
         title="Masa tipi silinsin mi?"
         description="Kullanımdaki tipler silinemez; bunun yerine pasife alın."
+        action="delete"
         confirmText="Sil"
         variant="destructive"
         loading={pending}

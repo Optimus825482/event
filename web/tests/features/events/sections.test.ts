@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SECTION_ICONS } from "@/components/ui/icons";
 import { EVENT_SECTIONS, visibleEventSections } from "@/features/events/sections";
 import { managerActor, memberActor } from "../../helpers/actors";
 
@@ -10,6 +11,15 @@ describe("etkinlik bölümleri", () => {
       ["tables", "Masalar ve Satış", "/events/E1/tables", "ticketing"],
       ["finance", "Finans", "/events/E1/finance", "finance"],
       ["orders", "Siparişler", "/events/E1/orders", "ticketing"],
+    ]));
+
+  it("her bölümün arşivden gelen bir sekme simgesi vardır", () =>
+    expect(EVENT_SECTIONS.map((s) => [s.key, s.icon])).toEqual([
+      ["overview", SECTION_ICONS.overview],
+      ["organization", SECTION_ICONS.organization],
+      ["tables", SECTION_ICONS.tables],
+      ["finance", SECTION_ICONS.finance],
+      ["orders", SECTION_ICONS.orders],
     ]));
 
   it("hazır bölümler (Finans, Siparişler) görünür", () =>

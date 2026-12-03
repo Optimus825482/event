@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import QRCode from "qrcode";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -27,14 +26,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     <PageContainer>
       <div className="space-y-6">
         <div>
-          <Link
-            href={`/events/${id}/orders`}
-            className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-          >
-            <ArrowLeft aria-hidden className="size-4" />
-            Siparişler
-          </Link>
           <PageHeader
+            icon={<ENTITY_ICONS.order className="text-blue-400" />}
+            back={{ href: `/events/${id}/orders`, label: "Siparişler" }}
             title={detail.pnr ? `Sipariş ${formatPnr(detail.pnr)}` : "Sipariş"}
             description="Alıcı bilgisi, ödeme denemeleri ve biletler."
             className="mb-0"

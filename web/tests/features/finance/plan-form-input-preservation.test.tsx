@@ -70,21 +70,21 @@ describe("PlanForm kaydetme sırasında girdi kaybı", () => {
 
 describe("FinanceView plan formu sunucu yenilemesi", () => {
   it("kaydedilmemiş girdi sunucu değeri değişince korunur ve uyarı gösterilir", () => {
-    const { rerender } = render(<FinanceView overview={makeFinanceOverview()} />);
+    const { rerender } = render(<FinanceView overview={makeFinanceOverview()} initialTab="fiyatlandirma" />);
     const target = screen.getByLabelText("Hedef kâr") as HTMLInputElement;
     fireEvent.change(target, { target: { value: "12000,00" } });
 
-    rerender(<FinanceView overview={makeFinanceOverview({ plan: { targetProfit: "9000.00" } })} />);
+    rerender(<FinanceView overview={makeFinanceOverview({ plan: { targetProfit: "9000.00" } })} initialTab="fiyatlandirma" />);
 
     expect((screen.getByLabelText("Hedef kâr") as HTMLInputElement).value).toBe("12000,00");
     expect(screen.getByRole("status").textContent).toContain("Sunucudaki plan değerleri değişti");
   });
 
   it("kirli girdi yoksa form yeni sunucu değerleriyle yeniden kurulur", () => {
-    const { rerender } = render(<FinanceView overview={makeFinanceOverview()} />);
+    const { rerender } = render(<FinanceView overview={makeFinanceOverview()} initialTab="fiyatlandirma" />);
     expect((screen.getByLabelText("Hedef kâr") as HTMLInputElement).value).toBe("5000,00");
 
-    rerender(<FinanceView overview={makeFinanceOverview({ plan: { targetProfit: "9000.00" } })} />);
+    rerender(<FinanceView overview={makeFinanceOverview({ plan: { targetProfit: "9000.00" } })} initialTab="fiyatlandirma" />);
 
     expect((screen.getByLabelText("Hedef kâr") as HTMLInputElement).value).toBe("9000,00");
     expect(screen.queryByRole("status")).toBeNull();

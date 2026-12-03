@@ -1,10 +1,12 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
+import { SURFACE_INSET } from "@/components/ui/surface";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { WizardTemplate } from "../board";
@@ -69,16 +71,14 @@ export function WizardTemplateStep({
           description={emptyDescription}
           action={
             manualHref ? (
-              <Link href={manualHref} className={cn(buttonVariants({ variant: "outline" }), "border-slate-600 bg-transparent")}>
+              <ActionButton action="open" href={manualHref}>
                 {manualLabel}
-              </Link>
+              </ActionButton>
             ) : null
           }
         />
         <div className="flex justify-end">
-          <Button onClick={onNext} className="bg-blue-600 text-white hover:bg-blue-700">
-            Devam
-          </Button>
+          <ActionButton action="continue" onClick={onNext} />
         </div>
       </div>
     );
@@ -97,8 +97,8 @@ export function WizardTemplateStep({
                 aria-pressed={active}
                 onClick={() => setSelected(template.id)}
                 className={cn(
-                  "flex w-full items-start justify-between gap-3 rounded-xl border p-4 text-left transition-colors",
-                  active ? "border-blue-500 bg-blue-500/10" : "border-slate-700 bg-slate-800/50 hover:border-slate-500",
+                  "flex w-full items-start justify-between gap-3 rounded-lg border p-4 text-left transition-colors",
+                  active ? "border-blue-500 bg-blue-500/10" : cn(SURFACE_INSET, "hover:border-white/20"),
                 )}
               >
                 <span className="min-w-0">
@@ -109,10 +109,10 @@ export function WizardTemplateStep({
                   <span className="mt-2 block text-xs text-slate-500">{template.detail}</span>
                 </span>
                 {done ? (
-                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-500/20 px-2 py-0.5 text-xs text-green-400">
-                    <Check className="h-3 w-3" aria-hidden />
+                  <Badge variant="success" className="shrink-0">
+                    <Check aria-hidden />
                     Uygulandı
-                  </span>
+                  </Badge>
                 ) : null}
               </button>
             </li>
@@ -128,17 +128,12 @@ export function WizardTemplateStep({
           <span />
         )}
         <div className="flex gap-2">
-          <Button
-            onClick={() => void handleApply()}
-            disabled={!selected || pending}
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
-          >
-            {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          <ActionButton action="approve" onClick={() => void handleApply()} disabled={!selected || pending}>
             Şablonu uygula
-          </Button>
-          <Button onClick={onNext} variant="outline" className="border-slate-600 bg-transparent">
+          </ActionButton>
+          <ActionButton action="continue" variant={applied ? "default" : "subtle"} onClick={onNext}>
             {applied ? "Devam" : "Atla"}
-          </Button>
+          </ActionButton>
         </div>
       </div>
     </div>

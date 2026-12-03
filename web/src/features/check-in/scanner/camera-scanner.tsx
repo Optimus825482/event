@@ -1,8 +1,8 @@
 "use client";
 
-import { Camera, CameraOff } from "lucide-react";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
 import { describeCameraError } from "./camera-errors";
 import { getBarcodeDetector, startFallbackScanner, startNativeScanner, type StopScanner } from "./engines";
 import { createScanDeduper } from "./scan-dedupe";
@@ -99,13 +99,13 @@ export function CameraScanner({ onScan, disabled = false }: { onScan: (code: str
     <section aria-label="Kamera ile QR okuma" className="space-y-2">
       <div className="flex items-center gap-2">
         {open ? (
-          <Button type="button" variant="outline" size="lg" onClick={close}>
-            <CameraOff /> Kamerayı kapat
-          </Button>
+          <ActionButton action="close" size="lg" icon={<ENTITY_ICONS.cameraOff />} onClick={close}>
+            Kamerayı kapat
+          </ActionButton>
         ) : (
-          <Button type="button" variant="outline" size="lg" onClick={() => void start()} disabled={disabled}>
-            <Camera /> Kamerayla tara
-          </Button>
+          <ActionButton action="start" size="lg" icon={<ENTITY_ICONS.camera />} onClick={() => void start()} disabled={disabled}>
+            Kamerayla tara
+          </ActionButton>
         )}
         <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
           {status === "starting" ? "Kamera açılıyor…" : status === "active" ? "Kamera açık; QR kodu gösterin" : ""}

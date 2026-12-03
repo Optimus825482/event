@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { AssignmentRow, ASSIGNMENT_TYPE_LABELS } from "./assignment-row";
 import { AutoAssignPanel } from "./auto-assign-panel";
 import { EmptyState, Section } from "./bits";
@@ -27,9 +27,7 @@ export function AssignmentsStep({ readOnly }: { readOnly: boolean }) {
             title={`${ASSIGNMENT_TYPE_LABELS[type]} atamaları (${rows.length})`}
             actions={
               readOnly || !hasStaff ? null : (
-                <Button size="sm" variant="outline" onClick={() => add(type)}>
-                  Ekle
-                </Button>
+                <ActionButton action="add" size="sm" onClick={() => add(type)} />
               )
             }
           >

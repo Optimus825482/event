@@ -1,7 +1,8 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
 import { designFrom } from "@/features/invitations/components/editor/editor-state";
@@ -27,19 +28,17 @@ export default async function TemplateEditPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <Link href="/templates" className="inline-flex items-center gap-1.5 text-sm text-slate-400 transition-colors hover:text-white">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Şablonlar
-      </Link>
       <PageHeader
         className="mb-2"
+        back={{ href: "/templates", label: "Şablonlar" }}
+        icon={<ENTITY_ICONS.template className="text-blue-400" />}
         title={template.name}
         description={`${INVITATION_SIZES[design.size].label}${template.isSystemTemplate ? " - sistem şablonu (silinemez)" : ""}`}
       />
       {canEdit ? (
         <TemplateEditor id={template.id} name={template.name} description={template.description ?? ""} initial={design} />
       ) : (
-        <p className="rounded-xl border border-dashed border-slate-700 p-6 text-sm text-slate-400">Bu şablonu düzenleme yetkiniz yok.</p>
+        <p className={cn(SURFACE_INSET, "border-dashed p-6 text-sm text-slate-400")}>Bu şablonu düzenleme yetkiniz yok.</p>
       )}
     </div>
   );

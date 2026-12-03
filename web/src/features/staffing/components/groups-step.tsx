@@ -1,9 +1,10 @@
 "use client";
 
-import { Layers, Trash2 } from "lucide-react";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { FloorPlanSwitcher } from "@/features/venue/components/floor-plan-switcher";
@@ -47,9 +48,9 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
         title="Gruplar"
         actions={
           readOnly ? null : (
-            <Button size="sm" variant="outline" onClick={addGroup}>
+            <ActionButton action="add" size="sm" onClick={addGroup}>
               Grup ekle
-            </Button>
+            </ActionButton>
           )
         }
       >
@@ -90,10 +91,12 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
                       onChange={(e) => updateGroup(g.id, { color: e.target.value })}
                       className="h-9 w-10 rounded border border-input"
                     />
-                    <Button size="sm" variant="ghost" onClick={() => setPendingRemove(g)}>
-                      <Trash2 aria-hidden className="size-4" />
-                      Sil
-                    </Button>
+                    <ActionButton
+                      action="delete"
+                      size="sm"
+                      className="text-red-400 hover:text-red-300"
+                      onClick={() => setPendingRemove(g)}
+                    />
                   </div>
                 ) : null}
               </li>
@@ -107,23 +110,22 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
         actions={
           canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <Button
+              <ActionButton
+                action="add"
                 size="sm"
-                variant="outline"
                 disabled={ungroupedIds.length === 0}
                 onClick={() => active && assignTables(active.id, ungroupedIds)}
               >
-                <Layers aria-hidden className="size-4" />
                 Grupsuzları ekle
-              </Button>
-              <Button
+              </ActionButton>
+              <ActionButton
+                action="clear"
                 size="sm"
-                variant="ghost"
                 disabled={active.tableIds.length === 0}
                 onClick={() => setPendingClear(active)}
               >
                 Grubu boşalt
-              </Button>
+              </ActionButton>
             </div>
           ) : null
         }
@@ -163,7 +165,7 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
               ariaLabel="Masa gruplama planı"
               onSelect={canEdit ? (id) => active && toggleTable(active.id, id) : undefined}
             />
-            <details className="rounded-lg border border-slate-700 p-3">
+            <details className={cn(SURFACE_INSET, "p-3")}>
               <summary className="cursor-pointer text-sm text-slate-300">Masa listesi</summary>
               <div className="mt-3 flex flex-wrap gap-2">
                 {tables.map((t) => {
@@ -194,8 +196,8 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
         variant="destructive"
         title="Grup silinsin mi?"
         description={`"${pendingRemove?.name || "Adsız grup"}" grubu ve masa atamaları listeden çıkarılacak.`}
+        action="delete"
         confirmText="Sil"
-        cancelText="Vazgeç"
         onConfirm={() => {
           if (pendingRemove) removeGroup(pendingRemove.id);
           setPendingRemove(null);
@@ -207,8 +209,8 @@ export function GroupsStep({ readOnly, plan }: { readOnly: boolean; plan: FloorP
         variant="destructive"
         title="Grup boşaltılsın mı?"
         description={`"${pendingClear?.name || "Adsız grup"}" grubundaki tüm masa atamaları kaldırılacak.`}
+        action="clear"
         confirmText="Boşalt"
-        cancelText="Vazgeç"
         onConfirm={() => {
           if (pendingClear) clearTables(pendingClear.id);
           setPendingClear(null);

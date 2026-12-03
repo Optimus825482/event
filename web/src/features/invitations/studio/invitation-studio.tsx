@@ -1,28 +1,19 @@
 "use client";
 
 import type Konva from "konva";
-import {
-  ArrowDown,
-  ArrowUp,
-  Download,
-  ImageIcon,
-  Minus,
-  Redo2,
-  Save,
-  Square,
-  Trash2,
-  Type,
-  Undo2,
-} from "lucide-react";
+import { Minus, Square, Type } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { SURFACE, SURFACE_PADDING, SURFACE_TOOLBAR } from "@/components/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { SELECT_CLASS } from "@/features/users/components/field";
 import { saveInvitationDesignAction } from "../actions";
 import { ImagePanel } from "../components/editor/image-panel";
@@ -68,7 +59,7 @@ const IMAGE_REJECTED = "Yalnızca yüklenen görseller kullanılabilir; dış UR
 
 const LAYER_ICONS = {
   text: Type,
-  image: ImageIcon,
+  image: ENTITY_ICONS.poster,
   rect: Square,
   line: Minus,
 } as const;
@@ -325,54 +316,53 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
           <h2 className="truncate text-lg font-semibold">{eventName} · Tasarım stüdyosu</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={undo} disabled={history.length === 0} title="Geri al" aria-label="Geri al">
-            <Undo2 className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={redo} disabled={future.length === 0} title="İleri al" aria-label="İleri al">
-            <Redo2 className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setConfirmRemove(true)} disabled={!selected} title="Katmanı sil" aria-label="Katmanı sil">
-            <Trash2 className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => moveLayer("front")} disabled={!selected} title="Öne getir" aria-label="Öne getir">
-            <ArrowUp className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => moveLayer("back")} disabled={!selected} title="Arkaya gönder" aria-label="Arkaya gönder">
-            <ArrowDown className="size-4" />
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={downloadPng} title="PNG indir" aria-label="PNG indir">
-            <Download className="size-4" />
-          </Button>
-          <Button type="button" size="sm" onClick={() => void save()} disabled={pending} className="bg-blue-600 text-white hover:bg-blue-700">
-            <Save className="size-4" />
+          <div className={SURFACE_TOOLBAR} role="group" aria-label="Geçmiş">
+            <ActionIconButton action="undo" label="Geri al" onClick={undo} disabled={history.length === 0} />
+            <ActionIconButton action="redo" label="Yinele" onClick={redo} disabled={future.length === 0} />
+          </div>
+          <div className={SURFACE_TOOLBAR} role="group" aria-label="Katman sırası">
+            <ActionIconButton action="moveUp" label="Öne getir" onClick={() => moveLayer("front")} disabled={!selected} />
+            <ActionIconButton action="moveDown" label="Arkaya gönder" onClick={() => moveLayer("back")} disabled={!selected} />
+            <ActionIconButton action="delete" label="Katmanı sil" onClick={() => setConfirmRemove(true)} disabled={!selected} />
+          </div>
+          <ActionButton action="download" size="sm" onClick={downloadPng} title="PNG indir" aria-label="PNG indir">
+            PNG indir
+          </ActionButton>
+          <ActionButton action="save" size="sm" onClick={() => void save()} disabled={pending}>
             {pending ? "Kaydediliyor…" : "Kaydet"}
-          </Button>
+          </ActionButton>
         </div>
       </div>
 
       <p role={status?.ok === false ? "alert" : "status"} className="min-h-5 text-sm">
-        {status ? <span className={status.ok ? "text-green-400" : "text-red-400"}>{status.message}</span> : null}
+        {status ? <span className={status.ok ? "text-emerald-400" : "text-red-400"}>{status.message}</span> : null}
         {!status && dirty ? <span className="text-amber-400">Kaydedilmemiş değişiklikler var.</span> : null}
       </p>
 
       <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)_300px]">
-        <aside className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3">
+        <aside className={cn(SURFACE, SURFACE_PADDING.sm, "min-w-0 space-y-3")}>
           <div className="flex flex-wrap gap-1">
-            <Button type="button" variant="outline" size="sm" onClick={addText}>
-              <Type className="size-4" /> Metin
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={addRect}>
-              <Square className="size-4" /> Dekor
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={addLine}>
-              <Minus className="size-4" /> Çizgi
-            </Button>
+            <ActionButton action="add" size="sm" icon={<Type />} onClick={addText}>
+              Metin
+            </ActionButton>
+            <ActionButton action="add" size="sm" icon={<Square />} onClick={addRect}>
+              Dekor
+            </ActionButton>
+            <ActionButton action="add" size="sm" icon={<Minus />} onClick={addLine}>
+              Çizgi
+            </ActionButton>
           </div>
 
           <Tabs defaultValue="layers">
             <TabsList>
-              <TabsTrigger value="layers">Katmanlar</TabsTrigger>
-              <TabsTrigger value="images">Görseller</TabsTrigger>
+              <TabsTrigger value="layers">
+                <SECTION_ICONS.list aria-hidden="true" />
+                Katmanlar
+              </TabsTrigger>
+              <TabsTrigger value="images">
+                <ENTITY_ICONS.poster aria-hidden="true" />
+                Görseller
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="layers" className="pt-2">
               <ul className="max-h-[420px] space-y-1 overflow-y-auto">
@@ -409,9 +399,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
                     }
                   }}
                 />
-                <Button type="button" variant="outline" size="sm" onClick={() => addImage(imageUrl)} disabled={!imageUrl.trim()}>
-                  Ekle
-                </Button>
+                <ActionButton action="add" size="sm" onClick={() => addImage(imageUrl)} disabled={!imageUrl.trim()} />
               </div>
               <ul className="grid grid-cols-2 gap-2">
                 {imageOptions.map((image) => (
@@ -469,7 +457,7 @@ export function InvitationStudio({ eventId, eventName, initial, images }: Props)
           />
         </div>
 
-        <aside className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3">
+        <aside className={cn(SURFACE, SURFACE_PADDING.sm, "min-w-0 space-y-3")}>
           <h3 className="text-sm font-semibold">Özellikler</h3>
           {selected ? (
             <div className="space-y-3">

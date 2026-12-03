@@ -16,7 +16,7 @@ export function MarkNoShowsButton({ eventId, candidates }: { eventId: string; ca
 
   return (
     <div className="space-y-1">
-      <Button variant="outline" disabled={pending || candidates === 0} onClick={() => setOpen(true)}>
+      <Button variant="neutral" disabled={pending || candidates === 0} onClick={() => setOpen(true)}>
         Gelmeyenleri işaretle ({candidates})
       </Button>
       {done !== null ? (
@@ -35,7 +35,6 @@ export function MarkNoShowsButton({ eventId, candidates }: { eventId: string; ca
         title="Gelmeyenler işaretlensin mi?"
         description="Bekleyen ve onaylı tüm rezervasyonlar gelmedi olur; misafirlerin gelmedi sayısı artar."
         confirmText="İşaretle"
-        cancelText="Vazgeç"
         variant="warning"
         loading={pending}
         onConfirm={() =>

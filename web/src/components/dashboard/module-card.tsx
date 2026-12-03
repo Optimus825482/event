@@ -1,14 +1,14 @@
-import { Calendar, QrCode, Shield, Star, Ticket, type LucideIcon } from "lucide-react";
+import { ENTITY_ICONS, type LucideIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import type { NavAccent } from "@/features/auth/nav";
 import type { LauncherIcon, LauncherModule } from "@/features/dashboard/modules";
 
 const ICONS: Record<LauncherIcon, LucideIcon> = {
-  calendar: Calendar,
-  ticket: Ticket,
-  "qr-code": QrCode,
-  shield: Shield,
-  star: Star,
+  calendar: ENTITY_ICONS.calendar,
+  ticket: ENTITY_ICONS.ticket,
+  "qr-code": ENTITY_ICONS.qrCode,
+  shield: ENTITY_ICONS.admin,
+  star: ENTITY_ICONS.review,
 };
 
 type CardColors = { gradient: string; iconBg: string; border: string; glow: string; icon: string };

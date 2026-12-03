@@ -2,6 +2,7 @@ import { SALE_CATEGORY_LABELS } from "@/domain/seating";
 import { cn } from "@/lib/utils";
 import type { TableOccupancyRow } from "../queries";
 import { occupancyLabel, occupancyTone } from "../view-model";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 
 const TONES = {
   empty: "border-border text-muted-foreground",
@@ -14,7 +15,7 @@ const TONE_TEXT = { empty: "boş", partial: "kısmen dolu", full: "dolu" } as co
 /** Online masaların doluluğu: etiket, kategori, "dolu/yuva". */
 export function OccupancyList({ rows }: { rows: TableOccupancyRow[] }) {
   return (
-    <section aria-labelledby="orders-occupancy-heading" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
+    <section aria-labelledby="orders-occupancy-heading" className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-3")}>
       <h2 id="orders-occupancy-heading" className="text-lg font-semibold">
         Masa doluluğu
       </h2>
@@ -25,7 +26,7 @@ export function OccupancyList({ rows }: { rows: TableOccupancyRow[] }) {
           {rows.map((row) => {
             const tone = occupancyTone(row);
             return (
-              <li key={row.tableId} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+              <li key={row.tableId} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-surface-sunken px-3 py-2">
                 <div className="min-w-0">
                   <p className="font-medium">{row.label}</p>
                   <p className="text-xs text-muted-foreground">{SALE_CATEGORY_LABELS[row.category]}</p>

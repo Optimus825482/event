@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { decorKey } from "../editor/store";
@@ -223,17 +224,16 @@ export function DecorStyleSection({ element, readOnly }: { element: DecorElement
       </div>
       {full ? (
         <div className="space-y-2">
-          <button
+          <Button
             type="button"
+            variant={element.isPinned ? "warning" : "neutral"}
             aria-pressed={element.isPinned === true}
+            className="w-full"
             disabled={readOnly}
             onClick={() => apply({ isPinned: element.isPinned !== true })}
-            className={`w-full rounded-md border px-2 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${
-              element.isPinned ? "border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200" : "border-input hover:bg-accent"
-            }`}
           >
             {element.isPinned ? "Kilidi Aç" : "Sabitle"}
-          </button>
+          </Button>
           <div className="space-y-1">
             <Label htmlFor={floorId}>Kat</Label>
             <select

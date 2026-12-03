@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Box, Circle, Copy, Crown, Lock, Maximize2, Mic2, Settings, Sofa, Trash2, RectangleVertical, Unlock, Wine } from "lucide-react";
+import { ArrowLeftRight, Box, Circle, Crown, Maximize2, Mic2, Sofa, RectangleVertical, Wine } from "lucide-react";
+import { ACTION_ICONS, ENTITY_ICONS, STATUS_ICONS } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import {
   ContextMenu,
@@ -73,7 +74,7 @@ function CanvasItems({ world, notify, onOpenAdd }: { world: Point; notify: Notif
         Loca Ekle
       </Item>
       <ContextMenuSeparator />
-      <ContextMenuItem>İptal</ContextMenuItem>
+      <ContextMenuItem>Vazgeç</ContextMenuItem>
     </>
   );
 }
@@ -91,11 +92,11 @@ function DecorItems({ itemKey, notify }: { itemKey: string; notify: Notify }) {
       <Item icon={<Maximize2 className="size-4 text-blue-400" />} onSelect={() => runCenterHorizontally(store, notify, lock, [itemKey])}>
         Yatay Ortala
       </Item>
-      <Item icon={<Settings className="size-4 text-purple-400" />} onSelect={() => store.getState().select([itemKey])}>
+      <Item icon={<ENTITY_ICONS.settings className="size-4 text-purple-400" />} onSelect={() => store.getState().select([itemKey])}>
         Düzenle
       </Item>
       <Item
-        icon={<Copy className="size-4 text-emerald-400" />}
+        icon={<ACTION_ICONS.copy className="size-4 text-emerald-400" />}
         onSelect={() => {
           store.getState().select([itemKey]);
           store.getState().duplicateSelection();
@@ -104,7 +105,7 @@ function DecorItems({ itemKey, notify }: { itemKey: string; notify: Notify }) {
         Kopya Oluştur
       </Item>
       <Item
-        icon={pinned ? <Unlock className="size-4 text-green-400" /> : <Lock className="size-4 text-amber-400" />}
+        icon={pinned ? <ACTION_ICONS.unlock className="size-4 text-green-400" /> : <STATUS_ICONS.locked className="size-4 text-amber-400" />}
         onSelect={() => runTogglePin(store, [itemKey], notify)}
       >
         {pinned ? "Kilidi Aç" : "Sabitle"}
@@ -112,7 +113,7 @@ function DecorItems({ itemKey, notify }: { itemKey: string; notify: Notify }) {
       <ContextMenuSeparator />
       <Item
         danger
-        icon={<Trash2 className="size-4" />}
+        icon={<ACTION_ICONS.delete className="size-4" />}
         onSelect={() => {
           store.getState().select([itemKey]);
           runDelete(store, notify, lock);
@@ -135,10 +136,10 @@ function LineItems({ itemKey, notify }: { itemKey: string; notify: Notify }) {
     <>
       <ContextMenuLabel className="text-xs font-normal text-muted-foreground">{count > 1 ? `${count} çizgi seçili` : "Çizgi"}</ContextMenuLabel>
       <ContextMenuSeparator />
-      <Item testId="line-context-duplicate" icon={<Copy className="size-4 text-emerald-400" />} onSelect={() => store.getState().duplicateSelection()} count={count}>
+      <Item testId="line-context-duplicate" icon={<ACTION_ICONS.copy className="size-4 text-emerald-400" />} onSelect={() => store.getState().duplicateSelection()} count={count}>
         Çoğalt
       </Item>
-      <Item testId="line-context-delete" danger icon={<Trash2 className="size-4" />} onSelect={() => runDelete(store, notify, lock)} count={count}>
+      <Item testId="line-context-delete" danger icon={<ACTION_ICONS.delete className="size-4" />} onSelect={() => runDelete(store, notify, lock)} count={count}>
         Sil
       </Item>
     </>
@@ -168,12 +169,12 @@ function TableItems({ itemKey, notify, onOpenSpacing }: { itemKey: string; notif
           Aralık Ayarla
         </Item>
       ) : null}
-      <Item icon={<Copy className="size-4 text-emerald-400" />} onSelect={() => store.getState().duplicateSelection()} count={keys.length}>
+      <Item icon={<ACTION_ICONS.copy className="size-4 text-emerald-400" />} onSelect={() => store.getState().duplicateSelection()} count={keys.length}>
         Kopya Oluştur
       </Item>
       <ContextMenuSeparator />
       <Item
-        icon={pinned ? <Unlock className="size-4 text-green-400" /> : <Lock className="size-4 text-amber-400" />}
+        icon={pinned ? <ACTION_ICONS.unlock className="size-4 text-green-400" /> : <STATUS_ICONS.locked className="size-4 text-amber-400" />}
         onSelect={() => runTogglePin(store, keys, notify)}
         count={keys.length}
       >
@@ -182,7 +183,7 @@ function TableItems({ itemKey, notify, onOpenSpacing }: { itemKey: string; notif
       <Item icon={<Crown className={vip ? "size-4 text-amber-400" : "size-4"} />} onSelect={() => runToggleVip(store, keys, notify)} count={tableCount}>
         {vip ? "VIP Kaldır" : "VIP Yap"}
       </Item>
-      <Item danger icon={<Trash2 className="size-4" />} onSelect={() => runDelete(store, notify, lock)} count={keys.length}>
+      <Item danger icon={<ACTION_ICONS.delete className="size-4" />} onSelect={() => runDelete(store, notify, lock)} count={keys.length}>
         Sil
       </Item>
     </>

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,9 @@ export function PeriodForm({
           <Label htmlFor="period-to">Bitiş</Label>
           <Input id="period-to" type="date" name="to" defaultValue={to} className="border-slate-500" {...invalid} />
         </div>
-        <Button type="submit">Raporu getir</Button>
+        <ActionButton action="search" type="submit">
+          Raporu getir
+        </ActionButton>
       </form>
     </div>
   );

@@ -1,4 +1,7 @@
 import { Badge } from "@/components/ui/badge";
+import { STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { BAND_LABELS } from "../labels";
 import type { BoardMember, ReviewBoard, ReviewView } from "../queries";
 import { CompleteAllButton } from "./complete-all-button";
@@ -10,7 +13,8 @@ function StatusBadge({ member }: { member: BoardMember }) {
   if (!review) return <Badge variant="outline">Bekliyor</Badge>;
   if (review.isCompleted) {
     return (
-      <Badge>
+      <Badge variant="success">
+        <STATUS_ICONS.completed aria-hidden />
         Tamamlandı · {review.score} ({BAND_LABELS[review.band]})
       </Badge>
     );
@@ -84,13 +88,13 @@ export function ReviewBoardView({ board }: { board: ReviewBoard }) {
           ) : (
             <ul className="space-y-2">
               {team.members.map((member) => (
-                <li key={member.staffId} className="rounded-xl border border-slate-700 bg-slate-800/50">
+                <li key={member.staffId} className={cn(SURFACE)}>
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:outline-2">
                       <span className="font-medium text-white">{member.fullName}</span>
                       <StatusBadge member={member} />
                     </summary>
-                    <div className="border-t border-slate-700 px-4 py-4">
+                    <div className="border-t border-border px-4 py-4">
                       <MemberReview eventId={board.event.id} member={member} writable={writable} />
                     </div>
                   </details>

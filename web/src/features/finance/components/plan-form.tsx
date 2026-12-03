@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { SECTION_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { saveFinancePlanAction } from "../actions";
 import { CASINO_COST_MODE_LABELS, CASINO_COST_MODES, type CasinoCostMode } from "../constants";
 import { parseMoneyInput } from "../money";
@@ -85,11 +89,9 @@ export function PlanForm({
     <section
       role="region"
       aria-labelledby="finance-plan-heading"
-      className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground"
+      className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-4")}
     >
-      <h2 id="finance-plan-heading" className="text-lg font-semibold">
-        Hedef kâr ve Casino payı
-      </h2>
+      <SectionHeading id="finance-plan-heading" title="Hedef kâr ve Casino payı" icon={<SECTION_ICONS.pricing />} />
       <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -179,9 +181,9 @@ export function PlanForm({
           </p>
         ) : null}
         {canEdit ? (
-          <Button type="submit" className="h-11" disabled={busy}>
+          <ActionButton action="save" type="submit" disabled={busy}>
             {busy ? "Kaydediliyor…" : "Planı kaydet"}
-          </Button>
+          </ActionButton>
         ) : null}
       </form>
     </section>

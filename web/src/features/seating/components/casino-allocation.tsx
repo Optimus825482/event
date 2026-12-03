@@ -3,10 +3,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableToolbar,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { useToast } from "@/components/ui/toast";
 import { ALLOCATION_LABELS, TABLE_ALLOCATIONS } from "@/domain/seating";
 import { realtimeKeys } from "@/features/realtime/keys";
@@ -14,7 +26,11 @@ import { useEventStream } from "@/features/realtime/use-event-stream";
 import { FloorPlanSwitcher } from "@/features/venue/components/floor-plan-switcher";
 import type { ActionResult } from "@/lib/action";
 import { cn } from "@/lib/utils";
-import { allocateToCasinoAction, casinoOverviewAction, releaseFromCasinoAction } from "../actions";
+import {
+  allocateToCasinoAction,
+  casinoOverviewAction,
+  releaseFromCasinoAction,
+} from "../actions";
 import type { SeatingOverview } from "../queries";
 import { ALLOCATION_COLORS, casinoMove, planColors } from "../view-model";
 import { AllocationBadge, INFO_TONES } from "./allocation-badge";
@@ -43,37 +59,62 @@ export function CasinoAllocation({
   const queryClient = useQueryClient();
   useEventStream(eventId);
 
-  const queryKey = useMemo(() => [...realtimeKeys.seats(eventId), "casino"] as const, [eventId]);
+  const queryKey = useMemo(
+    () => [...realtimeKeys.seats(eventId), "casino"] as const,
+    [eventId],
+  );
   const { data } = useQuery({
     queryKey,
     queryFn: async () => unwrap(await casinoOverviewAction({ eventId })),
     initialData: initial,
   });
 
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
   const [busy, setBusy] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRelease, setConfirmRelease] = useState(false);
 
   const { tables, plan } = data;
-  const moves = useMemo(() => new Map(tables.map((t) => [t.id, casinoMove(t)] as const)), [tables]);
-  const disabledIds = useMemo(() => tables.filter((t) => moves.get(t.id) === null).map((t) => t.id), [tables, moves]);
+  const moves = useMemo(
+    () => new Map(tables.map((t) => [t.id, casinoMove(t)] as const)),
+    [tables],
+  );
+  const disabledIds = useMemo(
+    () => tables.filter((t) => moves.get(t.id) === null).map((t) => t.id),
+    [tables, moves],
+  );
   const colors = useMemo(() => planColors(tables, "allocation"), [tables]);
 
   // Veri yenilenince artık işlem yapılamayan masalar seçimden düşer.
   const selectedTables = useMemo(
-    () => tables.filter((t) => selectedIds.has(t.id) && moves.get(t.id) !== null),
+    () =>
+      tables.filter((t) => selectedIds.has(t.id) && moves.get(t.id) !== null),
     [tables, selectedIds, moves],
   );
-  const selectedSet = useMemo(() => new Set(selectedTables.map((t) => t.id)), [selectedTables]);
-  const toAllocate = useMemo(() => selectedTables.filter((t) => moves.get(t.id) === "allocate"), [selectedTables, moves]);
-  const toRelease = useMemo(() => selectedTables.filter((t) => moves.get(t.id) === "release"), [selectedTables, moves]);
-  const pendingTables = useMemo(() => tables.filter((t) => t.allocation === "pending"), [tables]);
+  const selectedSet = useMemo(
+    () => new Set(selectedTables.map((t) => t.id)),
+    [selectedTables],
+  );
+  const toAllocate = useMemo(
+    () => selectedTables.filter((t) => moves.get(t.id) === "allocate"),
+    [selectedTables, moves],
+  );
+  const toRelease = useMemo(
+    () => selectedTables.filter((t) => moves.get(t.id) === "release"),
+    [selectedTables, moves],
+  );
+  const pendingTables = useMemo(
+    () => tables.filter((t) => t.allocation === "pending"),
+    [tables],
+  );
 
   const summary = useMemo(() => {
     const casino = tables.filter((t) => t.allocation === "casino");
-    const count = (allocation: (typeof TABLE_ALLOCATIONS)[number]) => tables.filter((t) => t.allocation === allocation).length;
+    const count = (allocation: (typeof TABLE_ALLOCATIONS)[number]) =>
+      tables.filter((t) => t.allocation === allocation).length;
     return {
       casinoTables: casino.length,
       casinoSeats: casino.reduce((sum, t) => sum + t.capacity, 0),
@@ -83,7 +124,10 @@ export function CasinoAllocation({
     };
   }, [tables]);
 
-  const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey }), [queryClient, queryKey]);
+  const refresh = useCallback(
+    () => queryClient.invalidateQueries({ queryKey }),
+    [queryClient, queryKey],
+  );
 
   /** Eylemi çalıştırır; sunucu mesajı (uygunsuz masa etiketleriyle) toast'ta ve kalıcı uyarıda aynen gösterilir. */
   async function perform(
@@ -100,7 +144,10 @@ export function CasinoAllocation({
         const text = successText(result.data.updated);
         setNotice(text);
         // Yalnızca işlem gören masalar seçimden çıkar; diğerleri seçili kalır.
-        setSelectedIds((prev) => new Set([...prev].filter((id) => !processedIds.includes(id))));
+        setSelectedIds(
+          (prev) =>
+            new Set([...prev].filter((id) => !processedIds.includes(id))),
+        );
         toast.success(text);
         await refresh();
         return;
@@ -118,13 +165,21 @@ export function CasinoAllocation({
 
   const allocate = () =>
     perform(
-      () => allocateToCasinoAction({ eventId, tableIds: toAllocate.map((t) => t.id) }),
+      () =>
+        allocateToCasinoAction({
+          eventId,
+          tableIds: toAllocate.map((t) => t.id),
+        }),
       (n) => `${n} masa Casino'ya ayrıldı`,
       toAllocate.map((t) => t.id),
     );
   const release = () =>
     perform(
-      () => releaseFromCasinoAction({ eventId, tableIds: toRelease.map((t) => t.id) }),
+      () =>
+        releaseFromCasinoAction({
+          eventId,
+          tableIds: toRelease.map((t) => t.id),
+        }),
       (n) => `${n} masa serbest bırakıldı`,
       toRelease.map((t) => t.id),
     );
@@ -140,16 +195,19 @@ export function CasinoAllocation({
 
   return (
     <div className="min-w-0 space-y-6">
-      <section aria-label="Özet" className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+      <section aria-label="Özet" className={cn(SURFACE, SURFACE_PADDING.md)}>
         <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
           <li className="text-sm">
-            <span className="font-semibold">Casino</span>: {summary.casinoTables} masa · {summary.casinoSeats} kişilik
+            <span className="font-semibold">Casino</span>:{" "}
+            {summary.casinoTables} masa · {summary.casinoSeats} kişilik
           </li>
           <li className="text-sm">
-            <span className="font-semibold">Beklemede</span>: {summary.pending} masa
+            <span className="font-semibold">Beklemede</span>: {summary.pending}{" "}
+            masa
           </li>
           <li className="text-sm">
-            <span className="font-semibold">Online satış</span>: {summary.online} masa
+            <span className="font-semibold">Online satış</span>:{" "}
+            {summary.online} masa
           </li>
           <li className="text-sm">
             <span className="font-semibold">Kapalı</span>: {summary.closed} masa
@@ -159,9 +217,12 @@ export function CasinoAllocation({
 
       <section
         aria-label="Alan planı"
-        className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
+        className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-3")}
       >
-        <ul aria-label="Renk açıklaması" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <ul
+          aria-label="Renk açıklaması"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1"
+        >
           {TABLE_ALLOCATIONS.map((a) => (
             <li key={a} className="flex items-center gap-1.5 text-sm">
               <span
@@ -180,7 +241,12 @@ export function CasinoAllocation({
           outlinedIds={selectedTables.map((t) => t.id)}
           onSelect={canEdit ? toggle : undefined}
           onSelectMany={
-            canEdit ? (ids) => setSelectedIds(new Set(ids.filter((id) => moves.get(id) !== null))) : undefined
+            canEdit
+              ? (ids) =>
+                  setSelectedIds(
+                    new Set(ids.filter((id) => moves.get(id) !== null)),
+                  )
+              : undefined
           }
           height={420}
           ariaLabel="Masa alan planı"
@@ -190,7 +256,7 @@ export function CasinoAllocation({
       {canEdit ? (
         <section
           aria-label="Toplu işlemler"
-          className="space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
+          className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}
         >
           <p className="text-sm font-semibold">
             {selectedTables.length} masa seçili
@@ -198,102 +264,138 @@ export function CasinoAllocation({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="neutral"
               className="h-11"
               disabled={busy || pendingTables.length === 0}
-              onClick={() => setSelectedIds(new Set(pendingTables.map((t) => t.id)))}
+              onClick={() =>
+                setSelectedIds(new Set(pendingTables.map((t) => t.id)))
+              }
             >
+              <ENTITY_ICONS.table aria-hidden />
               Beklemedeki tüm masaları seç
             </Button>
             {selectedTables.length > 0 ? (
-              <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setSelectedIds(new Set())}>
+              <ActionButton
+                action="clear"
+                className="h-11"
+                disabled={busy}
+                onClick={() => setSelectedIds(new Set())}
+              >
                 Seçimi temizle
-              </Button>
+              </ActionButton>
             ) : null}
             {toAllocate.length > 0 ? (
-              <Button type="button" className="h-11" disabled={busy} onClick={() => void allocate()}>
+              <ActionButton
+                action="save"
+                className="h-11"
+                disabled={busy}
+                onClick={() => void allocate()}
+              >
                 Casino&apos;ya ayır
-              </Button>
+              </ActionButton>
             ) : null}
             {toRelease.length > 0 ? (
-              <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => setConfirmRelease(true)}>
+              <ActionButton
+                action="unlock"
+                className="h-11"
+                disabled={busy}
+                onClick={() => setConfirmRelease(true)}
+              >
                 Serbest bırak
-              </Button>
+              </ActionButton>
             ) : null}
           </div>
         </section>
       ) : null}
 
       {notice ? (
-        <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm text-card-foreground">
+        <p
+          role="status"
+          className="rounded-lg border border-border bg-card p-3 text-sm text-card-foreground"
+        >
           {notice}
         </p>
       ) : null}
 
       {lastError ? (
-        <p role="alert" className="rounded-lg border border-destructive bg-card p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive bg-card p-3 text-sm text-destructive"
+        >
           {lastError}
         </p>
       ) : null}
 
-      <section
-        aria-label="Masa listesi"
-        className="min-w-0 rounded-xl border border-border bg-card p-2 text-card-foreground"
+      <DataTable
+        label="Masalar"
+        minWidth={560}
+        toolbar={
+          <DataTableToolbar
+            title="Masa listesi"
+            icon={<ENTITY_ICONS.table />}
+            count={tables.length}
+          />
+        }
       >
-        {tables.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">Bu etkinlikte henüz masa yok.</p>
-        ) : (
-          <Table aria-label="Masalar">
-            <TableHeader>
-              <TableRow>
+        <DataTableHeader>
+          <DataTableRow>
+            {canEdit ? (
+              <DataTableHead className="w-12">
+                <span className="sr-only">Seç</span>
+              </DataTableHead>
+            ) : null}
+            <DataTableHead>Masa</DataTableHead>
+            <DataTableHead numeric>Kapasite</DataTableHead>
+            <DataTableHead>Tahsis</DataTableHead>
+            <DataTableHead>Durum</DataTableHead>
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          {tables.length === 0 ? (
+            <DataTableEmpty
+              colSpan={canEdit ? 5 : 4}
+              icon={<ENTITY_ICONS.table />}
+              title="Bu etkinlikte henüz masa yok."
+            />
+          ) : (
+            tables.map((table) => (
+              <DataTableRow key={table.id} selected={selectedSet.has(table.id)}>
                 {canEdit ? (
-                  <TableHead className="w-12">
-                    <span className="sr-only">Seç</span>
-                  </TableHead>
+                  <DataTableCell>
+                    {moves.get(table.id) !== null ? (
+                      <label className="flex size-11 cursor-pointer items-center justify-center">
+                        <Checkbox
+                          aria-label={`${table.label} masasını seç`}
+                          className={checkboxClass}
+                          checked={selectedSet.has(table.id)}
+                          onCheckedChange={() => toggle(table.id)}
+                        />
+                      </label>
+                    ) : null}
+                  </DataTableCell>
                 ) : null}
-                <TableHead>Masa</TableHead>
-                <TableHead>Kapasite</TableHead>
-                <TableHead>Tahsis</TableHead>
-                <TableHead>Durum</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tables.map((table) => (
-                <TableRow key={table.id} data-state={selectedSet.has(table.id) ? "selected" : undefined}>
-                  {canEdit ? (
-                    <TableCell>
-                      {moves.get(table.id) !== null ? (
-                        <label className="flex size-11 cursor-pointer items-center justify-center">
-                          <Checkbox
-                            aria-label={`${table.label} masasını seç`}
-                            className={checkboxClass}
-                            checked={selectedSet.has(table.id)}
-                            onCheckedChange={() => toggle(table.id)}
-                          />
-                        </label>
-                      ) : null}
-                    </TableCell>
-                  ) : null}
-                  <TableCell className="font-medium">{table.label}</TableCell>
-                  <TableCell>{table.capacity}</TableCell>
-                  <TableCell>
-                    <AllocationBadge allocation={table.allocation} />
-                  </TableCell>
-                  <TableCell>
-                    {table.hasActiveReservation ? (
-                      <Badge variant="outline" className={cn(INFO_TONES.reserved)}>
-                        Rezervasyonlu
-                      </Badge>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">Boş</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+                <DataTableCell primary>{table.label}</DataTableCell>
+                <DataTableCell numeric>{table.capacity}</DataTableCell>
+                <DataTableCell>
+                  <AllocationBadge allocation={table.allocation} />
+                </DataTableCell>
+                <DataTableCell>
+                  {table.hasActiveReservation ? (
+                    <Badge
+                      variant="outline"
+                      className={cn(INFO_TONES.reserved)}
+                    >
+                      Rezervasyonlu
+                    </Badge>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Boş</span>
+                  )}
+                </DataTableCell>
+              </DataTableRow>
+            ))
+          )}
+        </DataTableBody>
+      </DataTable>
 
       <ConfirmDialog
         open={confirmRelease}
@@ -301,7 +403,6 @@ export function CasinoAllocation({
         title="Masalar serbest bırakılsın mı?"
         description={`Seçili ${toRelease.length} masa serbest bırakılsın mı? Entertainment bu masaları satışa açabilir.`}
         confirmText="Serbest bırak"
-        cancelText="Vazgeç"
         variant="warning"
         loading={busy}
         onConfirm={() => {

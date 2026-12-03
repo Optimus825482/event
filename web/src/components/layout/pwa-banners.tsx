@@ -1,8 +1,8 @@
 "use client";
 
-import { Download, Smartphone, Wifi, WifiOff, X } from "lucide-react";
+import { Smartphone, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -86,7 +86,7 @@ export function InstallBanner() {
   }
 
   return (
-    <div ref={bannerRef} role="region" aria-label="Uygulamayı yükle" className="fixed inset-x-0 bottom-0 z-[100] border-t border-slate-700 bg-slate-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] shadow-lg">
+    <div ref={bannerRef} role="region" aria-label="Uygulamayı yükle" className="fixed inset-x-0 bottom-0 z-[100] border-t border-white/10 bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] shadow-overlay">
       <div className="mx-auto max-w-lg">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600">
@@ -96,18 +96,15 @@ export function InstallBanner() {
             <h3 className="text-sm font-semibold text-white">EventFlow PRO&apos;yu Yükle</h3>
             <p className="mt-1 text-xs text-slate-400">Ana ekranınıza ekleyin, daha hızlı erişin ve çevrimdışı kullanın.</p>
           </div>
-          <button type="button" onClick={dismiss} className="shrink-0 p-1 text-slate-400 transition-colors hover:text-white" aria-label="Kapat">
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <ActionButton action="close" iconOnly size="icon-sm" className="shrink-0" onClick={dismiss} />
         </div>
         <div className="mt-4 flex gap-3">
-          <Button type="button" variant="outline" size="sm" onClick={dismiss} className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-700">
+          <ActionButton action="cancel" size="sm" onClick={dismiss} className="flex-1">
             Şimdi Değil
-          </Button>
-          <Button type="button" size="sm" onClick={() => void install()} className="flex-1 bg-blue-600 text-white hover:bg-blue-700">
-            <Download aria-hidden="true" />
+          </ActionButton>
+          <ActionButton action="download" variant="default" size="sm" onClick={() => void install()} className="flex-1">
             Yükle
-          </Button>
+          </ActionButton>
         </div>
       </div>
     </div>

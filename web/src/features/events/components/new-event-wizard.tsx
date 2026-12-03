@@ -1,11 +1,13 @@
 "use client";
 
-import { Calendar, Check, Layout, Mail, Store } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { useToast } from "@/components/ui/toast";
 import type { SaleMode } from "@/domain/seating";
 import { setSaleModeAction } from "@/features/seating/actions";
@@ -18,10 +20,10 @@ import { WizardSalesSiteStep } from "./wizard-sales-site-step";
 import { WizardTemplateStep, type ApplyOutcome } from "./wizard-template-step";
 
 const STEPS = [
-  { id: 1, title: "Temel Bilgiler", description: "Etkinlik adı, tarih ve tür", icon: Calendar },
-  { id: 2, title: "Salon / Alan Seçimi", description: "Organizasyonun yapılacağı salon veya alan", icon: Layout },
-  { id: 3, title: "Bilet Satış Sitesi", description: "Satış sitesi görselleri ve tanıtım bilgileri", icon: Store },
-  { id: 4, title: "E-Davetiye", description: "Davetiye tasarımı ve gönderim", icon: Mail },
+  { id: 1, title: "Temel Bilgiler", description: "Etkinlik adı, tarih ve tür", icon: ENTITY_ICONS.calendar },
+  { id: 2, title: "Salon / Alan Seçimi", description: "Organizasyonun yapılacağı salon veya alan", icon: ENTITY_ICONS.organizationArea },
+  { id: 3, title: "Bilet Satış Sitesi", description: "Satış sitesi görselleri ve tanıtım bilgileri", icon: ENTITY_ICONS.salesSite },
+  { id: 4, title: "E-Davetiye", description: "Davetiye tasarımı ve gönderim", icon: ENTITY_ICONS.invitation },
 ] as const;
 
 type Props = {
@@ -92,7 +94,7 @@ export function NewEventWizard({ venueTemplates, canApplyVenue, canInvite, canEd
   return (
     <div className="space-y-6">
       <Stepper current={step} />
-      <div className="mx-auto max-w-3xl rounded-xl border border-slate-700 bg-slate-800/50 p-6">
+      <div className={cn(SURFACE, SURFACE_PADDING.lg, "mx-auto max-w-3xl")}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-white">{STEPS[step - 1]?.title}</h2>
           {eventId ? (
@@ -125,7 +127,7 @@ export function NewEventWizard({ venueTemplates, canApplyVenue, canInvite, canEd
 
         {step === 2 && eventId ? (
           <WizardTemplateStep
-            icon={<Layout aria-hidden />}
+            icon={<ENTITY_ICONS.organizationArea aria-hidden />}
             templates={venueTemplates}
             canApply={canApplyVenue}
             apply={applyVenue}
@@ -149,7 +151,7 @@ export function NewEventWizard({ venueTemplates, canApplyVenue, canInvite, canEd
         {step === 4 && eventId ? (
           <div className="space-y-6">
             <EmptyState
-              icon={<Mail aria-hidden />}
+              icon={<ENTITY_ICONS.invitation aria-hidden />}
               title="E-davetiye hazırlayın"
               description={
                 canInvite
@@ -158,19 +160,16 @@ export function NewEventWizard({ venueTemplates, canApplyVenue, canInvite, canEd
               }
               action={
                 canInvite ? (
-                  <Link
-                    href={`/events/${eventId}/invitation`}
-                    className={cn(buttonVariants({ variant: "outline" }), "border-slate-600 bg-transparent")}
-                  >
+                  <ActionButton action="open" href={`/events/${eventId}/invitation`}>
                     Davetiye sayfasına git
-                  </Link>
+                  </ActionButton>
                 ) : null
               }
             />
             <div className="flex justify-end">
-              <Button onClick={finish} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              <ActionButton action="approve" onClick={finish}>
                 Bitir ve etkinliğe git
-              </Button>
+              </ActionButton>
             </div>
           </div>
         ) : null}

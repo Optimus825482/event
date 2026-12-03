@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import type { Role } from "@/features/auth/roles";
@@ -105,9 +105,9 @@ export function EditUserForm({
       />
       {usesDepartments(role) ? <AccessFields value={access} onChange={setAccess} /> : null}
       <div className="flex items-end gap-3 sm:col-span-2 in-data-[slot=dialog-content]:sticky in-data-[slot=dialog-content]:bottom-0 in-data-[slot=dialog-content]:z-10 in-data-[slot=dialog-content]:-mx-6 in-data-[slot=dialog-content]:-mb-6 in-data-[slot=dialog-content]:border-t in-data-[slot=dialog-content]:bg-background in-data-[slot=dialog-content]:px-6 in-data-[slot=dialog-content]:py-4">
-        <Button type="submit" disabled={pending} className="bg-amber-600 text-white hover:bg-amber-700">
+        <ActionButton action="save" type="submit" disabled={pending}>
           {pending ? "Kaydediliyor…" : "Kaydet"}
-        </Button>
+        </ActionButton>
         {state && !state.ok ? <FormStatus state={state} /> : null}
       </div>
     </form>

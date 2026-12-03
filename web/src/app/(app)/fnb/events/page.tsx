@@ -1,12 +1,12 @@
-import { CalendarDays } from "lucide-react";
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize } from "@/features/auth/policy";
 import { DEPARTMENT_LIST_LIMIT, listDepartmentEvents } from "@/features/events/department-list";
-import { FnbEventRow } from "@/features/staffing/components/fnb-event-row";
+import { FnbEventsTable } from "@/features/staffing/components/fnb-event-row";
 import { SectionTabs } from "@/features/staffing/components/section-tabs";
 import { loadFnbEventAccess } from "@/features/staffing/fnb-event-access";
 
@@ -37,17 +37,18 @@ export default async function FnbEventsPage({
       <PageHeader
         title="Etkinlikler"
         description="Salon yerleşimi, ekip organizasyonu, değerlendirme ve rapor adımları."
+        icon={<ENTITY_ICONS.event className="text-cyan-400" />}
       />
       <SectionTabs
         label="Etkinlik dönemi"
         tabs={[
-          { href: "/fnb/events", label: "Yaklaşan", active: !past },
-          { href: "/fnb/events?tab=past", label: "Geçmiş", active: past },
+          { href: "/fnb/events", label: "Yaklaşan", active: !past, icon: <SECTION_ICONS.events /> },
+          { href: "/fnb/events?tab=past", label: "Geçmiş", active: past, icon: <ENTITY_ICONS.archive /> },
         ]}
       />
       {rows.length === 0 ? (
         <EmptyState
-          icon={<CalendarDays aria-hidden />}
+          icon={<ENTITY_ICONS.event aria-hidden />}
           title={past ? "Geçmiş etkinlik yok" : "Yaklaşan etkinlik yok"}
           description={
             past
@@ -56,11 +57,13 @@ export default async function FnbEventsPage({
           }
         />
       ) : (
-        <ul aria-label={past ? "Geçmiş etkinlikler" : "Yaklaşan etkinlikler"} className="space-y-3">
-          {rows.map((event) => (
-            <FnbEventRow key={event.id} event={event} access={access} showSteps={!past} />
-          ))}
-        </ul>
+        <FnbEventsTable
+          events={rows}
+          access={access}
+          label={past ? "Geçmiş etkinlikler" : "Yaklaşan etkinlikler"}
+          title={past ? "Geçmiş etkinlikler" : "Yaklaşan etkinlikler"}
+          showSteps={!past}
+        />
       )}
       {truncated ? (
         <p className="mt-3 text-sm text-slate-400">

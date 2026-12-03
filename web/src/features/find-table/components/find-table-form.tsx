@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { findTableAction, type FindTableFormState } from "../public-action";
@@ -55,9 +55,9 @@ export function FindTableForm() {
           {state.error}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending} className="h-11">
+      <ActionButton action="search" type="submit" variant="default" disabled={pending} className="h-11">
         Masamı göster
-      </Button>
+      </ActionButton>
     </form>
   );
 }

@@ -1,5 +1,7 @@
-import { Download } from "lucide-react";
 import type { ReactNode } from "react";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 import { percentChange } from "../report-math";
@@ -18,13 +20,7 @@ export const eventDateFormat = new Intl.DateTimeFormat("tr-TR", {
 });
 
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
-export const panelClass = "min-w-0 rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 sm:p-5";
-export const panelTitleClass = "text-sm font-semibold tracking-wide text-slate-200 uppercase";
-export const thClass = "px-3 py-2 text-right text-xs font-medium tracking-wide whitespace-nowrap text-slate-400 uppercase";
-export const tdClass = "px-3 py-2.5 text-right whitespace-nowrap text-slate-200 tabular-nums";
-export const firstColClass = "pl-4 text-left sm:pl-5";
-export const lastColClass = "pr-4 sm:pr-5";
-export const rowClass = "border-b border-slate-800 last:border-b-0";
+export const panelClass = cn(SURFACE, SURFACE_PADDING.md, "min-w-0");
 export const linkClass = cn(
   "rounded-sm font-medium text-slate-100 underline-offset-2 transition-colors duration-200 ease-out-quint hover:text-blue-300 hover:underline",
   focusRing,
@@ -62,25 +58,20 @@ export function Panel({
   title,
   description,
   aside,
+  icon,
   children,
 }: {
   id: string;
   title: string;
   description?: ReactNode;
   aside?: ReactNode;
+  /** Başlığın önündeki simge (`<ENTITY_ICONS.chart />` gibi eleman). */
+  icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className={panelClass}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h2 id={id} className={panelTitleClass}>
-            {title}
-          </h2>
-          {description && <p className="mt-1 max-w-prose text-xs text-pretty text-slate-400">{description}</p>}
-        </div>
-        {aside}
-      </div>
+      <SectionHeading id={id} title={title} icon={icon} description={description} actions={aside} className="mb-4 sm:items-start" />
       {children}
     </section>
   );
@@ -91,15 +82,6 @@ export function EmptyNote({ children }: { children: ReactNode }) {
     <p className="rounded-lg border border-dashed border-slate-700 px-4 py-8 text-center text-sm text-pretty text-slate-400">
       {children}
     </p>
-  );
-}
-
-/** Panel içinde kenardan kenara, kendi içinde yatay kayan tablo kabı: sayfa hiçbir genişlikte taşmaz. */
-export function TableScroll({ children, label }: { children: ReactNode; label: string }) {
-  return (
-    <div role="region" aria-label={label} tabIndex={0} className={cn("relative -mx-4 overflow-x-auto sm:-mx-5", focusRing)}>
-      {children}
-    </div>
   );
 }
 
@@ -115,17 +97,9 @@ export function Dash() {
 
 export function ExportLink({ href, label = "CSV indir" }: { href: string; label?: string }) {
   return (
-    <a
-      href={href}
-      download
-      className={cn(
-        "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-700 px-3 text-xs font-medium text-slate-300 transition-[color,border-color,transform] duration-150 ease-out-quint hover:border-slate-500 hover:text-slate-100 active:scale-[0.97] motion-reduce:transform-none max-sm:min-h-11",
-        focusRing,
-      )}
-    >
-      <Download aria-hidden="true" className="size-3.5" />
-      {label}
-    </a>
+    <ActionButton action="download" size="sm" asChild label={label}>
+      <a href={href} download />
+    </ActionButton>
   );
 }
 
@@ -177,7 +151,7 @@ export function MetricTile({
 }) {
   const accent = TONES[tone];
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 transition-colors duration-200 ease-out-quint hover:border-slate-500/70">
+    <div className={cn(SURFACE, "relative min-w-0 overflow-hidden p-4")}>
       <div aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent", accent.line)} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -241,15 +215,9 @@ export function PickerForm({
           ))}
         </select>
       </div>
-      <button
-        type="submit"
-        className={cn(
-          "inline-flex h-11 shrink-0 items-center rounded-md bg-blue-500/20 px-4 text-sm font-medium text-blue-200 transition-[background-color,transform] duration-150 ease-out-quint hover:bg-blue-500/30 active:scale-[0.97] motion-reduce:transform-none sm:h-9",
-          focusRing,
-        )}
-      >
+      <ActionButton action="view" type="submit">
         Göster
-      </button>
+      </ActionButton>
     </form>
   );
 }

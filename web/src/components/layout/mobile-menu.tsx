@@ -1,10 +1,12 @@
 "use client";
 
-import { LogOut, Menu, User, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { findActiveGroup, isItemActive } from "./active-module";
 import { ACCENT_CLASSES } from "./module-accent";
@@ -50,26 +52,27 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
 
   return (
     <div className="md:hidden">
-      <button
+      <Button
         type="button"
+        variant="subtle"
+        size="icon-lg"
         aria-expanded={open}
         aria-controls="mobil-menu-paneli"
         aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
       >
-        {open ? <X aria-hidden="true" className="h-6 w-6" /> : <Menu aria-hidden="true" className="h-6 w-6" />}
-      </button>
+        {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+      </Button>
       {open && (
         <div
           id="mobil-menu-paneli"
-          className="absolute inset-x-0 top-14 z-50 max-h-[calc(100dvh-3.5rem)] space-y-4 overflow-y-auto border-b border-slate-800 bg-slate-900 px-4 py-4 shadow-xl"
+          className="absolute inset-x-0 top-14 z-50 max-h-[calc(100dvh-3.5rem)] space-y-4 overflow-y-auto border-b border-white/10 bg-popover px-4 py-4 shadow-overlay"
         >
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
               {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
               <AvatarFallback className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-700">
-                <User aria-hidden="true" className="h-5 w-5 text-white" />
+                <ENTITY_ICONS.user aria-hidden="true" className="size-5 text-white" />
               </AvatarFallback>
             </Avatar>
             <p className="text-sm text-slate-400">
@@ -99,7 +102,7 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
             </nav>
           )}
           {general.length > 0 && (
-            <nav aria-label="Genel bağlantılar" className="space-y-1 border-t border-slate-800 pt-3">
+            <nav aria-label="Genel bağlantılar" className="space-y-1 border-t border-white/[0.07] pt-3">
               {general.map((item) => (
                 <Link
                   key={item.href}
@@ -114,7 +117,7 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
             </nav>
           )}
           {modules.length > 1 && (
-            <div className="border-t border-slate-800 pt-3">
+            <div className="border-t border-white/[0.07] pt-3">
               <p className="px-3 pb-2 text-xs tracking-wider text-slate-500 uppercase">Modül değiştir</p>
               <div className="flex flex-wrap gap-2">
                 {modules.map((group) => {
@@ -143,7 +146,7 @@ export function MobileMenu({ username, avatarUrl = null, roleLabel, modules, gen
             type="button"
             onClick={() => void signOut()}
             disabled={pending}
-            className="flex w-full items-center gap-3 rounded-lg border-t border-slate-800 px-3 py-3 text-base text-red-400 hover:bg-red-500/10 disabled:opacity-60"
+            className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/[0.12] bg-action-danger px-3 py-3 text-base font-medium text-white shadow-control hover:bg-action-danger-hover disabled:opacity-60"
           >
             <LogOut aria-hidden="true" className="h-5 w-5" />
             {pending ? "Çıkış yapılıyor…" : "Çıkış Yap"}

@@ -1,9 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ClipboardList, LayoutGrid, UserRound, Users } from "lucide-react";
+import { ClipboardList } from "lucide-react";
+import { Fragment } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+import { actionLinkClass } from "@/components/ui/actions";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableGroupRow,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { LeaderEventPlan } from "@/features/reviews/components/leader-event-plan";
@@ -12,6 +24,7 @@ import {
   formatDateTime,
   LeaderNoAccess,
   LeaderStat,
+  LIST_LINK,
   Panel,
   SectionTitle,
 } from "@/features/reviews/components/leader-ui";
@@ -32,26 +45,25 @@ export default async function LeaderEventPage({ params }: { params: Promise<{ ev
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href={REVIEW_ROUTES.events} className="text-sm text-slate-400 hover:text-cyan-300 hover:underline">
-        Etkinlikler
-      </Link>
       <PageHeader
-        className="mt-2"
+        back={{ href: REVIEW_ROUTES.events, label: "Etkinlikler" }}
+        icon={<ENTITY_ICONS.event className="text-cyan-400" />}
         title={detail.event.name}
         description={formatDateTime(detail.event.startsAt)}
         actions={
           <>
             <EventStatusBadge status={detail.event.status} />
-            <Button asChild variant="outline" size="sm">
-              <Link href={REVIEW_ROUTES.reviewBoard(detail.event.id)}>Değerlendir</Link>
-            </Button>
+            <Link href={REVIEW_ROUTES.reviewBoard(detail.event.id)} className={actionLinkClass("open", { size: "sm" })}>
+              <SECTION_ICONS.reviews aria-hidden />
+              Değerlendir
+            </Link>
           </>
         }
       />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <LeaderStat label="Takım" value={detail.teams.length} icon={<Users className="size-5" />} />
-        <LeaderStat label="Ekip Üyesi" value={detail.memberCount} icon={<UserRound className="size-5" />} />
-        <LeaderStat label="Atanan Masa" value={detail.assignedTableIds.length} icon={<LayoutGrid className="size-5" />} />
+        <LeaderStat label="Takım" value={detail.teams.length} icon={<ENTITY_ICONS.team className="size-5" />} />
+        <LeaderStat label="Ekip Üyesi" value={detail.memberCount} icon={<ENTITY_ICONS.staff className="size-5" />} />
+        <LeaderStat label="Atanan Masa" value={detail.assignedTableIds.length} icon={<SECTION_ICONS.cards className="size-5" />} />
         <LeaderStat
           label="Toplam Misafir"
           value={detail.guestCount}
@@ -70,35 +82,42 @@ export default async function LeaderEventPage({ params }: { params: Promise<{ ev
             tableLabels={detail.tableLabels}
           />
         </Panel>
-        <Panel>
-          <SectionTitle>Ekibim</SectionTitle>
-          <div className="space-y-4">
+        <DataTable label="Ekibim" className="self-start">
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Ekip üyesi</DataTableHead>
+              <DataTableHead numeric>Masa</DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
             {detail.teams.map((team) => (
-              <div key={team.id}>
-                <p className="mb-2 flex items-center gap-2 text-sm font-medium text-white">
-                  <span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: team.color }} />
-                  {team.name}
-                </p>
+              <Fragment key={team.id}>
+                <DataTableGroupRow
+                  colSpan={2}
+                  icon={<span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: team.color }} />}
+                  title={team.name}
+                  count={team.members.length}
+                />
                 {team.members.length === 0 ? (
-                  <p className="text-sm text-slate-500">Bu ekipte üye yok.</p>
+                  <DataTableEmpty colSpan={2} title="Bu ekipte üye yok." />
                 ) : (
-                  <ul className="space-y-1">
-                    {team.members.map((m) => (
-                      <li key={m.staffId} className="flex items-center justify-between gap-2 text-sm">
-                        <Link href={REVIEW_ROUTES.member(m.staffId)} className="text-slate-300 hover:text-cyan-300 hover:underline">
+                  team.members.map((m) => (
+                    <DataTableRow key={m.staffId}>
+                      <DataTableCell primary>
+                        <Link href={REVIEW_ROUTES.member(m.staffId)} className={LIST_LINK}>
                           {m.fullName}
                         </Link>
-                        <span className="text-xs text-slate-500">
-                          {m.tableIds.length > 0 ? `${m.tableIds.length} masa` : "Masa yok"}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                      </DataTableCell>
+                      <DataTableCell numeric muted>
+                        {m.tableIds.length > 0 ? `${m.tableIds.length} masa` : "Masa yok"}
+                      </DataTableCell>
+                    </DataTableRow>
+                  ))
                 )}
-              </div>
+              </Fragment>
             ))}
-          </div>
-        </Panel>
+          </DataTableBody>
+        </DataTable>
       </div>
     </div>
   );

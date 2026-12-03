@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SURFACE } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export type SummaryTone = "blue" | "emerald" | "amber" | "purple" | "cyan";
@@ -26,7 +27,8 @@ export function SummaryTile({ label, value, icon, tone = "blue", hint, className
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900/60 p-4 transition-colors duration-200 ease-out-quint hover:border-slate-500/70",
+        SURFACE,
+        "relative overflow-hidden p-4",
         className,
       )}
     >

@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 
 type StudioEvent = {
   id: string;
@@ -47,7 +47,7 @@ export function StudioLauncher({ events }: { events: StudioEvent[] }) {
   }
 
   return (
-    <div className="space-y-5 rounded-xl border border-slate-700/70 bg-slate-900/60 p-5">
+    <div className={cn(SURFACE, SURFACE_PADDING.md, "space-y-5")}>
       <fieldset>
         <legend className="mb-2 text-xs font-medium tracking-wide text-slate-400 uppercase">Platform</legend>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -128,10 +128,9 @@ export function StudioLauncher({ events }: { events: StudioEvent[] }) {
         <p className="text-xs text-slate-500">
           Sanatçı görselleri için sanatçıya ait etkinliği seçin; tasarım o etkinliğin galerisine kaydedilir.
         </p>
-        <Button type="button" onClick={openStudio} disabled={!eventId} className="gap-2">
+        <ActionButton action="open" variant="default" onClick={openStudio} disabled={!eventId}>
           Stüdyoyu aç
-          <ArrowRight className="size-4" />
-        </Button>
+        </ActionButton>
       </div>
     </div>
   );

@@ -27,10 +27,10 @@ export function FloorPlanSwitcher(props: FloorPlanViewProps) {
               aria-pressed={mode === m.id}
               onClick={() => setMode(m.id)}
               className={cn(
-                "rounded-md border px-3 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "min-h-8 rounded-md border px-3 py-1 text-xs font-medium shadow-control outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11 max-sm:min-w-11",
                 mode === m.id
-                  ? "border-cyan-500/50 bg-cyan-500/20 text-cyan-300"
-                  : "border-slate-700 text-slate-300 hover:bg-slate-800",
+                  ? "border-cyan-400/40 bg-cyan-700 text-white"
+                  : "border-white/[0.13] bg-action-subtle text-slate-100 hover:bg-action-subtle-hover",
               )}
             >
               {m.label}

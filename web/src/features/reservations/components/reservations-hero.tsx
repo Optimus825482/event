@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, QrCode, Ticket, Users } from "lucide-react";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { HeroCountdown } from "./hero-countdown";
@@ -45,7 +45,7 @@ export function ReservationsHero({ event, canCheckIn }: { event: HeroEvent; canC
               href="/check-in"
               className={cn(GRADIENT_LINK, "w-full bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-500/25 hover:from-emerald-500 hover:to-emerald-400 sm:w-auto")}
             >
-              <QrCode className="size-5" />
+              <ENTITY_ICONS.qrCode className="size-5" />
               Check-in Modülü
             </Link>
           ) : null}
@@ -63,21 +63,21 @@ export function ReservationsHero({ event, canCheckIn }: { event: HeroEvent; canC
             href={`/reservations/${event.id}`}
             className={cn(GRADIENT_LINK, "bg-gradient-to-r from-purple-600 to-violet-600 px-8 shadow-purple-500/25 hover:from-purple-500 hover:to-violet-500")}
           >
-            <Ticket className="size-5" />
+            <ENTITY_ICONS.ticket className="size-5" />
             Rezervasyonları Yönet
-            <ArrowRight className="size-5" />
+            <ACTION_ICONS.next className="size-5" />
           </Link>
           <div className="flex flex-wrap items-center gap-3 text-sm text-slate-400 md:text-base">
             <span className="flex items-center gap-2 rounded-lg bg-slate-800/50 px-3 py-2">
-              <MapPin className="size-4 text-purple-400" />
+              <ENTITY_ICONS.location className="size-4 text-purple-400" />
               <span className="font-medium text-slate-200">{event.tableCount}</span> masa
             </span>
             <span className="flex items-center gap-2 rounded-lg bg-slate-800/50 px-3 py-2">
-              <Users className="size-4 text-purple-400" />
+              <ENTITY_ICONS.team className="size-4 text-purple-400" />
               <span className="font-medium text-slate-200">{event.capacity}</span> kapasite
             </span>
             <span className="flex items-center gap-2 rounded-lg bg-slate-800/50 px-3 py-2">
-              <Ticket className="size-4 text-purple-400" />
+              <ENTITY_ICONS.ticket className="size-4 text-purple-400" />
               <span className="font-medium text-slate-200">{event.reservationCount}</span> rezervasyon
             </span>
           </div>

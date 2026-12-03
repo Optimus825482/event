@@ -1,5 +1,18 @@
 // Etkinlik finans tabloları: gösterge kutuları, gelir–gider tablosu, Casino ve ödeme durumu.
 // Yalnızca gösterim; tüm tutarlar sunucuda hesaplanmış dizgelerdir.
+import { SectionHeading } from "@/components/layout/section-heading";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableGroupRow,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  DataTableTotalRow,
+} from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
 import { SALE_CATEGORIES, SALE_CATEGORY_LABELS } from "@/domain/seating";
 import { formatMoney as formatSignedMoney, formatRate, isNegativeAmount } from "@/features/archive/format";
 import { subMoney } from "@/features/archive/money";
@@ -7,12 +20,13 @@ import { cn } from "@/lib/utils";
 import { CASINO_COST_MODE_LABELS, FINANCE_CATEGORY_LABELS } from "../constants";
 import type { FinanceOverview } from "../overview";
 
-const NEGATIVE = "text-red-700 dark:text-red-400";
-const POSITIVE = "text-emerald-700 dark:text-emerald-400";
+const NEGATIVE = "text-red-400";
+const POSITIVE = "text-emerald-400";
+
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string | undefined }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border/70 bg-muted/20 p-3">
+    <div className={cn(SURFACE_INSET, SURFACE_PADDING.sm, "min-w-0")}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-base font-semibold break-words tabular-nums">{value}</dd>
       {hint ? <p className="mt-0.5 text-xs break-words text-muted-foreground tabular-nums">{hint}</p> : null}
@@ -29,11 +43,9 @@ export function FinanceKpis({ overview }: { overview: FinanceOverview }) {
     <section
       role="region"
       aria-labelledby="finance-kpis-heading"
-      className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
+      className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-3")}
     >
-      <h2 id="finance-kpis-heading" className="text-lg font-semibold">
-        Göstergeler
-      </h2>
+      <SectionHeading id="finance-kpis-heading" title="Göstergeler" icon={<SECTION_ICONS.breakdown />} />
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         <Tile
           label="Bilet doluluğu"
@@ -92,44 +104,41 @@ function StatementRow({ line, currency }: { line: Line; currency: string }) {
   // Gelirde artı, giderde eksi iyi yöndedir.
   const good = line.kind === "income" ? !negative : negative;
   return (
-    <tr className="border-b border-border/50">
-      <th scope="row" className="py-2 pr-3 text-left font-normal">
+    <DataTableRow>
+      <DataTableCell primary className="whitespace-normal">
         <span className="break-words">{line.label}</span>
-        {line.detail ? <span className="block text-xs text-muted-foreground tabular-nums">{line.detail}</span> : null}
-      </th>
-      <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">{formatSignedMoney(line.estimated, currency)}</td>
-      <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">{moneyOrDash(line.actual, currency)}</td>
-      <td className={cn("py-2 pl-3 text-right whitespace-nowrap tabular-nums", difference === null || difference === "0.00" ? "text-muted-foreground" : good ? POSITIVE : NEGATIVE)}>
+        {line.detail ? <span className="block text-xs font-normal text-muted-foreground tabular-nums">{line.detail}</span> : null}
+      </DataTableCell>
+      <DataTableCell numeric className="whitespace-nowrap">
+        {formatSignedMoney(line.estimated, currency)}
+      </DataTableCell>
+      <DataTableCell numeric className="whitespace-nowrap">
+        {moneyOrDash(line.actual, currency)}
+      </DataTableCell>
+      <DataTableCell
+        numeric
+        className={cn("whitespace-nowrap", difference === null || difference === "0.00" ? "text-muted-foreground" : good ? POSITIVE : NEGATIVE)}
+      >
         {difference === null ? "—" : difference === "0.00" ? "0" : `${negative ? "" : "+"}${formatSignedMoney(difference, currency)}`}
-      </td>
-    </tr>
+      </DataTableCell>
+    </DataTableRow>
   );
 }
 
 function TotalRow({ label, estimated, actual, currency, strong }: { label: string; estimated: string; actual: string; currency: string; strong?: boolean }) {
   return (
-    <tr className={cn("border-b border-border", strong && "bg-muted/40")}>
-      <th scope="row" className={cn("py-2.5 pr-3 text-left", strong ? "text-base font-semibold" : "font-semibold")}>
-        {label}
-      </th>
-      <td className={cn("py-2.5 pl-3 text-right font-semibold whitespace-nowrap tabular-nums", isNegativeAmount(estimated) && NEGATIVE)}>
+    <DataTableTotalRow className={cn(strong && "text-base")}>
+      <DataTableCell className="font-semibold">{label}</DataTableCell>
+      <DataTableCell numeric className={cn("font-semibold whitespace-nowrap", isNegativeAmount(estimated) && NEGATIVE)}>
         {formatSignedMoney(estimated, currency)}
-      </td>
-      <td className={cn("py-2.5 pl-3 text-right font-semibold whitespace-nowrap tabular-nums", isNegativeAmount(actual) && NEGATIVE)}>
+      </DataTableCell>
+      <DataTableCell numeric className={cn("font-semibold whitespace-nowrap", isNegativeAmount(actual) && NEGATIVE)}>
         {formatSignedMoney(actual, currency)}
-      </td>
-      <td />
-    </tr>
+      </DataTableCell>
+      <DataTableCell />
+    </DataTableTotalRow>
   );
 }
-
-const GroupRow = ({ label }: { label: string }) => (
-  <tr>
-    <th scope="colgroup" colSpan={4} className="pt-4 pb-1 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      {label}
-    </th>
-  </tr>
-);
 
 /** Gelir–gider tablosu: bilet (kategori bazında), diğer gelir, Casino iç transferi, kategori bazında gider, net. */
 export function ProfitLossStatement({ overview }: { overview: FinanceOverview }) {
@@ -175,73 +184,55 @@ export function ProfitLossStatement({ overview }: { overview: FinanceOverview })
   }));
 
   return (
-    <section
-      role="region"
-      aria-labelledby="finance-statement-heading"
-      className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
-    >
-      <div>
-        <h2 id="finance-statement-heading" className="text-lg font-semibold">
-          Gelir – gider tablosu
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Öngörü, tüm sandalyelerin satılacağı varsayımıyladır; gerçekleşen, kesilen biletlerden ve girilen tutarlardan gelir.
-        </p>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-sm">
-          <thead>
-            <tr className="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" className="py-2 pr-3 text-left font-medium">
-                Kalem
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                Tahmini
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                Gerçekleşen
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-medium">
-                Fark
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <GroupRow label="Gelirler" />
-            {incomeLines.map((line) => (
-              <StatementRow key={line.key} line={line} currency={currency} />
-            ))}
-            <TotalRow label="Toplam gelir" estimated={revenue.estimatedIncome} actual={revenue.actualIncome} currency={currency} />
-            <GroupRow label="Giderler" />
-            {expenseLines.length === 0 ? (
-              <tr className="border-b border-border/50">
-                <td colSpan={4} className="py-2 text-muted-foreground">
-                  Gider kalemi girilmedi.
-                </td>
-              </tr>
-            ) : (
-              expenseLines.map((line) => <StatementRow key={line.key} line={line} currency={currency} />)
-            )}
-            <TotalRow label="Toplam gider" estimated={revenue.estimatedExpense} actual={revenue.actualExpense} currency={currency} />
-            <TotalRow label="Net sonuç" estimated={revenue.estimatedNet} actual={revenue.actualNet} currency={currency} strong />
-            <tr>
-              <th scope="row" className="py-2 pr-3 text-left font-normal text-muted-foreground">
-                Hedef kâr
-              </th>
-              <td className="py-2 pl-3 text-right whitespace-nowrap text-muted-foreground tabular-nums" colSpan={2}>
-                {formatSignedMoney(summary.targetProfit, currency)}
-              </td>
-              <td className="py-2 pl-3 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                {metrics.targetAttainment === null
-                  ? ""
-                  : isNegativeAmount(revenue.actualNet)
-                    ? "Şu an zararda"
-                    : `${formatRate(metrics.targetAttainment)} gerçekleşti`}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <section role="region" aria-labelledby="finance-statement-heading" className="min-w-0 space-y-3">
+      <SectionHeading
+        id="finance-statement-heading"
+        title="Gelir – gider tablosu"
+        icon={<ENTITY_ICONS.finance />}
+        description="Öngörü, tüm sandalyelerin satılacağı varsayımıyladır; gerçekleşen, kesilen biletlerden ve girilen tutarlardan gelir."
+      />
+      <DataTable label="Gelir ve gider kalemleri" minWidth="34rem" stickyFirst>
+        <DataTableHeader>
+          <DataTableRow>
+            <DataTableHead>Kalem</DataTableHead>
+            <DataTableHead numeric>Tahmini</DataTableHead>
+            <DataTableHead numeric>Gerçekleşen</DataTableHead>
+            <DataTableHead numeric>Fark</DataTableHead>
+          </DataTableRow>
+        </DataTableHeader>
+        <DataTableBody>
+          <DataTableGroupRow colSpan={4} icon={<ENTITY_ICONS.revenue />} title="Gelirler" />
+          {incomeLines.map((line) => (
+            <StatementRow key={line.key} line={line} currency={currency} />
+          ))}
+          <TotalRow label="Toplam gelir" estimated={revenue.estimatedIncome} actual={revenue.actualIncome} currency={currency} />
+          <DataTableGroupRow colSpan={4} icon={<ENTITY_ICONS.expense />} title="Giderler" />
+          {expenseLines.length === 0 ? (
+            <DataTableRow>
+              <DataTableCell colSpan={4} className="text-muted-foreground">
+                Gider kalemi girilmedi.
+              </DataTableCell>
+            </DataTableRow>
+          ) : (
+            expenseLines.map((line) => <StatementRow key={line.key} line={line} currency={currency} />)
+          )}
+          <TotalRow label="Toplam gider" estimated={revenue.estimatedExpense} actual={revenue.actualExpense} currency={currency} />
+          <TotalRow label="Net sonuç" estimated={revenue.estimatedNet} actual={revenue.actualNet} currency={currency} strong />
+          <DataTableRow>
+            <DataTableCell className="text-muted-foreground">Hedef kâr</DataTableCell>
+            <DataTableCell numeric colSpan={2} className="whitespace-nowrap text-muted-foreground">
+              {formatSignedMoney(summary.targetProfit, currency)}
+            </DataTableCell>
+            <DataTableCell numeric className="whitespace-nowrap text-muted-foreground">
+              {metrics.targetAttainment === null
+                ? ""
+                : isNegativeAmount(revenue.actualNet)
+                  ? "Şu an zararda"
+                  : `${formatRate(metrics.targetAttainment)} gerçekleşti`}
+            </DataTableCell>
+          </DataTableRow>
+        </DataTableBody>
+      </DataTable>
     </section>
   );
 }
@@ -265,11 +256,9 @@ export function CasinoAndPayables({ overview }: { overview: FinanceOverview }) {
       <section
         role="region"
         aria-labelledby="finance-casino-heading"
-        className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4 text-card-foreground"
+        className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-2")}
       >
-        <h2 id="finance-casino-heading" className="text-lg font-semibold">
-          Casino misafirleri
-        </h2>
+        <SectionHeading id="finance-casino-heading" title="Casino misafirleri" icon={<ENTITY_ICONS.casino />} />
         <p className="text-sm text-muted-foreground">
           {casino.capacity === 0
             ? "Bu etkinlikte Casino'ya masa ayrılmadı."
@@ -293,11 +282,9 @@ export function CasinoAndPayables({ overview }: { overview: FinanceOverview }) {
       <section
         role="region"
         aria-labelledby="finance-payables-heading"
-        className="min-w-0 space-y-2 rounded-xl border border-border bg-card p-4 text-card-foreground"
+        className={cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-2")}
       >
-        <h2 id="finance-payables-heading" className="text-lg font-semibold">
-          Ödemeler
-        </h2>
+        <SectionHeading id="finance-payables-heading" title="Ödemeler" icon={<ENTITY_ICONS.payment />} />
         <p className="text-sm text-muted-foreground">
           Gider kalemlerinin ödeme durumu. Gerçekleşen tutar girildiyse o, girilmediyse tahmini tutar sayılır.
         </p>

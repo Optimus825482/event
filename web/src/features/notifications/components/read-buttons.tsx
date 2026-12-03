@@ -1,13 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { CheckCheck, Check } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionIconButton, ActionButton } from "@/components/ui/actions";
 import { useToast } from "@/components/ui/toast";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "../actions";
 
-export function MarkReadButton({ id }: { id: string }) {
+export function MarkReadButton({ id, title }: { id: string; title: string }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, setPending] = useState(false);
@@ -35,17 +34,7 @@ export function MarkReadButton({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-700"
-        disabled={pending}
-        onClick={() => void run()}
-      >
-        <Check aria-hidden="true" />
-        Okundu işaretle
-      </Button>
+      <ActionIconButton action="markRead" label={`${title} okundu işaretle`} disabled={pending} onClick={() => void run()} />
       {error ? (
         <p role="alert" className="text-xs text-red-400">
           {error}
@@ -83,16 +72,9 @@ export function MarkAllReadButton({ disabled }: { disabled: boolean }) {
 
   return (
     <div className="space-y-1">
-      <Button
-        type="button"
-        variant="outline"
-        className="border-slate-600 bg-transparent text-slate-200 hover:bg-slate-700"
-        disabled={disabled || pending}
-        onClick={() => void run()}
-      >
-        <CheckCheck aria-hidden="true" />
+      <ActionButton action="markRead" disabled={disabled || pending} onClick={() => void run()}>
         Tümünü okundu işaretle
-      </Button>
+      </ActionButton>
       {error ? (
         <p role="alert" className="text-sm text-red-400">
           {error}

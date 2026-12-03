@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ReservationStatus } from "@/domain/reservation-status";
 import { useRunAction } from "@/features/customers/components/use-run-action";
@@ -34,19 +34,23 @@ export function ReservationStatusActions({ id, status, canEdit, canOverrideBlack
     <div className="space-y-1">
       <div className="flex flex-wrap gap-2">
         {status === "pending" ? (
-          <Button size={size} variant="outline" disabled={pending} onClick={confirm}>
-            Onayla
-          </Button>
+          <ActionButton action="approve" size={size} disabled={pending} onClick={confirm} />
         ) : null}
         {status === "cancelled" ? (
-          <Button size={size} variant="outline" disabled={pending} onClick={confirm}>
+          <ActionButton action="approve" size={size} disabled={pending} onClick={confirm}>
             {overrideBlacklist ? "Kara listeye rağmen yeniden onayla" : "Yeniden onayla"}
-          </Button>
+          </ActionButton>
         ) : null}
         {status === "pending" || status === "confirmed" ? (
-          <Button size={size} variant="destructive" disabled={pending} onClick={() => setConfirmCancel(true)}>
+          <ActionButton
+            action="cancel"
+            variant="destructive"
+            size={size}
+            disabled={pending}
+            onClick={() => setConfirmCancel(true)}
+          >
             İptal et
-          </Button>
+          </ActionButton>
         ) : null}
       </div>
       {failure ? (
@@ -60,7 +64,6 @@ export function ReservationStatusActions({ id, status, canEdit, canOverrideBlack
         title="Rezervasyon iptal edilsin mi?"
         description="Masa boşa çıkar. Masa başkasına verilmediyse rezervasyon sonra yeniden onaylanabilir."
         confirmText="İptal et"
-        cancelText="Vazgeç"
         variant="destructive"
         loading={pending}
         onConfirm={() =>

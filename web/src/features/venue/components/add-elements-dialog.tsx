@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Circle, Minus, Plus, Square } from "lucide-react";
+import { ChevronRight, Circle, Minus, Plus, Square } from "lucide-react";
 import { useState } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -79,7 +80,7 @@ function CountStep({ kind, value, max, onChange }: { kind: AddRequest["kind"]; v
     <div className="space-y-2">
       <p className="text-sm font-medium">{kind === "loca" ? "Kaç adet loca eklemek istiyorsunuz?" : "Kaç adet masa eklemek istiyorsunuz?"}</p>
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="icon" aria-label="Azalt" disabled={value <= 1} onClick={() => onChange(value - 1)}>
+        <Button type="button" variant="neutral" size="icon" aria-label="Azalt" disabled={value <= 1} onClick={() => onChange(value - 1)}>
           <Minus className="size-4" />
         </Button>
         <Input
@@ -91,7 +92,7 @@ function CountStep({ kind, value, max, onChange }: { kind: AddRequest["kind"]; v
           className="w-24 text-center"
           aria-label="Adet"
         />
-        <Button type="button" variant="outline" size="icon" aria-label="Artır" disabled={value >= max} onClick={() => onChange(value + 1)}>
+        <Button type="button" variant="neutral" size="icon" aria-label="Artır" disabled={value >= max} onClick={() => onChange(value + 1)}>
           <Plus className="size-4" />
         </Button>
       </div>
@@ -191,22 +192,16 @@ export function AddElementsDialog({ request, onClose, notify }: { request: AddRe
         ) : null}
         <DialogFooter className="sm:justify-between">
           {index > 0 ? (
-            <Button type="button" variant="ghost" onClick={() => setIndex(index - 1)}>
-              <ChevronLeft className="size-4" /> Geri
-            </Button>
+            <ActionButton action="back" onClick={() => setIndex(index - 1)} />
           ) : (
             <span />
           )}
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              İptal
-            </Button>
+            <ActionButton action="cancel" onClick={onClose} />
             {last ? (
-              <Button type="button" className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={max === 0} onClick={add}>
-                Ekle
-              </Button>
+              <ActionButton action="add" disabled={max === 0} onClick={add} />
             ) : (
-              <Button type="button" className="bg-blue-600 text-white hover:bg-blue-700" onClick={() => setIndex(index + 1)}>
+              <Button type="button" onClick={() => setIndex(index + 1)}>
                 İleri <ChevronRight className="size-4" />
               </Button>
             )}

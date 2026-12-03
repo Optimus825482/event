@@ -14,6 +14,7 @@ import { accessSummary } from "@/features/users/form-model";
 import { getUserDetail, listLinkableStaff } from "@/features/users/queries";
 import { isAdmin } from "@/features/auth/scope";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 
 export const metadata: Metadata = { title: "Kullanıcı | EventFlow" };
 
@@ -36,6 +37,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
         className="mb-0"
         back={{ href: "/admin/users", label: "Kullanıcılar" }}
         title={user.username}
+        icon={<ENTITY_ICONS.user className="text-amber-400" />}
         description={`${accessSummary(user.role, user.memberships)} · ${user.isActive ? "Aktif" : "Pasif"}${
           linkedStaff ? ` · Personel: ${linkedStaff.fullName}` : ""
         }`}

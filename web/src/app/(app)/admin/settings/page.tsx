@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Settings } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -26,11 +26,7 @@ export default async function SettingsPage() {
       <PageHeader
         title="Sistem ayarları"
         description="Firma, e-posta ve bildirim ayarlarını yönetin"
-        icon={
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-            <Settings className="h-5 w-5" aria-hidden="true" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.settings className="text-amber-400" />}
       />
       {can(actor, "settings", "edit") ? (
         <SettingsForm settings={settings} security={security} demo={demo} />

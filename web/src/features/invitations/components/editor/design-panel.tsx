@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dispatch } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SELECT_CLASS } from "@/features/users/components/field";
@@ -13,9 +14,9 @@ export function ElementToolbar({ dispatch }: { dispatch: Dispatch<EditorAction> 
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Öğe ekle">
       {ADDABLE.map((type) => (
-        <Button key={type} type="button" variant="outline" size="sm" onClick={() => isElementType(type) && dispatch({ type: "add", elementType: type, id: crypto.randomUUID() })}>
-          + {ELEMENT_LABELS[type]}
-        </Button>
+        <ActionButton key={type} action="add" size="sm" onClick={() => isElementType(type) && dispatch({ type: "add", elementType: type, id: crypto.randomUUID() })}>
+          {ELEMENT_LABELS[type]}
+        </ActionButton>
       ))}
     </div>
   );
@@ -91,13 +92,11 @@ export function DesignPanel({ design, images, dispatch }: Props) {
         <span className="text-muted-foreground">Geçişli arka plan</span>
         <div className="flex flex-wrap gap-2">
           {GRADIENT_PRESETS.map((preset) => (
-            <Button key={preset.value} type="button" size="sm" variant={design.backgroundGradient === preset.value ? "default" : "outline"} onClick={() => set({ backgroundGradient: preset.value })}>
+            <Button key={preset.value} type="button" size="sm" variant={design.backgroundGradient === preset.value ? "default" : "neutral"} onClick={() => set({ backgroundGradient: preset.value })}>
               {preset.label}
             </Button>
           ))}
-          <Button type="button" size="sm" variant="ghost" disabled={!design.backgroundGradient} onClick={() => set({ backgroundGradient: null })}>
-            Kaldır
-          </Button>
+          <ActionButton action="remove" size="sm" disabled={!design.backgroundGradient} onClick={() => set({ backgroundGradient: null })} />
         </div>
       </div>
 

@@ -61,7 +61,7 @@ function DialogContent({
         data-slot="dialog-content"
         aria-describedby={undefined}
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex flex-col [&>*]:shrink-0 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain max-h-[calc(100dvh-2rem)] rounded-lg border p-6 shadow-lg duration-200 ease-[var(--ease-out-quint)] motion-reduce:transition-none sm:max-w-lg",
+          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 flex flex-col [&>*]:shrink-0 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain max-h-[calc(100dvh-2rem)] rounded-xl border border-white/10 p-6 shadow-overlay duration-200 ease-[var(--ease-out-quint)] motion-reduce:transition-none sm:max-w-lg",
           className
         )}
         {...props}
@@ -72,7 +72,7 @@ function DialogContent({
           <div className="pointer-events-none sticky -top-2 z-10 order-first -my-2 -mr-2 h-0 self-end">
             <DialogPrimitive.Close
               data-slot="dialog-close"
-              className="pointer-events-auto ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-0 right-0 -m-3.5 flex items-center justify-center rounded-xs p-3.5 opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+              className="pointer-events-auto ring-offset-background focus:ring-ring absolute top-0 right-0 flex size-8 items-center justify-center rounded-md bg-slate-700 text-slate-100 shadow-sm transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-slate-600 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
             >
               <XIcon />
               <span className="sr-only">Kapat</span>

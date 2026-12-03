@@ -1,15 +1,17 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { addNoteAction, deleteNoteAction, updateNoteAction } from "../actions";
 import { NOTE_TYPE_LABELS, NOTE_TYPES, type NoteType } from "../schemas";
 import { useRunAction } from "./use-run-action";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
+import { SURFACE_INSET } from "@/components/ui/surface";
 
 // Sunucu (UTC) ve tarayıcı aynı metni üretsin: saat dilimi sabit.
 const NOTE_TIME = new Intl.DateTimeFormat("tr-TR", {
@@ -50,7 +52,7 @@ function NoteItem({ note, canEdit }: { note: NoteView; canEdit: boolean }) {
   }
 
   return (
-    <li className="space-y-2 rounded-(--radius) border border-border p-3">
+    <li className={cn(SURFACE_INSET, "space-y-2 p-3")}>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge variant="outline">{NOTE_TYPE_LABELS[note.noteType]}</Badge>
         {note.eventName ? <span>{note.eventName}</span> : null}
@@ -61,12 +63,8 @@ function NoteItem({ note, canEdit }: { note: NoteView; canEdit: boolean }) {
         <form onSubmit={save} className="space-y-2">
           <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} aria-label="Not metni" />
           <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={pending}>
-              Kaydet
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-              Vazgeç
-            </Button>
+            <ActionButton action="save" type="submit" size="sm" disabled={pending} />
+            <ActionButton action="cancel" size="sm" onClick={() => setEditing(false)} />
           </div>
         </form>
       ) : (
@@ -74,18 +72,8 @@ function NoteItem({ note, canEdit }: { note: NoteView; canEdit: boolean }) {
       )}
       {canEdit && !editing ? (
         <div className="flex gap-2">
-          <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}>
-            Düzenle
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={() => setConfirmDelete(true)}
-          >
-            Sil
-          </Button>
+          <ActionButton action="edit" size="sm" onClick={() => setEditing(true)} />
+          <ActionButton action="delete" size="sm" disabled={pending} onClick={() => setConfirmDelete(true)} />
         </div>
       ) : null}
       {failure ? (
@@ -167,9 +155,9 @@ export function NotesPanel({ customerId, notes, canEdit }: Props) {
               {failure.fieldErrors.content?.join(" ") ?? failure.message}
             </p>
           ) : null}
-          <Button type="submit" disabled={pending}>
+          <ActionButton action="add" type="submit" disabled={pending}>
             {pending ? "Ekleniyor…" : "Not ekle"}
-          </Button>
+          </ActionButton>
         </form>
       ) : null}
       {notes.length === 0 ? (

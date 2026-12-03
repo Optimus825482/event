@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useRunAction } from "@/features/customers/components/use-run-action";
@@ -113,9 +113,9 @@ export function ReservationEditForm({ reservation, tables }: Props) {
           Kaydedildi.
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      <ActionButton action="save" type="submit" disabled={pending}>
         {pending ? "Kaydediliyor..." : "Kaydet"}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

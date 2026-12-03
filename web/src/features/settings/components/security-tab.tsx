@@ -1,6 +1,8 @@
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import type { SecurityOverview } from "../security-queries";
 import type { SecurityPolicy } from "../security-policy";
 import { SecurityLockouts } from "./security-tab-lockouts";
@@ -22,7 +24,7 @@ function policyItems(policy: SecurityPolicy): [string, string][] {
 export function SecurityTab({ overview }: { overview: SecurityOverview }) {
   return (
     <div className="space-y-6">
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card>
         <CardHeader>
           <CardTitle>Güvenlik politikası</CardTitle>
           <CardDescription>Sistem tarafından uygulanan değerler (salt okunur)</CardDescription>
@@ -30,7 +32,7 @@ export function SecurityTab({ overview }: { overview: SecurityOverview }) {
         <CardContent>
           <dl className="grid gap-3 sm:grid-cols-2">
             {policyItems(overview.policy).map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-slate-700 bg-slate-900/40 p-3">
+              <div key={label} className={cn(SURFACE_INSET, SURFACE_PADDING.sm)}>
                 <dt className="text-xs text-slate-400">{label}</dt>
                 <dd className="mt-1 text-sm font-medium text-white">{value}</dd>
               </div>

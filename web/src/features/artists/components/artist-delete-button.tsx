@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { deleteArtistAction } from "../actions";
@@ -31,15 +31,13 @@ export function ArtistDeleteButton({ id, name }: { id: string; name: string }) {
 
   return (
     <>
-      <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
-        Sil
-      </Button>
+      <ActionButton action="delete" onClick={() => setOpen(true)} />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
         title="Sanatçı silinsin mi?"
         description={`"${name}" kalıcı olarak silinir. Arşivde etkinliği olan sanatçı silinemez; pasife alın.`}
-        confirmText="Sil"
+        action="delete"
         variant="destructive"
         loading={loading}
         onConfirm={() => void remove()}

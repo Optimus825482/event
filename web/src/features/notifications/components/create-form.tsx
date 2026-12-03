@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Send } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { createNotificationAction } from "../actions";
 import { PRIORITY_LABELS, AUDIENCE_LABELS } from "../labels";
@@ -84,7 +85,7 @@ export function CreateNotificationForm() {
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="space-y-4 rounded-xl border border-slate-700 bg-slate-800/50 p-4" aria-busy={pending}>
+    <form ref={formRef} onSubmit={onSubmit} className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")} aria-busy={pending}>
       <h2 className="text-lg font-semibold text-white">Yeni bildirim</h2>
       <Field label="Başlık" name="title" errors={errors.title}>
         <input id="title" name="title" required maxLength={200} className={inputClass} />
@@ -123,10 +124,9 @@ export function CreateNotificationForm() {
           {message.text}
         </p>
       ) : null}
-      <Button type="submit" className="bg-blue-600 text-white hover:bg-blue-500" disabled={pending}>
-        <Send aria-hidden="true" />
+      <ActionButton action="send" type="submit" disabled={pending}>
         {pending ? "Gönderiliyor..." : "Gönder"}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

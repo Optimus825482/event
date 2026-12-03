@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { applyTemplateAction, createTemplateAction, deleteTemplateAction } from "../actions";
 import { EmptyState, Section } from "./bits";
@@ -65,7 +67,7 @@ export function TemplatePanel({ eventId, templates, canApply, canCreate, canDele
     });
 
   return (
-    <Section title="Organizasyon şablonları">
+    <Section title="Organizasyon şablonları" icon={<ENTITY_ICONS.template />}>
       {canCreate ? (
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -75,38 +77,56 @@ export function TemplatePanel({ eventId, templates, canApply, canCreate, canDele
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Button variant="outline" disabled={pending || name.trim() === ""} onClick={create}>
+          <ActionButton action="save" disabled={pending || name.trim() === ""} onClick={create}>
             Şablon olarak kaydet
-          </Button>
+          </ActionButton>
           {dirty ? <span className="text-xs text-muted-foreground">Önce kaydedin: şablon kayıtlı durumdan alınır.</span> : null}
         </div>
       ) : null}
       {templates.length === 0 ? (
         <EmptyState>Kayıtlı şablon yok.</EmptyState>
       ) : (
-        <ul className="divide-y divide-border">
-          {templates.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <span>
-                <span className="font-medium">{t.name}</span>
-                {t.isDefault ? <span className="ml-2 text-xs text-muted-foreground">(varsayılan)</span> : null}
-                {t.description ? <span className="block text-xs text-muted-foreground">{t.description}</span> : null}
-              </span>
-              <span className="flex gap-2">
-                {canApply ? (
-                  <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirming({ kind: "apply", id: t.id })}>
-                    Uygula
-                  </Button>
-                ) : null}
-                {canDelete && t.canManage ? (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming({ kind: "delete", id: t.id })}>
-                    Sil
-                  </Button>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <SimpleDataTable
+          label="Organizasyon şablonları"
+          embedded
+          minWidth={480}
+          stickyFirst
+          rows={templates}
+          rowKey="id"
+          columns={[
+            {
+              key: "name",
+              header: "Şablon",
+              cell: (t) => (
+                <>
+                  {t.name}
+                  {t.isDefault ? <span className="ml-2 text-xs font-normal text-muted-foreground">(varsayılan)</span> : null}
+                </>
+              ),
+            },
+            { key: "description", header: "Açıklama", muted: true, cell: (t) => t.description ?? "—" },
+          ]}
+          actions={(t) => (
+            <>
+              {canApply ? (
+                <ActionIconButton
+                  action="open"
+                  label={`${t.name} şablonunu uygula`}
+                  disabled={pending}
+                  onClick={() => setConfirming({ kind: "apply", id: t.id })}
+                />
+              ) : null}
+              {canDelete && t.canManage ? (
+                <ActionIconButton
+                  action="delete"
+                  label={`${t.name} şablonunu sil`}
+                  disabled={pending}
+                  onClick={() => setConfirming({ kind: "delete", id: t.id })}
+                />
+              ) : null}
+            </>
+          )}
+        />
       )}
       {message ? (
         <div role={message.error ? "alert" : "status"} className="space-y-1 text-sm">
@@ -128,6 +148,8 @@ export function TemplatePanel({ eventId, templates, canApply, canCreate, canDele
             ? "Şablon listeden kaldırılır."
             : `Şablon bu etkinliğin ekip, grup ve atamalarının yerine geçer (ekstra personel korunur).${dirty ? " Kaydedilmemiş değişiklikler kaybolur." : ""}`
         }
+        action={confirming?.kind === "delete" ? "delete" : "update"}
+        variant={confirming?.kind === "delete" ? "destructive" : "default"}
         confirmText={confirming?.kind === "delete" ? "Sil" : "Uygula"}
         onConfirm={() => {
           if (!confirming) return;

@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
@@ -105,9 +105,9 @@ export function SiteContentForm({ view, canEdit }: { view: SiteContentView; canE
 
       {canEdit ? (
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={pending}>
+          <ActionButton action="save" type="submit" disabled={pending}>
             {pending ? "Kaydediliyor…" : "Kaydet"}
-          </Button>
+          </ActionButton>
           <FormStatus state={state} />
         </div>
       ) : null}

@@ -6,11 +6,15 @@ import { can } from "@/features/auth/policy";
 import { ReservationEditForm } from "@/features/reservations/components/reservation-edit-form";
 import { SeatGuestButton, SeatedBadge } from "@/features/reservations/components/seat-guest-button";
 import { ReservationStatusActions } from "@/features/reservations/components/status-actions";
-import { RESERVATION_STATUS_LABELS } from "@/features/reservations/labels";
+import { ReservationStatusBadge } from "@/features/reservations/components/status-badge";
 import { loadReservationDetail } from "@/features/reservations/queries";
 import { isAdmin } from "@/features/auth/scope";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Rezervasyon | EventFlow", referrer: "no-referrer" };
 
@@ -42,19 +46,18 @@ export default async function ReservationDetailPage({ params }: { params: Params
       <PageHeader
         className="mb-0"
         back={{ href: `/reservations/${eventId}`, label: event.name }}
+        icon={<ENTITY_ICONS.reservation className="text-purple-400" />}
         title={reservation.guestName ?? customer?.fullName ?? "Misafir"}
         badge={
           <>
             {reservation.seatedAt ? <SeatedBadge seatedAt={reservation.seatedAt} /> : null}
-            <span className="rounded-full border border-border px-3 py-1 text-sm">
-              {RESERVATION_STATUS_LABELS[reservation.status]}
-            </span>
+            <ReservationStatusBadge status={reservation.status} />
           </>
         }
       />
 
       <div className="grid gap-6 md:grid-cols-[1fr_auto]">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className={cn(SURFACE, SURFACE_PADDING.md, "grid grid-cols-[auto_1fr] content-start gap-x-4 gap-y-2 text-sm")}>
           <dt className="text-muted-foreground">Rezervasyon kodu</dt>
           <dd className="select-all font-mono text-base font-semibold tracking-wider">{reservation.bookingCode}</dd>
           <dt className="text-muted-foreground">Masa</dt>
@@ -92,7 +95,7 @@ export default async function ReservationDetailPage({ params }: { params: Params
             </>
           ) : null}
         </dl>
-        <figure className="space-y-2 text-center">
+        <figure className={cn(SURFACE_INSET, SURFACE_PADDING.md, "space-y-2 text-center")}>
           <Image
             src={qrSrc}
             alt="Giriş QR kodu"
@@ -120,7 +123,7 @@ export default async function ReservationDetailPage({ params }: { params: Params
 
       {editable ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Düzenle</h2>
+          <SectionHeading title="Düzenle" icon={<ACTION_ICONS.edit />} />
           <ReservationEditForm
             reservation={{
               id: reservation.id,

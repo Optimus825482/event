@@ -1,9 +1,12 @@
-import { CalendarDays, ScanLine, Search, UserCheck, UserX } from "lucide-react";
+import { UserX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_INTERACTIVE } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize, can } from "@/features/auth/policy";
@@ -67,16 +70,16 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
         <PageHeader
           title="Karşılama"
           description="Misafiri bulun, masasını görün, masasına ulaştırın."
-          icon={<ScanLine className="size-8 text-purple-400" />}
+          icon={<ENTITY_ICONS.checkIn className="text-purple-400" />}
         />
         <EmptyState
-          icon={<CalendarDays aria-hidden />}
+          icon={<ENTITY_ICONS.event aria-hidden />}
           title="Karşılanacak etkinlik yok"
           description="Bugün ya da ileri tarihli bir etkinlik olduğunda karşılama ekranı burada açılır."
           action={
-            <Link href="/reservations" className={buttonVariants({ variant: "outline", className: "h-11" })}>
+            <ActionButton action="open" href="/reservations" className="h-11">
               Rezervasyonlara git
-            </Link>
+            </ActionButton>
           }
         />
       </div>
@@ -93,7 +96,7 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
         className="mb-0"
         title="Karşılama"
         description={`${event.name} · ${eventDateFormat.format(event.startsAt)}`}
-        icon={<ScanLine className="size-8 text-purple-400" />}
+        icon={<ENTITY_ICONS.checkIn className="text-purple-400" />}
       />
 
       {events.length > 1 ? (
@@ -106,10 +109,10 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
                 href={hostHref(item.id)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 max-w-56 shrink-0 flex-col justify-center rounded-lg border px-3 py-1.5 text-left transition-colors duration-200 ease-out-quint focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:outline-none",
+                  "flex min-h-11 max-w-56 shrink-0 flex-col justify-center rounded-lg px-3 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:outline-none",
                   active
-                    ? "border-purple-400/60 bg-purple-500/20 text-white"
-                    : "border-slate-700 bg-slate-800/50 text-slate-300 hover:border-slate-500",
+                    ? "border border-purple-400/60 bg-purple-500/20 text-white transition-colors duration-200 ease-out-quint"
+                    : cn(SURFACE_INTERACTIVE, "rounded-lg text-slate-300"),
                 )}
               >
                 <span className="truncate text-sm font-medium" title={item.name}>{item.name}</span>
@@ -123,7 +126,7 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
       <form action="/casino/host" method="get" role="search" className="flex gap-2">
         <input type="hidden" name="etkinlik" value={event.id} />
         <div className="relative min-w-0 flex-1">
-          <Search aria-hidden className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-500" />
+          <ACTION_ICONS.search aria-hidden className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-500" />
           <input
             // Kapıda ekran açılır açılmaz yazılabilsin; sonuç geldikten sonra da bir sonraki misafir için hazır.
             autoFocus
@@ -142,28 +145,29 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
             className="h-14 w-full rounded-xl border border-slate-700 bg-slate-800/60 pr-4 pl-12 text-lg text-white placeholder:text-slate-500 focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/30 focus:outline-none"
           />
         </div>
-        <button
-          type="submit"
-          className={buttonVariants({ className: "h-14 bg-purple-600 px-6 text-base text-white hover:bg-purple-500" })}
-        >
-          Ara
-        </button>
+        <ActionButton action="search" type="submit" variant="default" className="h-14 px-6 text-base" />
       </form>
 
       <section aria-labelledby="host-results" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="host-results" className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
-            {result.mode === "search" ? `"${q}" için sonuçlar` : "Karşılanmayı bekleyenler"}
-            <span className="ml-2 font-normal text-slate-400 tabular-nums">
-              {result.truncated ? `${result.rows.length}+` : result.rows.length}
-            </span>
-          </h2>
-          {q ? (
-            <Link href={hostHref(event.id)} className={buttonVariants({ variant: "ghost", size: "sm", className: "min-h-11" })}>
-              Aramayı temizle
-            </Link>
-          ) : null}
-        </div>
+        <SectionHeading
+          id="host-results"
+          icon={<ENTITY_ICONS.guest />}
+          title={
+            <>
+              {result.mode === "search" ? `"${q}" için sonuçlar` : "Karşılanmayı bekleyenler"}
+              <span className="ml-2 font-normal text-slate-400 tabular-nums">
+                {result.truncated ? `${result.rows.length}+` : result.rows.length}
+              </span>
+            </>
+          }
+          actions={
+            q ? (
+              <ActionButton action="clear" size="sm" href={hostHref(event.id)} className="min-h-11">
+                Aramayı temizle
+              </ActionButton>
+            ) : undefined
+          }
+        />
 
         {result.rows.length === 0 ? (
           result.mode === "search" ? (
@@ -174,7 +178,7 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
             />
           ) : (
             <EmptyState
-              icon={<UserCheck aria-hidden />}
+              icon={<ENTITY_ICONS.guest aria-hidden />}
               title="Bekleyen misafir yok"
               description="Giriş yapan misafirler masasına ulaştırılana kadar burada listelenir. Bir misafiri bulmak için yukarıdan arayın."
             />
@@ -188,13 +192,13 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
               return (
                 <li
                   key={row.reservationId}
-                  className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-slate-700/70 bg-slate-900/60 p-3 sm:p-4"
+                  className={cn(SURFACE, "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4")}
                 >
                   <div className="flex min-w-0 flex-1 basis-64 items-center gap-3 sm:gap-4">
                     <div
                       className={cn(
                         "flex min-h-16 w-24 shrink-0 flex-col items-center justify-center rounded-lg px-2 py-1.5 text-center ring-1",
-                        seatable ? "bg-purple-500/20 ring-purple-400/40" : "bg-slate-800/70 ring-slate-600/50",
+                        seatable ? "bg-purple-500/20 ring-purple-400/40" : "bg-surface-sunken ring-white/[0.08]",
                       )}
                     >
                       <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">Masa</span>
@@ -223,16 +227,17 @@ export default async function CasinoHostPage({ searchParams }: { searchParams: S
                         eventId={event.id}
                         reservationId={row.reservationId}
                         ariaLabel={`${name} masaya ulaştır`}
-                        className="h-11 border-purple-400/50 bg-purple-600 px-5 text-white hover:bg-purple-500 hover:text-white dark:bg-purple-600 dark:hover:bg-purple-500"
+                        className="h-11 px-5"
                       />
                     ) : null}
-                    <Link
+                    <ActionButton
+                      action="view"
                       href={`/reservations/${event.id}/${row.reservationId}`}
                       aria-label={`${name} rezervasyon detayı`}
-                      className={buttonVariants({ variant: "outline", className: "h-11 border-slate-600 bg-transparent" })}
+                      className="h-11"
                     >
                       Detay
-                    </Link>
+                    </ActionButton>
                   </div>
                 </li>
               );

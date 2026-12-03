@@ -1,5 +1,7 @@
 "use client";
 
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { TAB_RADIX_TONE } from "@/components/ui/tab-styles";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   createDepartment,
@@ -23,7 +25,7 @@ import {
 import type { OrganizationCatalogs } from "../queries";
 import { CatalogManager, type CatalogRow, type FieldDef } from "./catalog-manager";
 
-const TRIGGER = "data-[state=active]:bg-amber-600 data-[state=active]:text-white";
+const TRIGGER = TAB_RADIX_TONE.amber;
 
 type Access = { canCreate: boolean; canEdit: boolean; canDelete: boolean };
 
@@ -34,12 +36,27 @@ const DESCRIPTION: FieldDef = { name: "description", label: "Açıklama", type: 
 export function OrganizationView({ catalogs, access }: { catalogs: OrganizationCatalogs; access: Access }) {
   return (
     <Tabs defaultValue="departments" className="space-y-4">
-      <TabsList className="h-auto flex-wrap border border-slate-700 bg-slate-800">
-        <TabsTrigger value="departments" className={TRIGGER}>Bölümler</TabsTrigger>
-        <TabsTrigger value="positions" className={TRIGGER}>Unvanlar</TabsTrigger>
-        <TabsTrigger value="locations" className={TRIGGER}>Görev yerleri</TabsTrigger>
-        <TabsTrigger value="shifts" className={TRIGGER}>Vardiyalar</TabsTrigger>
-        <TabsTrigger value="roles" className={TRIGGER}>Personel rolleri</TabsTrigger>
+      <TabsList className="flex-wrap">
+        <TabsTrigger value="departments" className={TRIGGER}>
+          <ENTITY_ICONS.venue aria-hidden />
+          Bölümler
+        </TabsTrigger>
+        <TabsTrigger value="positions" className={TRIGGER}>
+          <ENTITY_ICONS.staff aria-hidden />
+          Unvanlar
+        </TabsTrigger>
+        <TabsTrigger value="locations" className={TRIGGER}>
+          <ENTITY_ICONS.location aria-hidden />
+          Görev yerleri
+        </TabsTrigger>
+        <TabsTrigger value="shifts" className={TRIGGER}>
+          <ENTITY_ICONS.shift aria-hidden />
+          Vardiyalar
+        </TabsTrigger>
+        <TabsTrigger value="roles" className={TRIGGER}>
+          <ENTITY_ICONS.permission aria-hidden />
+          Personel rolleri
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="departments">

@@ -1,12 +1,12 @@
 "use client";
 
-import { ImageIcon, Trash2 } from "lucide-react";
+import { ActionIconButton } from "@/components/ui/actions";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { deleteGeneralMediaAction } from "@/features/media/actions";
-import { cn } from "@/lib/utils";
 
 export type PoolItem = { id: string; path: string; width: number | null; height: number | null };
 
@@ -33,7 +33,7 @@ export function PoolGallery({ items }: { items: PoolItem[] }) {
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center">
-        <ImageIcon aria-hidden className="mb-2 size-8 text-slate-500" />
+        <ENTITY_ICONS.poster aria-hidden className="mb-2 size-8 text-slate-500" />
         <p className="text-sm font-medium text-slate-300">Genel havuz boş</p>
         <p className="mt-1 max-w-sm text-xs text-slate-500">
           Stüdyoda &quot;Genel havuz&quot; hedefini seçerek kaydettiğiniz görseller burada birikir ve satış sitesi alanlarına atanabilir.
@@ -58,18 +58,12 @@ export function PoolGallery({ items }: { items: PoolItem[] }) {
               <span className="truncate text-[11px] text-slate-400 tabular-nums">
                 {item.width && item.height ? `${item.width} × ${item.height}` : "—"}
               </span>
-              <button
-                type="button"
-                aria-label="Görseli genel havuzdan sil"
+              <ActionIconButton
+                action="delete"
+                label="Görseli genel havuzdan sil"
                 onClick={() => setConfirmId(item.id)}
                 disabled={pendingId === item.id}
-                className={cn(
-                  "rounded-md p-1 text-slate-500 transition-colors duration-150 ease-out-quint",
-                  "hover:bg-red-500/10 hover:text-red-400 focus-visible:ring-2 focus-visible:ring-red-400/50 focus-visible:outline-none",
-                )}
-              >
-                <Trash2 className="size-3.5" />
-              </button>
+              />
             </div>
           </li>
         ))}

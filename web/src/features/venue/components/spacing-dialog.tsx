@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
+import { ActionButton } from "@/components/ui/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import { SPACING_MAX, SPACING_MIN, SPACING_PRESETS } from "../editor/arrange";
 import { runSpacing, selectedTableKeys, type Notify } from "./editor-commands";
 import { useEditorLock, useEditorStore } from "./editor-context";
@@ -44,9 +44,8 @@ export function SpacingDialog({ onClose, notify }: { onClose: () => void; notify
                 key={p}
                 type="button"
                 size="sm"
-                variant={gap === p ? "default" : "outline"}
+                variant={gap === p ? "default" : "neutral"}
                 aria-pressed={gap === p}
-                className={cn(gap === p && "bg-blue-600 text-white hover:bg-blue-700")}
                 onClick={() => setGap(p)}
               >
                 {`${p}px`}
@@ -55,12 +54,9 @@ export function SpacingDialog({ onClose, notify }: { onClose: () => void; notify
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            İptal
-          </Button>
-          <Button
-            type="button"
-            className="bg-blue-600 text-white hover:bg-blue-700"
+          <ActionButton action="cancel" onClick={onClose} />
+          <ActionButton
+            action="update"
             disabled={count < 2}
             onClick={() => {
               runSpacing(store, gap, notify, lock);
@@ -68,7 +64,7 @@ export function SpacingDialog({ onClose, notify }: { onClose: () => void; notify
             }}
           >
             Uygula
-          </Button>
+          </ActionButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

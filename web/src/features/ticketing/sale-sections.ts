@@ -1,9 +1,11 @@
+import type { SECTION_ICONS } from "@/components/ui/icons";
 import { can, type PolicyActor } from "@/features/auth/policy";
 import { inDepartment, isAdmin } from "@/features/auth/scope";
 import { SALES_SITE_READY } from "@/features/sales-site/ready";
 
 export type SaleTabKey = "buyers" | "open" | "site" | "studio";
-export type SaleTab = { key: SaleTabKey; href: string; label: string };
+/** `icon`: `SECTION_ICONS` anahtarı (öğeye çevirmek sekme çubuğunun işidir; bu dosya JSX içermez). */
+export type SaleTab = { key: SaleTabKey; href: string; label: string; icon?: keyof typeof SECTION_ICONS };
 
 /**
  * Entertainment "Bilet Satış" başlığının sekmeleri; her sekme hedef sayfanın istediği izne göre görünür
@@ -14,11 +16,11 @@ export type SaleTab = { key: SaleTabKey; href: string; label: string };
 export function saleTabs(actor: PolicyActor): SaleTab[] {
   if (!isAdmin(actor) && !inDepartment(actor, "entertainment")) return [];
   const tabs: SaleTab[] = [];
-  if (can(actor, "ticketing", "view")) tabs.push({ key: "buyers", href: "/buyers", label: "Müşteriler" });
-  if (can(actor, "ticketing", "view")) tabs.push({ key: "open", href: "/open-tickets", label: "Açık Biletler" });
-  if (SALES_SITE_READY && can(actor, "events", "view")) tabs.push({ key: "site", href: "/sales-site", label: "Satış Sitesi" });
+  if (can(actor, "ticketing", "view")) tabs.push({ key: "buyers", href: "/buyers", label: "Müşteriler", icon: "customers" });
+  if (can(actor, "ticketing", "view")) tabs.push({ key: "open", href: "/open-tickets", label: "Açık Biletler", icon: "openTickets" });
+  if (SALES_SITE_READY && can(actor, "events", "view")) tabs.push({ key: "site", href: "/sales-site", label: "Satış Sitesi", icon: "content" });
   if (can(actor, "events", "view") || can(actor, "invitations", "view")) {
-    tabs.push({ key: "studio", href: "/studio", label: "Görsel Tasarım Stüdyosu" });
+    tabs.push({ key: "studio", href: "/studio", label: "Görsel Tasarım Stüdyosu", icon: "templates" });
   }
   return tabs;
 }

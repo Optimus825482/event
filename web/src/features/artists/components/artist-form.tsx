@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,9 +91,9 @@ export function ArtistForm({ artist }: { artist?: EditableArtist }) {
         </p>
       ) : null}
       <div className="sm:col-span-2">
-        <Button type="submit" disabled={pending}>
+        <ActionButton action={artist ? "save" : "add"} type="submit" disabled={pending}>
           {pending ? "Kaydediliyor..." : artist ? "Kaydet" : "Sanatçı ekle"}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

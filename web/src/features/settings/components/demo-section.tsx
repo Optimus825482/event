@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Label } from "@/components/ui/label";
@@ -63,7 +65,7 @@ export function DemoSection({ status: initialStatus }: { status: DemoStatus }) {
   }
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card>
       <CardHeader>
         <CardTitle>Satış sitesi demo modu</CardTitle>
         <CardDescription>
@@ -71,7 +73,7 @@ export function DemoSection({ status: initialStatus }: { status: DemoStatus }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-700 bg-slate-900/40 p-4">
+        <div className={cn(SURFACE_INSET, "flex items-start justify-between gap-4 p-4")}>
           <div className="space-y-1">
             <Label htmlFor="sales-demo-toggle" className="text-base font-medium text-slate-100">
               Satış sitesi demo aktif
@@ -95,22 +97,17 @@ export function DemoSection({ status: initialStatus }: { status: DemoStatus }) {
         <FormStatus state={formState} />
 
         <div className="flex flex-wrap gap-3">
-          <Button
-            type="button"
-            variant="outline"
+          <ActionButton
+            action="refresh"
+            variant="warning"
             disabled={isPending}
             onClick={() => setConfirmKind("reset")}
           >
             Demo verilerini sıfırla
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={isPending}
-            onClick={() => setConfirmKind("delete")}
-          >
+          </ActionButton>
+          <ActionButton action="delete" disabled={isPending} onClick={() => setConfirmKind("delete")}>
             Demo verilerini sil
-          </Button>
+          </ActionButton>
         </div>
 
         <ConfirmDialog
@@ -120,8 +117,8 @@ export function DemoSection({ status: initialStatus }: { status: DemoStatus }) {
           }}
           title="Demo verileri sıfırlansın mı?"
           description="Mevcut demo etkinlikler ve siparişleri silinip demo konserler güncel tarihlerle yeniden oluşturulur."
+          action="refresh"
           confirmText="Sıfırla"
-          cancelText="Vazgeç"
           variant="warning"
           loading={isPending}
           onConfirm={handleConfirm}
@@ -134,8 +131,8 @@ export function DemoSection({ status: initialStatus }: { status: DemoStatus }) {
           }}
           title="Demo verileri silinsin mi?"
           description="Demo etkinlikler, siparişleri, biletleri, arşiv kayıtları ve görselleri kalıcı olarak silinir. Bu işlem geri alınamaz."
+          action="delete"
           confirmText="Sil"
-          cancelText="Vazgeç"
           variant="destructive"
           loading={isPending}
           onConfirm={handleConfirm}

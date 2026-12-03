@@ -1,8 +1,9 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type ChangeEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import { removeSiteImageAction, uploadSiteImageAction } from "../actions";
 import { IMAGE_SLOT_LABELS, isHeroVideoPath, type ImageSlot } from "../image-status";
 import { ImageStudio } from "./image-studio";
 import { MediaPicker } from "./media-picker";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
 /** Yalnızca hero alanı video kabul eder (sunucu içeriği ayrıca koklar ve VP9 WebM'e sıkıştırır). */
@@ -106,7 +108,7 @@ export function SiteImageField({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border bg-card p-4">
+    <div className={cn(SURFACE, SURFACE_PADDING.md, "space-y-2")}>
       <p className="text-sm font-medium">{label}</p>
       {path && previewIsVideo ? (
         <video
@@ -143,9 +145,7 @@ export function SiteImageField({
           />
           <MediaPicker eventId={eventId} slot={slot} label={label} disabled={pending} />
           {path ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmRemove(true)} disabled={pending}>
-              Kaldır
-            </Button>
+            <ActionButton action="remove" size="sm" onClick={() => setConfirmRemove(true)} disabled={pending} />
           ) : null}
           {path && !previewIsVideo ? (
             <ImageStudio eventId={eventId} slot={slot} label={label} path={path} disabled={pending} />

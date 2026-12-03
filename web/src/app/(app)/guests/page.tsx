@@ -1,7 +1,9 @@
-import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { db } from "@/db/client";
 import { can } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -37,13 +39,13 @@ export default async function GuestsPage({ searchParams }: { searchParams: Searc
       <PageHeader
         title="Misafirler"
         description="Casino misafir kayıtları: iletişim, VIP ve kara liste durumu, rezervasyon geçmişi ve notlar."
-        icon={<UserRound className="size-8 text-purple-400" />}
+        icon={<ENTITY_ICONS.guest className="text-purple-400" />}
       />
       <CustomerStatsHeader stats={stats} />
       <SearchForm basePath="/guests" q={q} />
       <GuestList list={list} q={q} canAddNote={can(actor, "customers", "edit")} />
       {can(actor, "customers", "create") ? (
-        <section aria-labelledby="new-guest" className="space-y-3 rounded-xl border border-slate-700 bg-slate-800/50 p-5">
+        <section aria-labelledby="new-guest" className={cn(SURFACE, SURFACE_PADDING.md, "space-y-3")}>
           <h2 id="new-guest" className="text-lg font-medium">
             Yeni misafir
           </h2>

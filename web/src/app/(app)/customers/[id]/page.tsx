@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
 import { Badge } from "@/components/ui/badge";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { db } from "@/db/client";
 import { can } from "@/features/auth/policy";
 import { requirePolicyActor } from "@/features/auth/permissions";
@@ -25,7 +30,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 // Sunucu bileşeni kapsayıcının saat dilimini (UTC) kullanırdı; gece yarısına yakın etkinlikler önceki günü gösterirdi.
-const CARD = "space-y-3 rounded-2xl border border-slate-700 bg-slate-800/50 p-5";
+const CARD = cn(SURFACE, SURFACE_PADDING.md, "space-y-3");
 
 const dateFormat = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: APP_TIME_ZONE });
 
@@ -46,9 +51,9 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <div className="space-y-3">
-        <Link href="/guests" className="rounded-sm text-sm text-slate-400 transition-colors duration-200 ease-out-quint hover:text-white focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:outline-none">
-          ← Misafirler
-        </Link>
+        <ActionButton action="back" href="/guests">
+          Misafirler
+        </ActionButton>
         <CustomerSummary
           fullName={customer.fullName}
           vipScore={customer.vipScore}
@@ -62,9 +67,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
       </div>
 
       <section aria-labelledby="info" className={CARD}>
-        <h2 id="info" className="text-lg font-medium">
-          Bilgiler
-        </h2>
+        <SectionHeading id="info" title="Bilgiler" icon={<ENTITY_ICONS.guest />} />
         {canEdit ? (
           <CustomerForm
             customer={{
@@ -93,16 +96,12 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
       </section>
 
       <section aria-labelledby="tags" className={CARD}>
-        <h2 id="tags" className="text-lg font-medium">
-          Etiketler
-        </h2>
+        <SectionHeading id="tags" title="Etiketler" icon={<ENTITY_ICONS.template />} />
         <TagsEditor customerId={customer.id} tags={detail.tags} canEdit={canEdit} />
       </section>
 
       <section id="notes" aria-labelledby="notes-title" className={CARD}>
-        <h2 id="notes-title" className="text-lg font-medium">
-          Misafir notları
-        </h2>
+        <SectionHeading id="notes-title" title="Misafir notları" icon={<ENTITY_ICONS.message />} />
         <NotesPanel
           customerId={customer.id}
           canEdit={canEdit}
@@ -110,24 +109,23 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         />
       </section>
 
-      <section aria-labelledby="history" className={CARD}>
-        <h2 id="history" className="text-lg font-medium">
-          Rezervasyon geçmişi
-        </h2>
+      <section aria-labelledby="history" className="space-y-3">
+        <SectionHeading id="history" title="Rezervasyon geçmişi" icon={<ENTITY_ICONS.reservation />} />
         {detail.reservations.length === 0 ? (
           <p className="text-sm text-muted-foreground">Rezervasyon yok.</p>
         ) : (
-          <ul className="divide-y divide-slate-700 rounded-xl border border-slate-700 text-sm">
-            {detail.reservations.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                <span className="font-medium">{r.eventName}</span>
-                <span className="text-muted-foreground">
-                  {dateFormat.format(r.eventStartsAt)} · {r.guestCount} kişi
-                </span>
-                <Badge variant="outline">{STATUS_LABELS[r.status] ?? r.status}</Badge>
-              </li>
-            ))}
-          </ul>
+          <SimpleDataTable
+            label="Rezervasyon geçmişi"
+            minWidth={520}
+            rows={detail.reservations}
+            rowKey="id"
+            columns={[
+              { key: "event", header: "Etkinlik", cell: (r) => r.eventName },
+              { key: "date", header: "Tarih", cell: (r) => <span className="whitespace-nowrap">{dateFormat.format(r.eventStartsAt)}</span> },
+              { key: "guests", header: "Kişi", numeric: true, cell: (r) => `${r.guestCount} kişi` },
+              { key: "status", header: "Durum", cell: (r) => <Badge variant="outline">{STATUS_LABELS[r.status] ?? r.status}</Badge> },
+            ]}
+          />
         )}
       </section>
     </div>

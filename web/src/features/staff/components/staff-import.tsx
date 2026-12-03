@@ -1,22 +1,21 @@
 "use client";
 
-import { FileSpreadsheet, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SimpleDataTable } from "@/components/ui/data-table";
 import { useToast } from "@/components/ui/toast";
 import { importStaffCsvAction, previewStaffImportAction } from "../actions/import";
 import { FIELD_HEADERS, IMPORT_FIELDS, STAFF_IMPORT_MAX_BYTES, STAFF_IMPORT_MAX_ROWS } from "../csv-import";
 import type { StaffImportPreview, StaffImportRow, StaffImportRowStatus } from "../import-service";
 
-const STATUS_BADGE: Record<StaffImportRowStatus, { label: string; variant: "secondary" | "destructive" | "outline" | "default" }> = {
+const STATUS_BADGE: Record<StaffImportRowStatus, { label: string; variant: "secondary" | "destructive" | "outline" | "success" | "warning" }> = {
   ok: { label: "Uygun", variant: "secondary" },
   error: { label: "Hata", variant: "destructive" },
-  duplicate: { label: "Yinelenen", variant: "outline" },
-  created: { label: "Eklendi", variant: "default" },
+  duplicate: { label: "Yinelenen", variant: "warning" },
+  created: { label: "Eklendi", variant: "success" },
 };
 
 const COLUMN_HINT = IMPORT_FIELDS.map((field) => FIELD_HEADERS[field][0]).join(", ");
@@ -29,32 +28,26 @@ function payload(file: File): FormData {
 
 function RowsTable({ rows }: { rows: StaffImportRow[] }) {
   return (
-    <div className="max-h-[24rem] overflow-auto rounded-md border border-slate-700">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-16">Satır</TableHead>
-            <TableHead>Sicil</TableHead>
-            <TableHead>Ad soyad</TableHead>
-            <TableHead className="w-28">Durum</TableHead>
-            <TableHead>Ayrıntı</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.line}>
-              <TableCell>{row.line}</TableCell>
-              <TableCell>{row.sicilNo || "—"}</TableCell>
-              <TableCell>{row.fullName || "—"}</TableCell>
-              <TableCell>
-                <Badge variant={STATUS_BADGE[row.status].variant}>{STATUS_BADGE[row.status].label}</Badge>
-              </TableCell>
-              <TableCell className="whitespace-normal text-xs">{row.messages.join(" · ")}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <SimpleDataTable
+      label="İçe aktarma önizlemesi"
+      embedded
+      maxHeight="24rem"
+      minWidth={520}
+      dense
+      rows={rows}
+      rowKey="line"
+      columns={[
+        { key: "line", header: "Satır", width: 64, numeric: true, cell: (row) => row.line },
+        { key: "sicil", header: "Sicil", cell: (row) => row.sicilNo || "—" },
+        { key: "name", header: "Ad soyad", cell: (row) => row.fullName || "—" },
+        {
+          key: "status",
+          header: "Durum",
+          cell: (row) => <Badge variant={STATUS_BADGE[row.status].variant}>{STATUS_BADGE[row.status].label}</Badge>,
+        },
+        { key: "detail", header: "Ayrıntı", muted: true, cellClassName: "whitespace-normal text-xs", cell: (row) => row.messages.join(" · ") },
+      ]}
+    />
   );
 }
 
@@ -112,10 +105,9 @@ export function StaffImport() {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <FileSpreadsheet aria-hidden className="size-4" />
+      <ActionButton action="upload" size="sm" onClick={() => setOpen(true)}>
         CSV içe aktar
-      </Button>
+      </ActionButton>
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -142,10 +134,9 @@ export function StaffImport() {
               aria-hidden="true"
               onChange={onPick}
             />
-            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => inputRef.current?.click()}>
-              <Upload aria-hidden className="size-4" />
+            <ActionButton action="upload" size="sm" disabled={pending} onClick={() => inputRef.current?.click()}>
               CSV dosyası seç
-            </Button>
+            </ActionButton>
             {file ? <span className="text-sm text-slate-300">{file.name}</span> : null}
             {pending ? <span className="text-sm text-slate-400">İşleniyor…</span> : null}
           </div>
@@ -166,9 +157,9 @@ export function StaffImport() {
               <RowsTable rows={preview.rows} />
               {created === null ? (
                 <div className="flex justify-end">
-                  <Button type="button" disabled={pending || preview.okCount === 0} onClick={runImport}>
+                  <ActionButton action="add" disabled={pending || preview.okCount === 0} onClick={runImport}>
                     {preview.okCount} satırı içe aktar
-                  </Button>
+                  </ActionButton>
                 </div>
               ) : null}
             </div>

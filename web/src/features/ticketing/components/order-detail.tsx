@@ -1,3 +1,8 @@
+import { SectionHeading } from "@/components/layout/section-heading";
+import { Badge } from "@/components/ui/badge";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS, STATUS_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { SALE_CATEGORY_LABELS, seatLabel } from "@/domain/seating";
 import { DEMO_NOTICE } from "@/features/sales-api/contract";
 import { cn, formatDate } from "@/lib/utils";
@@ -8,17 +13,17 @@ import { DemoBadge, DemoNotice, OrderStatusBadge } from "./badges";
 import { ResendButton } from "./resend-button";
 
 const TICKET_STATUS = {
-  held: { label: "Tutuluyor", tone: "border-amber-400/50 bg-amber-500/15 text-amber-300" },
-  issued: { label: "Kesildi", tone: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300" },
-  expired: { label: "Süresi doldu", tone: "border-border text-muted-foreground" },
-  open: { label: "Açık bilet", tone: "border-sky-400/50 bg-sky-500/15 text-sky-300" },
-  cancelled: { label: "İptal edildi", tone: "border-red-400/50 bg-red-500/15 text-red-300" },
-  transferred: { label: "Aktarıldı", tone: "border-violet-400/50 bg-violet-500/15 text-violet-300" },
+  held: { label: "Tutuluyor", variant: "warning", Icon: STATUS_ICONS.pending },
+  issued: { label: "Kesildi", variant: "success", Icon: STATUS_ICONS.success },
+  expired: { label: "Süresi doldu", variant: "outline", Icon: STATUS_ICONS.locked },
+  open: { label: "Açık bilet", variant: "info", Icon: STATUS_ICONS.info },
+  cancelled: { label: "İptal edildi", variant: "destructive", Icon: STATUS_ICONS.cancelled },
+  transferred: { label: "Aktarıldı", variant: "secondary", Icon: STATUS_ICONS.completed },
 } as const;
 
 const OUTCOME_LABELS = { approved: "Onaylandı", declined: "Reddedildi", error: "Hata" } as const;
 
-const cardClass = "min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 text-card-foreground";
+const cardClass = cn(SURFACE, SURFACE_PADDING.md, "min-w-0 space-y-3");
 
 /** Sipariş ayrıntısı. Sunucu bileşenidir; QR görselleri sayfada üretilip `qrImages` ile gelir. */
 export function OrderDetailView({
@@ -57,30 +62,36 @@ export function OrderDetailView({
       </section>
 
       <section aria-labelledby="order-attempts-heading" className={cardClass}>
-        <h2 id="order-attempts-heading" className="text-lg font-semibold">
-          Ödeme denemeleri
-        </h2>
+        <SectionHeading id="order-attempts-heading" title="Ödeme denemeleri" icon={<ENTITY_ICONS.payment />} />
         {detail.attempts.length === 0 ? (
           <p className="text-sm text-muted-foreground">Henüz ödeme denemesi yok.</p>
         ) : (
-          <ol className="space-y-2">
-            {detail.attempts.map((attempt, index) => (
-              <li key={index} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                <span className="font-medium">{OUTCOME_LABELS[attempt.outcome]}</span>
-                <span className="text-muted-foreground">
-                  {attempt.provider}
-                  {attempt.isDemo ? " (demo)" : ""} · {formatMoney(attempt.amount, detail.currency)} · {formatDate(attempt.at, "datetime")}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <SimpleDataTable
+            label="Ödeme denemeleri"
+            minWidth={560}
+            embedded
+            rows={detail.attempts.map((attempt, index) => ({ ...attempt, index }))}
+            rowKey="index"
+            columns={[
+              {
+                key: "outcome",
+                header: "Sonuç",
+                cell: (a) => (
+                  <Badge variant={a.outcome === "approved" ? "success" : a.outcome === "declined" ? "warning" : "destructive"}>
+                    {OUTCOME_LABELS[a.outcome]}
+                  </Badge>
+                ),
+              },
+              { key: "provider", header: "Sağlayıcı", cell: (a) => `${a.provider}${a.isDemo ? " (demo)" : ""}` },
+              { key: "amount", header: "Tutar", numeric: true, cell: (a) => formatMoney(a.amount, detail.currency) },
+              { key: "at", header: "Zaman", cell: (a) => formatDate(a.at, "datetime") },
+            ]}
+          />
         )}
       </section>
 
       <section aria-labelledby="order-tickets-heading" className="space-y-3">
-        <h2 id="order-tickets-heading" className="text-lg font-semibold">
-          Biletler
-        </h2>
+        <SectionHeading id="order-tickets-heading" title="Biletler" icon={<SECTION_ICONS.openTickets />} />
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {detail.tickets.map((ticket) => {
             const status = TICKET_STATUS[ticket.status];
@@ -90,7 +101,10 @@ export function OrderDetailView({
               <li key={ticket.ticketId} className={cn(cardClass, "flex flex-col items-center text-center")}>
                 <div className="flex w-full flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{label}</p>
-                  <span className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold", status.tone)}>{status.label}</span>
+                  <Badge variant={status.variant}>
+                    <status.Icon aria-hidden />
+                    {status.label}
+                  </Badge>
                 </div>
                 <p className="w-full text-left text-sm text-muted-foreground">
                   {SALE_CATEGORY_LABELS[ticket.category]} · {formatMoney(ticket.unitPrice, detail.currency)}
@@ -101,7 +115,7 @@ export function OrderDetailView({
                   <img src={qr} alt={`${label} bilet QR kodu`} width={168} height={168} className="rounded-md bg-white p-1" />
                 ) : null}
                 {ticket.checkedInAt ? (
-                  <p className="w-full text-left text-sm text-emerald-300">Giriş yapıldı: {formatDate(ticket.checkedInAt, "datetime")}</p>
+                  <p className="w-full text-left text-sm text-emerald-400">Giriş yapıldı: {formatDate(ticket.checkedInAt, "datetime")}</p>
                 ) : null}
               </li>
             );

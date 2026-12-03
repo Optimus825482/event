@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SELECT_CLASS } from "@/features/users/components/field";
 import { saveEventInvitationAction } from "../actions";
@@ -64,9 +64,9 @@ export function EventInvitationEditor({ eventId, eventName, eventDescription, in
             ))}
           </select>
           <span className="flex items-center gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={!chosen} onClick={loadTemplate}>
+            <ActionButton action="upload" size="sm" disabled={!chosen} onClick={loadTemplate}>
               Şablonu yükle
-            </Button>
+            </ActionButton>
           </span>
           <span className="block text-xs text-muted-foreground">Kaydettiğinizde bu etkinliğe özel tasarım olarak saklanır.</span>
         </label>

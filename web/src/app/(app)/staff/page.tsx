@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Settings, UserCheck, UserMinus, UserX, Users } from "lucide-react";
+import { UserCheck, UserMinus, UserX } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { StatCard } from "@/components/layout/stat-card";
+import { actionLinkClass } from "@/components/ui/actions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -28,6 +31,7 @@ import { TeamSectionTabs } from "@/features/staffing/components/team-section-tab
 import { listTeamCards } from "@/features/staffing/team-cards";
 import { canOpenTeamOrganization } from "@/features/staffing/team-organization-access";
 import { teamSectionTabs } from "@/features/staffing/team-sections";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Personel | EventFlow" };
 
@@ -61,19 +65,22 @@ export default async function StaffPage({
       <div className="flex flex-wrap gap-2">
         {canImport ? <StaffImport /> : null}
         {canSettings ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/admin/definitions">
-              <Settings aria-hidden className="size-4" />
-              Tanımlamalar
-            </Link>
-          </Button>
+          <Link href="/admin/definitions" className={actionLinkClass("open", { size: "sm" })}>
+            <ENTITY_ICONS.settings aria-hidden />
+            Tanımlamalar
+          </Link>
         ) : null}
       </div>
     ) : null;
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Personel" description="Personel, ekipler ve değerlendirmeler" actions={headerActions} />
+      <PageHeader
+        title="Personel"
+        description="Personel, ekipler ve değerlendirmeler"
+        icon={<ENTITY_ICONS.staff className="text-cyan-400" />}
+        actions={headerActions}
+      />
       <TeamSectionTabs tabs={sectionTabs} active={tab === "reviews" ? (hasReviewsSection ? "reviews" : null) : tab} />
       {tab === "people" ? <PeopleTab actor={actor} raw={raw} /> : null}
       {tab === "teams" ? <TeamsTab actor={actor} /> : null}
@@ -106,7 +113,7 @@ async function PeopleTab({ actor, raw }: { actor: Actor; raw: Record<string, str
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Toplam" value={stats.total} icon={<Users className="size-5" />} tone="blue" />
+        <StatCard label="Toplam" value={stats.total} icon={<ENTITY_ICONS.team className="size-5" />} tone="blue" />
         <StatCard label="Aktif" value={stats.active} icon={<UserCheck className="size-5" />} tone="emerald" />
         <StatCard label="Pasif" value={stats.inactive} icon={<UserMinus className="size-5" />} tone="amber" />
         <StatCard label="Ayrılan" value={stats.terminated} icon={<UserX className="size-5" />} tone="red" />
@@ -115,7 +122,7 @@ async function PeopleTab({ actor, raw }: { actor: Actor; raw: Record<string, str
       <DepartmentCards cards={departmentCards} activeId={filter.departmentId} />
 
       {can(actor, "staff", "create") ? (
-        <details className="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
+        <details className={cn(SURFACE, SURFACE_PADDING.sm, "sm:p-4")}>
           <summary className="cursor-pointer text-sm font-medium">Yeni personel ekle</summary>
           <div className="mt-4">
             <StaffForm options={options} />
@@ -127,43 +134,45 @@ async function PeopleTab({ actor, raw }: { actor: Actor; raw: Record<string, str
 
       <p className="text-sm text-slate-400">{rows.length} kişi listeleniyor</p>
       {rows.length === 0 ? (
-        <EmptyState icon={<Users />} title="Kriterlere uyan personel yok" />
+        <EmptyState icon={<ENTITY_ICONS.team />} title="Kriterlere uyan personel yok" />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Sicil</TableHead>
-              <TableHead>Ad soyad</TableHead>
-              <TableHead>Bölüm</TableHead>
-              <TableHead>Unvan</TableHead>
-              <TableHead>Görev yeri</TableHead>
-              <TableHead>Durum</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell>{row.sicilNo}</TableCell>
-                <TableCell>
-                  <Link href={`/staff/${row.id}`} className="inline-flex items-center gap-2 font-medium hover:underline">
-                    <span
-                      aria-hidden
-                      className="inline-block size-3 rounded-full"
-                      style={{ backgroundColor: row.color ?? "#94a3b8" }}
-                    />
-                    {row.fullName}
-                  </Link>
-                </TableCell>
-                <TableCell>{row.departmentName ?? "—"}</TableCell>
-                <TableCell>{row.positionName ?? "—"}</TableCell>
-                <TableCell>{row.workLocationName ?? "—"}</TableCell>
-                <TableCell>
-                  <Badge variant={row.status === "active" ? "default" : "secondary"}>{STATUS_LABELS[row.status]}</Badge>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <SimpleDataTable
+          label="Personel listesi"
+          minWidth={760}
+          stickyFirst
+          rows={rows}
+          rowKey="id"
+          columns={[
+            {
+              key: "name",
+              header: "Ad soyad",
+              cell: (row) => (
+                <Link
+                  href={`/staff/${row.id}`}
+                  className="inline-flex items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                >
+                  <span
+                    aria-hidden
+                    className="inline-block size-3 rounded-full"
+                    style={{ backgroundColor: row.color ?? "#94a3b8" }}
+                  />
+                  {row.fullName}
+                </Link>
+              ),
+            },
+            { key: "sicil", header: "Sicil", muted: true, cell: (row) => row.sicilNo },
+            { key: "department", header: "Bölüm", hideBelow: "md", cell: (row) => row.departmentName ?? "—" },
+            { key: "position", header: "Unvan", hideBelow: "md", cell: (row) => row.positionName ?? "—" },
+            { key: "location", header: "Görev yeri", hideBelow: "lg", cell: (row) => row.workLocationName ?? "—" },
+            {
+              key: "status",
+              header: "Durum",
+              cell: (row) => (
+                <Badge variant={row.status === "active" ? "success" : "secondary"}>{STATUS_LABELS[row.status]}</Badge>
+              ),
+            },
+          ]}
+        />
       )}
     </div>
   );
@@ -183,11 +192,11 @@ async function ReviewsTab({ actor, backHref }: { actor: Actor; backHref: string 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-white">Personel puan özeti</h2>
+        <SectionHeading title="Personel puan özeti" icon={<SECTION_ICONS.reviews />} />
         {backHref ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={backHref}>Etkinlik değerlendirmeleri</Link>
-          </Button>
+          <Link href={backHref} className={actionLinkClass("open", { size: "sm" })}>
+            Etkinlik değerlendirmeleri
+          </Link>
         ) : null}
       </div>
       <ReviewSummaryTable rows={rows} />

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ReservationStatus } from "@/domain/reservation-status";
 import { ReservationStatusBadge } from "./status-badge";
@@ -72,12 +72,10 @@ export function ReservationDetailDialog({
               ) : null}
             </dl>
             <DialogFooter>
-              <Button variant="outline" onClick={onClose}>
-                Kapat
-              </Button>
-              <Button asChild>
-                <Link href={`/reservations/${eventId}/${row.id}`}>QR / Ayrıntı sayfası</Link>
-              </Button>
+              <ActionButton action="close" onClick={onClose} />
+              <ActionButton action="open" label="QR / Ayrıntı sayfası" asChild>
+                <Link href={`/reservations/${eventId}/${row.id}`} />
+              </ActionButton>
             </DialogFooter>
           </>
         ) : null}

@@ -1,8 +1,9 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ACTION_ICONS } from "@/components/ui/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -49,10 +50,10 @@ export function TagsEditor({ customerId, tags, canEdit }: Props) {
                     type="button"
                     aria-label={`${tag} etiketini kaldır`}
                     disabled={pending}
-                    className="ml-1 rounded-sm px-1 hover:bg-background/60"
+                    className="relative -mr-1 ml-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/25 text-current transition-[background-color,transform] duration-150 ease-out after:absolute after:-inset-1 after:content-[''] hover:bg-black/45 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:after:-inset-2.5"
                     onClick={() => setPendingTag(tag)}
                   >
-                    ×
+                    <ACTION_ICONS.close aria-hidden className="size-3.5" />
                   </button>
                 ) : null}
               </span>
@@ -69,9 +70,7 @@ export function TagsEditor({ customerId, tags, canEdit }: Props) {
             aria-label="Yeni etiket"
             maxLength={50}
           />
-          <Button type="submit" variant="secondary" disabled={pending}>
-            Ekle
-          </Button>
+          <ActionButton action="add" type="submit" disabled={pending} />
         </form>
       ) : null}
       {failure ? (

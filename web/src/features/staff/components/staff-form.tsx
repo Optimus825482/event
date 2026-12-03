@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { TAB_ACTIVE, TAB_BAR, TAB_BASE, TAB_IDLE } from "@/components/ui/tab-styles";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { createStaff, updateStaff } from "../actions/staff";
@@ -97,10 +99,10 @@ const TABS_BY_FIELD: Record<string, TabKey> = {
 };
 
 const TABS = [
-  { key: "basic", label: "Temel" },
-  { key: "work", label: "İş Bilgileri" },
-  { key: "personal", label: "Kişisel" },
-  { key: "dates", label: "Tarihler" },
+  { key: "basic", label: "Temel", icon: <SECTION_ICONS.overview /> },
+  { key: "work", label: "İş Bilgileri", icon: <ENTITY_ICONS.staff /> },
+  { key: "personal", label: "Kişisel", icon: <ENTITY_ICONS.guest /> },
+  { key: "dates", label: "Tarihler", icon: <ENTITY_ICONS.calendar /> },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -157,7 +159,7 @@ export function StaffForm({ options, initial }: { options: Options; initial?: St
           {message}
         </p>
       ) : null}
-      <div role="tablist" aria-label="Personel bilgileri" className="flex flex-wrap gap-1 border-b border-slate-700">
+      <div role="tablist" aria-label="Personel bilgileri" className={cn("flex", TAB_BAR)}>
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -167,13 +169,11 @@ export function StaffForm({ options, initial }: { options: Options; initial?: St
             aria-selected={tab === t.key}
             aria-controls={`staff-panel-${t.key}`}
             onClick={() => setTab(t.key)}
-            className={cn(
-              "-mb-px border-b-2 px-4 py-2 text-sm transition-colors focus-visible:outline-2",
-              tab === t.key
-                ? "border-blue-500 font-medium text-blue-400"
-                : "border-transparent text-slate-400 hover:text-slate-200",
-            )}
+            className={cn(TAB_BASE, tab === t.key ? TAB_ACTIVE.blue : TAB_IDLE)}
           >
+            <span aria-hidden="true" className="contents">
+              {t.icon}
+            </span>
             {t.label}
           </button>
         ))}
@@ -240,9 +240,9 @@ export function StaffForm({ options, initial }: { options: Options; initial?: St
         </Field>
       </Panel>
 
-      <Button type="submit" disabled={pending}>
+      <ActionButton action={initial ? "save" : "add"} type="submit" disabled={pending}>
         {pending ? "Kaydediliyor…" : initial ? "Kaydet" : "Personel ekle"}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

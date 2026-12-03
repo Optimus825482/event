@@ -2,11 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton, ActionIconButton } from "@/components/ui/actions";
+import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ActionResult } from "@/lib/action";
 import { Field, textOrNull, type FieldErrors } from "./field";
 
@@ -106,7 +110,11 @@ export function CatalogManager(props: Props) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{items.length} kayıt</p>
-        {canCreate ? <Button onClick={() => open("new")}>{noun} ekle</Button> : null}
+        {canCreate ? (
+          <ActionButton action="create" onClick={() => open("new")}>
+            {noun} ekle
+          </ActionButton>
+        ) : null}
       </div>
 
       {!editing && message ? (
@@ -116,7 +124,7 @@ export function CatalogManager(props: Props) {
       ) : null}
 
       {editing ? (
-        <form action={submit} className="space-y-4 rounded-md border border-border p-4">
+        <form action={submit} className={cn(SURFACE, SURFACE_PADDING.md, "space-y-4")}>
           <h3 className="font-medium">{editing === "new" ? `Yeni ${noun.toLowerCase()}` : `${noun} düzenle`}</h3>
           {message ? (
             <p role="alert" className="text-sm text-destructive">
@@ -153,55 +161,45 @@ export function CatalogManager(props: Props) {
             Etkin
           </label>
           <div className="flex gap-2">
-            <Button type="submit" disabled={pending}>
+            <ActionButton action="save" type="submit" disabled={pending}>
               {pending ? "Kaydediliyor…" : "Kaydet"}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => open(null)}>
-              Vazgeç
-            </Button>
+            </ActionButton>
+            <ActionButton action="cancel" onClick={() => open(null)} />
           </div>
         </form>
       ) : null}
 
-      {items.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Henüz kayıt yok.
-        </p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {columns.map((c) => (
-                <TableHead key={c.name}>{c.label}</TableHead>
-              ))}
-              <TableHead>Durum</TableHead>
-              <TableHead className="text-right">İşlemler</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                {columns.map((c) => (
-                  <TableCell key={c.name}>{String(item[c.name] ?? "—")}</TableCell>
-                ))}
-                <TableCell>{item.isActive ? "Etkin" : "Pasif"}</TableCell>
-                <TableCell className="space-x-2 text-right">
-                  {canEdit ? (
-                    <Button size="sm" variant="outline" onClick={() => open(item)}>
-                      Düzenle
-                    </Button>
-                  ) : null}
-                  {canDelete ? (
-                    <Button size="sm" variant="destructive" onClick={() => setToDelete(item)}>
-                      Sil
-                    </Button>
-                  ) : null}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <SimpleDataTable
+        label={`${noun} listesi`}
+        minWidth={520}
+        stickyFirst
+        rows={items}
+        rowKey="id"
+        empty={{ title: "Henüz kayıt yok.", icon: <ENTITY_ICONS.definition /> }}
+        columns={[
+          ...columns.map((c) => ({ key: c.name, header: c.label, cell: (item: CatalogRow) => String(item[c.name] ?? "—") })),
+          {
+            key: "status",
+            header: "Durum",
+            cell: (item: CatalogRow) => (
+              <Badge variant={item.isActive ? "success" : "secondary"}>{item.isActive ? "Etkin" : "Pasif"}</Badge>
+            ),
+          },
+        ]}
+        actions={
+          canEdit || canDelete
+            ? (item) => {
+                const name = String(item[columns[0]?.name ?? ""] ?? noun);
+                return (
+                  <>
+                    {canEdit ? <ActionIconButton action="edit" label={`${name} düzenle`} onClick={() => open(item)} /> : null}
+                    {canDelete ? <ActionIconButton action="delete" label={`${name} sil`} onClick={() => setToDelete(item)} /> : null}
+                  </>
+                );
+              }
+            : undefined
+        }
+      />
 
       <ConfirmDialog
         open={toDelete !== null}
@@ -210,6 +208,7 @@ export function CatalogManager(props: Props) {
         }}
         title={`${noun} silinsin mi?`}
         description="Kullanımda olan kayıtlar silinemez; bunun yerine pasifleştirin."
+        action="delete"
         confirmText="Sil"
         variant="destructive"
         loading={pending}

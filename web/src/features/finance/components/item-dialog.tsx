@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SURFACE_INSET, SURFACE_PADDING } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { formatMoney as formatSignedMoney } from "@/features/archive/format";
 import {
   createFinanceItemAction,
@@ -349,7 +351,7 @@ export function ItemDialog({
           </div>
 
           {taxable ? (
-            <fieldset className="space-y-3 rounded-lg border border-border p-3">
+            <fieldset className={cn(SURFACE_INSET, SURFACE_PADDING.sm, "space-y-3")}>
               <legend className="px-1 text-sm font-medium">Vergiler</legend>
               <p id="item-tax-hint" className="text-xs text-muted-foreground">
                 Girilen tutar sanatçının eline geçen net ücrettir. Stopaj brüt ödemeden kesilir (brüt = net ÷ (1 −
@@ -462,12 +464,8 @@ export function ItemDialog({
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-11" onClick={onClose} disabled={busy}>
-              Vazgeç
-            </Button>
-            <Button type="submit" className="h-11" disabled={busy}>
-              Kaydet
-            </Button>
+            <ActionButton action="cancel" onClick={onClose} disabled={busy} />
+            <ActionButton action="save" type="submit" disabled={busy} />
           </DialogFooter>
         </form>
       </DialogContent>

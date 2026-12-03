@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { ActionButton } from "@/components/ui/actions";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { SECTION_ICONS } from "@/components/ui/icons";
 import { useRunAction } from "@/features/customers/components/use-run-action";
 import type { ActionResult } from "@/lib/action";
 import type { ImportRowResult, PreviewResult } from "../types";
@@ -30,30 +32,23 @@ type DisplayRow = { row: number; ok: boolean; summary: string; message: string }
 
 function ResultTable({ rows }: { rows: DisplayRow[] }) {
   return (
-    <div className="max-h-[28rem] overflow-auto rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-16">Satır</TableHead>
-            <TableHead>Özet</TableHead>
-            <TableHead className="w-28">Durum</TableHead>
-            <TableHead>Ayrıntı</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r) => (
-            <TableRow key={r.row}>
-              <TableCell>{r.row}</TableCell>
-              <TableCell>{r.summary}</TableCell>
-              <TableCell>
-                <Badge variant={r.ok ? "secondary" : "destructive"}>{r.ok ? "Uygun" : "Hata"}</Badge>
-              </TableCell>
-              <TableCell className="whitespace-normal">{r.message}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <SimpleDataTable
+      label="İçe aktarma satırları"
+      maxHeight="28rem"
+      minWidth={560}
+      rows={rows}
+      rowKey="row"
+      columns={[
+        { key: "row", header: "Satır", width: 64, numeric: true, cell: (r) => r.row },
+        { key: "summary", header: "Özet", cell: (r) => r.summary },
+        {
+          key: "status",
+          header: "Durum",
+          cell: (r) => <Badge variant={r.ok ? "success" : "destructive"}>{r.ok ? "Uygun" : "Hata"}</Badge>,
+        },
+        { key: "message", header: "Ayrıntı", muted: true, cellClassName: "whitespace-normal", cell: (r) => r.message },
+      ]}
+    />
   );
 }
 
@@ -103,12 +98,14 @@ export function ImportPanel({ eventId, templateHref, allOrNothing, previewAction
                 clear();
               }}
             />
-            <Button type="submit" disabled={!file || pending}>
+            <ActionButton action="view" type="submit" disabled={!file || pending}>
               {pending && preview === null ? "Okunuyor…" : "Önizle"}
-            </Button>
-            <a href={templateHref} className={buttonVariants({ variant: "outline" })} download>
-              Şablonu indir
-            </a>
+            </ActionButton>
+            <ActionButton action="download" asChild>
+              <a href={templateHref} download>
+                Şablonu indir
+              </a>
+            </ActionButton>
           </div>
           <p className="text-xs text-muted-foreground">
             Yalnızca .xlsx, en çok 10 MB ve 5000 satır; yalnızca ilk sayfa okunur. Önizlemede hiçbir şey kaydedilmez.
@@ -124,9 +121,11 @@ export function ImportPanel({ eventId, templateHref, allOrNothing, previewAction
 
       {preview !== null && result === null ? (
         <section aria-labelledby="preview-title" className="space-y-3">
-          <h2 id="preview-title" className="text-lg font-medium">
-            Önizleme: {preview.okCount} uygun, {preview.errorCount} hatalı satır
-          </h2>
+          <SectionHeading
+            id="preview-title"
+            icon={<SECTION_ICONS.list />}
+            title={`Önizleme: ${preview.okCount} uygun, ${preview.errorCount} hatalı satır`}
+          />
           <ResultTable
             rows={preview.rows.map((r) => ({ row: r.row, ok: r.status === "ok", summary: r.summary, message: r.message }))}
           />
@@ -141,32 +140,33 @@ export function ImportPanel({ eventId, templateHref, allOrNothing, previewAction
             </p>
           ) : null}
           <div className="flex gap-3">
-            <Button
+            <ActionButton
+              action="approve"
               disabled={blocked || pending || !file}
               onClick={() => {
                 if (file) run(importAction, payload(eventId, file), setResult);
               }}
             >
               {pending ? "Aktarılıyor…" : "Onayla ve içe aktar"}
-            </Button>
-            <Button variant="outline" onClick={reset} disabled={pending}>
-              Vazgeç
-            </Button>
+            </ActionButton>
+            <ActionButton action="cancel" onClick={reset} disabled={pending} />
           </div>
         </section>
       ) : null}
 
       {result !== null ? (
         <section aria-labelledby="result-title" className="space-y-3">
-          <h2 id="result-title" className="text-lg font-medium">
-            Sonuç: {created} satır işlendi, {skipped} satır atlandı
-          </h2>
+          <SectionHeading
+            id="result-title"
+            icon={<SECTION_ICONS.list />}
+            title={`Sonuç: ${created} satır işlendi, ${skipped} satır atlandı`}
+          />
           <ResultTable
             rows={result.rows.map((r) => ({ row: r.row, ok: r.status === "created", summary: "", message: r.message }))}
           />
-          <Button variant="outline" onClick={reset}>
+          <ActionButton action="upload" onClick={reset}>
             Yeni dosya yükle
-          </Button>
+          </ActionButton>
         </section>
       ) : null}
     </div>

@@ -18,7 +18,7 @@ export function TutorialDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="neutral" size="sm">
           <HelpCircle aria-hidden className="size-4" />
           Nasıl kullanılır?
         </Button>

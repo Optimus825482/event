@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { GroupSupervisorField, SupervisorLabel, useSupervisorInfo } from "./group-supervisor-field";
 import { useOrganization } from "./store";
@@ -29,9 +29,9 @@ export function LocaSupervisorCell({
       {canEdit && group ? (
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="sm" variant="ghost" aria-label={`${groupName ?? "Loca grubu"} şefini değiştir`}>
+            <ActionButton action="edit" size="sm" aria-label={`${groupName ?? "Loca grubu"} şefini değiştir`}>
               Değiştir
-            </Button>
+            </ActionButton>
           </DialogTrigger>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
             <DialogHeader>

@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Award, CalendarDays, ClipboardCheck, Users, UsersRound } from "lucide-react";
+import { ClipboardCheck, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeading } from "@/components/layout/section-heading";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
+import { SURFACE_INSET } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -12,6 +17,7 @@ import {
   formatDateTime,
   LeaderNoAccess,
   LeaderStat,
+  LIST_LINK,
   Panel,
   SectionTitle,
 } from "@/features/reviews/components/leader-ui";
@@ -35,17 +41,13 @@ export default async function LeaderDashboardPage() {
       <PageHeader
         title={`Hoş geldin, ${actor.username}`}
         description="Kaptan Paneli"
-        icon={
-          <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white">
-            <Award aria-hidden className="size-6" />
-          </div>
-        }
+        icon={<SECTION_ICONS.team className="text-cyan-400" />}
       />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <LeaderStat label="Takım" value={data.teamCount} icon={<UsersRound className="size-5" />} />
-        <LeaderStat label="Ekip Üyesi" value={data.memberCount} icon={<Users className="size-5" />} />
-        <LeaderStat label="Atanan Etkinlik" value={data.eventCount} icon={<CalendarDays className="size-5" />} />
+        <LeaderStat label="Ekip Üyesi" value={data.memberCount} icon={<ENTITY_ICONS.team className="size-5" />} />
+        <LeaderStat label="Atanan Etkinlik" value={data.eventCount} icon={<ENTITY_ICONS.event className="size-5" />} />
         <LeaderStat
           label="Bekleyen Değerlendirme"
           value={data.pendingReviewEvents}
@@ -61,7 +63,7 @@ export default async function LeaderDashboardPage() {
           description="Bir etkinlikte ekip kaptanı, şef ya da kısım sorumlusu olarak atandığınızda takımınız ve etkinlikleriniz burada görünür."
         />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Panel className="lg:col-span-1">
             <SectionTitle>Sıradaki etkinlik</SectionTitle>
             {data.next && data.countdown ? (
@@ -69,11 +71,11 @@ export default async function LeaderDashboardPage() {
                 <p className="font-medium text-white">{data.next.name}</p>
                 <p className="text-sm text-slate-400">{formatDateTime(data.next.startsAt)}</p>
                 <div className="flex gap-3">
-                  <div className="rounded-lg bg-cyan-500/10 px-4 py-2 text-center">
+                  <div className={cn(SURFACE_INSET, "px-4 py-2 text-center")}>
                     <p className="text-2xl font-bold text-cyan-300">{data.countdown.days}</p>
                     <p className="text-xs text-slate-400">GÜN</p>
                   </div>
-                  <div className="rounded-lg bg-cyan-500/10 px-4 py-2 text-center">
+                  <div className={cn(SURFACE_INSET, "px-4 py-2 text-center")}>
                     <p className="text-2xl font-bold text-cyan-300">{data.countdown.hours}</p>
                     <p className="text-xs text-slate-400">SAAT</p>
                   </div>
@@ -83,29 +85,30 @@ export default async function LeaderDashboardPage() {
               <p className="text-sm text-slate-500">Yaklaşan etkinlik yok.</p>
             )}
           </Panel>
-          <Panel className="lg:col-span-2">
-            <SectionTitle>Yaklaşan etkinlikler</SectionTitle>
-            {data.upcoming.length === 0 ? (
-              <p className="text-sm text-slate-500">Atanmış yaklaşan etkinlik yok.</p>
-            ) : (
-              <ul className="space-y-2">
-                {data.upcoming.map((event) => (
-                  <li key={event.id}>
-                    <Link
-                      href={REVIEW_ROUTES.event(event.id)}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 p-3 transition-colors duration-200 ease-out-quint hover:border-cyan-500/40 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-white">{event.name}</span>
-                        <span className="block text-sm text-slate-400">{formatDateTime(event.startsAt)}</span>
-                      </span>
-                      <EventStatusBadge status={event.status} />
+          <section aria-labelledby="yaklasan" className="space-y-3 lg:col-span-2">
+            <SectionHeading id="yaklasan" title="Yaklaşan etkinlikler" icon={<ENTITY_ICONS.event />} />
+            <SimpleDataTable
+              label="Yaklaşan etkinlikler"
+              minWidth={480}
+              stickyFirst
+              rows={data.upcoming}
+              rowKey="id"
+              empty={{ title: "Atanmış yaklaşan etkinlik yok." }}
+              columns={[
+                {
+                  key: "name",
+                  header: "Etkinlik",
+                  cell: (event) => (
+                    <Link href={REVIEW_ROUTES.event(event.id)} className={LIST_LINK}>
+                      {event.name}
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+                  ),
+                },
+                { key: "date", header: "Tarih", muted: true, cell: (event) => formatDateTime(event.startsAt) },
+                { key: "status", header: "Durum", cell: (event) => <EventStatusBadge status={event.status} /> },
+              ]}
+            />
+          </section>
         </div>
       )}
     </div>

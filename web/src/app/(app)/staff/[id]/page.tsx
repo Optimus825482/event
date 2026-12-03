@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { Badge } from "@/components/ui/badge";
+import { SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -36,11 +38,9 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <Link href="/staff" className="text-sm text-slate-400 hover:text-slate-200 hover:underline">
-          Personel listesi
-        </Link>
         <PageHeader
-          className="mt-2"
+          back={{ href: "/staff", label: "Personel listesi" }}
+          icon={<ENTITY_ICONS.staff className="text-cyan-400" />}
           title={detail.fullName}
           description={`Sicil ${detail.sicilNo} · ${STATUS_LABELS[detail.status]}${
             detail.status === "terminated" && detail.terminationReason ? ` (${detail.terminationReason})` : ""
@@ -50,17 +50,13 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
 
       {canEdit ? (
         <section aria-labelledby="edit-heading" className="space-y-3">
-          <h2 id="edit-heading" className="text-lg font-medium">
-            Bilgiler
-          </h2>
+          <SectionHeading id="edit-heading" title="Bilgiler" icon={<ENTITY_ICONS.staff />} />
           <StaffForm options={options} initial={detail} />
         </section>
       ) : null}
 
       <section aria-labelledby="status-heading" className="space-y-3">
-        <h2 id="status-heading" className="text-lg font-medium">
-          Durum
-        </h2>
+        <SectionHeading id="status-heading" title="Durum" icon={<ENTITY_ICONS.settings />} />
         <StaffStatusControls
           id={detail.id}
           status={detail.status}
@@ -72,19 +68,26 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
 
       {history.length > 0 ? (
         <section aria-labelledby="reviews-heading" className="space-y-3">
-          <h2 id="reviews-heading" className="text-lg font-medium">
-            Değerlendirme geçmişi
-          </h2>
-          <ul className="divide-y divide-slate-700 rounded-xl border border-slate-700 bg-slate-800/50">
-            {history.map((h) => (
-              <li key={`${h.eventId}-${h.completedAt}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-                <span className="text-sm">{h.eventName}</span>
-                <Badge variant="outline">
-                  {h.score} · {BAND_LABELS[h.band]}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          <SectionHeading id="reviews-heading" title="Değerlendirme geçmişi" icon={<SECTION_ICONS.reviews />} />
+          <SimpleDataTable
+            label="Değerlendirme geçmişi"
+            minWidth={360}
+            rows={history}
+            rowKey={(h) => `${h.eventId}-${h.completedAt}`}
+            columns={[
+              { key: "event", header: "Etkinlik", cell: (h) => h.eventName },
+              {
+                key: "score",
+                header: "Puan",
+                align: "right",
+                cell: (h) => (
+                  <Badge variant="outline">
+                    {h.score} · {BAND_LABELS[h.band]}
+                  </Badge>
+                ),
+              },
+            ]}
+          />
         </section>
       ) : null}
     </div>

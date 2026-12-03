@@ -1,8 +1,10 @@
-import { ArrowRight, Building2, LayoutGrid, Table2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { ACTION_ICONS, ENTITY_ICONS } from "@/components/ui/icons";
+import { SURFACE_INSET, SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize } from "@/features/auth/policy";
 
@@ -24,11 +26,11 @@ function DefinitionCard({
   return (
     <Link
       href={href}
-      className={`group flex min-w-0 flex-col rounded-xl border border-slate-700/70 bg-slate-900/60 p-5 transition-colors duration-200 ease-out-quint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 ${hover}`}
+      className={cn(SURFACE_INTERACTIVE, SURFACE_PADDING.md, "group flex min-w-0 flex-col", hover)}
     >
       <div className="mb-4 flex items-center justify-between">
         {icon}
-        <ArrowRight
+        <ACTION_ICONS.next
           aria-hidden
           className="size-5 text-slate-500 transition-colors duration-200 ease-out-quint group-hover:text-slate-300"
         />
@@ -49,11 +51,7 @@ export default async function DefinitionsPage() {
       <PageHeader
         title="Tanımlamalar"
         description="Departmanların ortak kullandığı tanımlar"
-        icon={
-          <div className="flex size-10 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-            <Table2 aria-hidden className="size-5" />
-          </div>
-        }
+        icon={<ENTITY_ICONS.definition className="text-amber-400" />}
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DefinitionCard
@@ -63,7 +61,7 @@ export default async function DefinitionsPage() {
           hover="hover:border-amber-500/50"
           icon={
             <div className="flex size-12 items-center justify-center rounded-xl bg-amber-500/20">
-              <LayoutGrid aria-hidden className="size-6 text-amber-400" />
+              <ENTITY_ICONS.table aria-hidden className="size-6 text-amber-400" />
             </div>
           }
         />
@@ -74,12 +72,12 @@ export default async function DefinitionsPage() {
           hover="hover:border-emerald-500/50"
           icon={
             <div className="flex size-12 items-center justify-center rounded-xl bg-emerald-500/20">
-              <Building2 aria-hidden className="size-6 text-emerald-400" />
+              <ENTITY_ICONS.venue aria-hidden className="size-6 text-emerald-400" />
             </div>
           }
         />
       </div>
-      <p className="mt-6 rounded-lg border border-slate-700/70 bg-slate-900/60 p-4 text-sm text-slate-400">
+      <p className={cn(SURFACE_INSET, SURFACE_PADDING.sm, "mt-6 text-sm text-slate-400")}>
         Masa tipi tanımlarını sistem yöneticisi yapar. Bir etkinlikte hangi masanın hangi tipte olacağını
         (sınıflandırmayı) etkinlik planlanırken Entertainment seçer; F&amp;B salon yerleşiminde bu tipleri kullanır.
       </p>

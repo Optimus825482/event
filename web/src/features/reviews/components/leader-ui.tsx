@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { EventStatus } from "@/domain/event-status";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { SURFACE, SURFACE_PADDING } from "@/components/ui/surface";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
 import { cn } from "@/lib/utils";
 import { TREND_LABELS, type Trend } from "../leader-stats";
@@ -33,7 +34,7 @@ export function LeaderStat({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
+    <div className={cn(SURFACE, SURFACE_PADDING.sm, "sm:p-4")}>
       <div className="flex items-center gap-3">
         {icon ? (
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400">
@@ -52,25 +53,21 @@ export function LeaderStat({
 
 export function EventStatusBadge({ status }: { status: string }) {
   const label = EVENT_STATUS_LABELS[status as EventStatus] ?? status;
-  return (
-    <Badge variant="outline" className="border-cyan-500/30 bg-cyan-500/10 text-cyan-300">
-      {label}
-    </Badge>
-  );
+  return <Badge variant="info">{label}</Badge>;
 }
 
-const BAND_TONE: Record<RatingBand, string> = {
-  very_bad: "border-red-500/30 bg-red-500/20 text-red-300",
-  bad: "border-orange-500/30 bg-orange-500/20 text-orange-300",
-  average: "border-amber-500/30 bg-amber-500/20 text-amber-300",
-  good: "border-cyan-500/30 bg-cyan-500/20 text-cyan-300",
-  successful: "border-emerald-500/30 bg-emerald-500/20 text-emerald-300",
-  excellent: "border-emerald-400/40 bg-emerald-500/25 text-emerald-200",
+const BAND_VARIANT: Record<RatingBand, "destructive" | "warning" | "info" | "success"> = {
+  very_bad: "destructive",
+  bad: "destructive",
+  average: "warning",
+  good: "info",
+  successful: "success",
+  excellent: "success",
 };
 
 export function ScoreBadge({ score, band }: { score: number; band: RatingBand }) {
   return (
-    <Badge variant="outline" className={cn(BAND_TONE[band])}>
+    <Badge variant={BAND_VARIANT[band]}>
       {score} · {BAND_LABELS[band]}
     </Badge>
   );
@@ -92,10 +89,14 @@ export function LeaderNoAccess() {
   );
 }
 
+/** Tablo hücresindeki ad bağlantısı (bağlantı yalnızca adı kapsar; satır eylemi ayrıca gösterilir). */
+export const LIST_LINK =
+  "rounded-sm hover:text-cyan-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";
+
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="mb-3 text-lg font-semibold text-white">{children}</h2>;
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-xl border border-slate-700 bg-slate-800/50 p-4", className)}>{children}</div>;
+  return <div className={cn(SURFACE, SURFACE_PADDING.md, className)}>{children}</div>;
 }

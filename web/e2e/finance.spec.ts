@@ -15,6 +15,9 @@ const toast = (page: Page, text: string) => page.locator('[aria-live="polite"]')
 const card = (page: Page, label: string) =>
   page.getByRole("region", { name: "Özet" }).locator("div", { has: page.getByText(label, { exact: true }) }).last();
 
+// Finans ekranı sekmelidir; ilgili sekme `?sekme=` ile doğrudan açılır.
+const financeUrl = (id: string, tab: "grafikler" | "fiyatlandirma" | "gelir-gider") => `/events/${id}/finance?sekme=${tab}`;
+
 async function priceRow(eventId: string) {
   return withDb((pool) =>
     pool.query<{ final_price: string; recommended_price: string }>(
@@ -39,7 +42,7 @@ test.describe("Finans", () => {
   });
 
   test("kalemler ve özet", async ({ page }) => {
-    await page.goto(`/events/${eventId}/finance`);
+    await page.goto(financeUrl(eventId, "gelir-gider"));
 
     await page.getByRole("button", { name: "Kalem ekle" }).click();
     let dialog = page.getByRole("dialog");
@@ -63,19 +66,23 @@ test.describe("Finans", () => {
     await dialog.getByRole("button", { name: "Kaydet" }).click();
     await expect(toast(page, "Kalem eklendi")).toBeVisible();
 
+    // Özet kartları Grafikler sekmesindedir.
+    await page.getByRole("tab", { name: "Grafikler" }).click();
     await expect(card(page, "Tahmini gider")).toContainText("₺100.000,00");
     await expect(card(page, "Tahmini diğer gelir")).toContainText("₺20.000,00");
 
+    await page.getByRole("tab", { name: "Gelir – Gider" }).click();
     await page.getByRole("button", { name: "Sahne sanatçısı kalemini düzenle" }).click();
     dialog = page.getByRole("dialog");
     await dialog.getByLabel(/^Gerçekleşen tutar/).fill("105000,50");
     await dialog.getByRole("button", { name: "Kaydet" }).click();
     await expect(toast(page, "Kalem güncellendi")).toBeVisible();
+    await page.getByRole("tab", { name: "Grafikler" }).click();
     await expect(card(page, "Gerçekleşen gider")).toContainText("₺105.000,50");
   });
 
   test("tavsiye hesaplanır ama kesin fiyatı doldurmaz", async ({ page }) => {
-    await page.goto(`/events/${eventId}/finance`);
+    await page.goto(financeUrl(eventId, "fiyatlandirma"));
     await page.getByLabel("Hedef kâr", { exact: true }).fill("20000");
     await page.getByRole("button", { name: "Planı kaydet" }).click();
     await expect(toast(page, "Plan kaydedildi")).toBeVisible();
@@ -93,7 +100,7 @@ test.describe("Finans", () => {
   });
 
   test("kesin fiyat kaydedilir ve yenilemede kalır", async ({ page }) => {
-    await page.goto(`/events/${eventId}/finance`);
+    await page.goto(financeUrl(eventId, "fiyatlandirma"));
     await page.getByLabel("Standart kesin fiyat").fill("13000");
     await page.getByRole("button", { name: "Fiyatları kaydet" }).click();
     await expect(toast(page, "Fiyatlar kaydedildi")).toBeVisible();
@@ -108,7 +115,7 @@ test.describe("Finans", () => {
   });
 
   test("geçersiz tutar kaydedilmez", async ({ page }) => {
-    await page.goto(`/events/${eventId}/finance`);
+    await page.goto(financeUrl(eventId, "fiyatlandirma"));
     await page.getByLabel("Standart kesin fiyat").fill("13.000,00");
     await page.getByRole("button", { name: "Fiyatları kaydet" }).click();
     await expect(page.getByText("Tutarı binlik ayırıcı olmadan yazın")).toBeVisible();

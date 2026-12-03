@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
+import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
+import { ENTITY_ICONS } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { db } from "@/db/client";
 import { EVENT_STATUSES } from "@/domain/event-status";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
-import { EventStatusBadge, formatDateTime, LeaderNoAccess } from "@/features/reviews/components/leader-ui";
+import { EventStatusBadge, formatDateTime, LeaderNoAccess, LIST_LINK } from "@/features/reviews/components/leader-ui";
 import { listLeaderEvents } from "@/features/reviews/leader-queries";
 import { canUseLeaderPanel } from "@/features/reviews/leader-scope";
 import { REVIEW_ROUTES } from "@/features/reviews/routes";
@@ -35,8 +36,12 @@ export default async function LeaderEventsPage({
   const events = await listLeaderEvents(db, actor, { search, status });
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="Etkinlikler" description="Ekibinizin görev aldığı etkinlikler" />
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        title="Etkinlikler"
+        description="Ekibinizin görev aldığı etkinlikler"
+        icon={<ENTITY_ICONS.event className="text-cyan-400" />}
+      />
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
           <label htmlFor="search" className="mb-1 block text-xs text-slate-400">
@@ -62,43 +67,49 @@ export default async function LeaderEventsPage({
             ))}
           </select>
         </div>
-        <Button type="submit" variant="outline">
-          Filtrele
-        </Button>
+        <ActionButton action="filter" type="submit" />
       </form>
 
       {events.length === 0 ? (
         <EmptyState
-          icon={<CalendarDays />}
+          icon={<ENTITY_ICONS.event />}
           title="Etkinlik bulunamadı"
           description="Kriterlere uyan atanmış etkinlik yok. Bir etkinlikte ekip kaptanı, şef ya da kısım sorumlusu olarak atandığınızda burada görünür."
         />
       ) : (
-        <ul className="space-y-3">
-          {events.map((event) => (
-            <li key={event.id}>
-              <Link
-                href={REVIEW_ROUTES.event(event.id)}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-800/50 p-4 transition-colors hover:border-cyan-500/40 hover:bg-slate-800 focus-visible:outline-2"
-              >
-                <div className="space-y-1">
-                  <p className="font-medium text-white">{event.name}</p>
-                  <p className="text-sm text-slate-400">
-                    {formatDateTime(event.startsAt)} · {event.teamCount} ekip · {event.memberCount} üye
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <EventStatusBadge status={event.status} />
-                  {event.reviewEnabled ? (
-                    <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-300">
-                      {event.completedCount}/{event.memberCount} değerlendirildi
-                    </Badge>
-                  ) : null}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <SimpleDataTable
+          label="Etkinlikler"
+          toolbar={<DataTableToolbar title="Etkinlikler" icon={<ENTITY_ICONS.event />} count={events.length} />}
+          minWidth={720}
+          stickyFirst
+          rows={events}
+          rowKey="id"
+          columns={[
+            {
+              key: "name",
+              header: "Etkinlik",
+              cell: (event) => (
+                <Link href={REVIEW_ROUTES.event(event.id)} className={LIST_LINK}>
+                  {event.name}
+                </Link>
+              ),
+            },
+            { key: "date", header: "Tarih", muted: true, cell: (event) => formatDateTime(event.startsAt) },
+            { key: "teams", header: "Ekip", numeric: true, hideBelow: "sm", cell: (event) => event.teamCount },
+            { key: "members", header: "Üye", numeric: true, hideBelow: "sm", cell: (event) => event.memberCount },
+            { key: "status", header: "Durum", cell: (event) => <EventStatusBadge status={event.status} /> },
+            {
+              key: "reviews",
+              header: "Değerlendirme",
+              cell: (event) =>
+                event.reviewEnabled ? (
+                  <Badge variant="warning">
+                    {event.completedCount}/{event.memberCount} değerlendirildi
+                  </Badge>
+                ) : null,
+            },
+          ]}
+        />
       )}
     </div>
   );

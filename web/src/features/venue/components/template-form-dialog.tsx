@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -99,12 +99,10 @@ export function TemplateFormDialog({
               </p>
             ) : null}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                Vazgeç
-              </Button>
-              <Button type="submit" disabled={pending}>
+              <ActionButton action="cancel" onClick={() => onOpenChange(false)} />
+              <ActionButton action="save" type="submit" disabled={pending}>
                 {submitLabel}
-              </Button>
+              </ActionButton>
             </div>
           </form>
         ) : null}

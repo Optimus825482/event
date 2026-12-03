@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TAB_BAR, tabLinkClass } from "@/components/ui/tab-styles";
 import { cn } from "@/lib/utils";
 import type { EventSection, EventSectionKey } from "../sections";
 
@@ -17,28 +18,20 @@ export function EventSectionNav({
 }) {
   if (sections.length < 2) return null;
   return (
-    <nav aria-label="Etkinlik bölümleri" className="max-w-full overflow-x-auto border-b border-border">
-      <ul className="flex w-max min-w-full gap-1">
-        {sections.map((section) => {
-          const current = section.key === active;
-          return (
-            <li key={section.key}>
-              <Link
-                href={section.href(eventId)}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "-mb-px block whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  current
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-                )}
-              >
-                {section.label}
-              </Link>
-            </li>
-          );
-        })}
+    <nav aria-label="Etkinlik bölümleri" className={cn("w-fit", TAB_BAR)}>
+      <ul className="flex w-max gap-1">
+        {sections.map(({ icon: Icon, ...section }) => (
+          <li key={section.key}>
+            <Link
+              href={section.href(eventId)}
+              aria-current={section.key === active ? "page" : undefined}
+              className={tabLinkClass(section.key === active)}
+            >
+              <Icon aria-hidden="true" />
+              {section.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

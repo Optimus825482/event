@@ -1,8 +1,9 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/actions";
 import * as React from "react";
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
-import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from "lucide-react";
+import { STATUS_ICONS } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 type ToastType = "success" | "error" | "warning" | "info";
@@ -114,10 +115,10 @@ function ToastItem({
   onRemove: (id: string) => void;
 }) {
   const icons = {
-    success: <CheckCircle2 className="w-5 h-5 text-emerald-400" />,
-    error: <AlertCircle className="w-5 h-5 text-red-400" />,
-    warning: <AlertTriangle className="w-5 h-5 text-amber-400" />,
-    info: <Info className="w-5 h-5 text-blue-400" />,
+    success: <STATUS_ICONS.success className="w-5 h-5 text-emerald-400" />,
+    error: <STATUS_ICONS.error className="w-5 h-5 text-red-400" />,
+    warning: <STATUS_ICONS.warning className="w-5 h-5 text-amber-400" />,
+    info: <STATUS_ICONS.info className="w-5 h-5 text-blue-400" />,
   };
 
   const bgColors = {
@@ -172,13 +173,7 @@ function ToastItem({
     >
       {icons[toast.type]}
       <p className="flex-1 text-sm text-white">{toast.message}</p>
-      <button
-        onClick={() => setIsExiting(true)}
-        className="p-1 rounded hover:bg-white/10 transition-colors"
-        aria-label="Kapat"
-      >
-        <X className="w-4 h-4 text-slate-400" />
-      </button>
+      <ActionButton action="close" iconOnly size="icon-sm" className="shrink-0" onClick={() => setIsExiting(true)} />
     </div>
   );
 }
