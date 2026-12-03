@@ -3,8 +3,9 @@
 import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/ui/actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { STATUS_ICONS } from "@/components/ui/icons";
 import { formatDate } from "@/lib/utils";
-import { PREVIEW_LEGEND, previewColor, TemplatePreview } from "./template-preview";
+import { PREVIEW_LEGEND, previewColor, TemplatePreview, TemplatePreviewStage } from "./template-preview";
 import type { TemplatePermissions, TemplateRow } from "./template-types";
 
 type Props = TemplatePermissions & {
@@ -35,18 +36,16 @@ export function TemplateDetailDialog({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 {template.name}
-                <Badge variant={template.isPublic ? "default" : "secondary"}>
+                <Badge variant={template.isPublic ? "info" : "secondary"}>
+                  {template.isPublic ? <STATUS_ICONS.published aria-hidden="true" /> : <STATUS_ICONS.locked aria-hidden="true" />}
                   {template.isPublic ? "Herkese açık" : "Özel"}
                 </Badge>
               </DialogTitle>
               <DialogDescription>{template.description ?? "Açıklama yok"}</DialogDescription>
             </DialogHeader>
-            <TemplatePreview
-              model={template.preview}
-              showLabels
-              title={`${template.name} yerleşim önizlemesi`}
-              className="aspect-[3/2] w-full rounded-md border border-slate-600"
-            />
+            <TemplatePreviewStage className="rounded-lg border border-white/[0.06]">
+              <TemplatePreview model={template.preview} showLabels title={`${template.name} yerleşim önizlemesi`} className="size-full" />
+            </TemplatePreviewStage>
             <ul className="flex flex-wrap gap-4 text-xs text-muted-foreground" aria-label="Gösterge">
               {PREVIEW_LEGEND.map((l) => (
                 <li key={l.kind} className="flex items-center gap-1">

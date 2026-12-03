@@ -1,6 +1,9 @@
+import { decorBounds, planTableBox, type Bounds } from "../plan-geometry";
+
 /**
  * Şablon önizlemesinin geometrisi (saf, tarayıcıdan bağımsız). Masa x/y değerleri MERKEZdir;
- * dekor öğelerinin x/y değerleri sol üst köşedir. Tanınmayan ek alanlar yok sayılır.
+ * dekor öğelerinin x/y değerleri sol üst köşedir. Masa kutusu 2B plan, 3B sahne ve krokilerle
+ * aynı kaynaktan (`plan-geometry`) gelir; tanınmayan ek alanlar yok sayılır.
  */
 
 export type PreviewTableInput = {
@@ -10,6 +13,10 @@ export type PreviewTableInput = {
   y: number;
   isLoca: boolean;
   isVip?: boolean;
+  /** Kayıtlı çizim boyutu (px); yoksa kapasiteden türetilir (2B planla aynı kural). */
+  size?: number | string | null;
+  /** Derece, saat yönü (loca kabini için). */
+  rotation?: number;
 };
 
 export type PreviewElementInput = {
@@ -45,6 +52,8 @@ export type PreviewTable = {
   rx: number;
   /** Locada yarı yükseklik (yuvarlak masada `rx` ile aynı). */
   ry: number;
+  /** Derece, saat yönü; yalnızca loca için anlamlıdır. */
+  rotation: number;
 };
 
 export type PreviewElement = {
@@ -61,6 +70,8 @@ export type PreviewElement = {
 
 export type TemplatePreviewModel = {
   viewBox: { x: number; y: number; width: number; height: number };
+  /** Salon tuvali (0,0 sol üst); çizim bu dikdörtgenin üzerine yapılır. */
+  canvas: { width: number; height: number };
   tables: PreviewTable[];
   elements: PreviewElement[];
   lines: PreviewLine[];
@@ -68,15 +79,7 @@ export type TemplatePreviewModel = {
   empty: boolean;
 };
 
-const MIN_RADIUS = 24;
-const MAX_RADIUS = 48;
 const PADDING = 40;
-
-/** Kapasiteyle büyüyen, sınırlı masa yarıçapı. */
-export function tableRadius(capacity: number): number {
-  const base = 22 + (Number.isFinite(capacity) ? capacity : 0) * 2;
-  return Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, base));
-}
 
 function finite(n: number, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
@@ -84,16 +87,23 @@ function finite(n: number, fallback: number): number {
 
 export function buildTemplatePreview(layout: PreviewLayoutInput): TemplatePreviewModel {
   const tables: PreviewTable[] = layout.tables.map((t, index) => {
-    const r = tableRadius(t.capacity);
     const kind: PreviewTableKind = t.isLoca ? "loca" : t.isVip === true ? "vip" : "standard";
+    // Kayıtlı `size` varsa o, yoksa kapasiteden türetilen boyut (2B planla aynı); şablonda masa şekli yoktur, yuvarlak çizilir.
+    const box = planTableBox({
+      shape: "round",
+      capacity: t.capacity,
+      isLoca: t.isLoca,
+      size: typeof t.size === "number" ? t.size : null,
+    });
     return {
       key: `t${index}`,
       label: t.label,
       kind,
       cx: finite(t.x, 0),
       cy: finite(t.y, 0),
-      rx: kind === "loca" ? r * 1.5 : r,
-      ry: kind === "loca" ? r * 0.9 : r,
+      rx: box.width / 2,
+      ry: box.height / 2,
+      rotation: kind === "loca" ? finite(t.rotation ?? 0, 0) : 0,
     };
   });
   const elements: PreviewElement[] = layout.decor.elements.map((e, index) => ({
@@ -108,23 +118,24 @@ export function buildTemplatePreview(layout: PreviewLayoutInput): TemplatePrevie
     color: e.color ?? null,
   }));
 
-  // Tuval her zaman görünür; taşan öğeler görünümü genişletir.
-  let minX = 0;
-  let minY = 0;
-  let maxX = Math.max(1, layout.decor.width);
-  let maxY = Math.max(1, layout.decor.height);
+  // Tuval her zaman görünür; taşan öğeler (döndürülmüşler dahil) görünümü genişletir.
+  const canvas = { width: Math.max(1, layout.decor.width), height: Math.max(1, layout.decor.height) };
+  const boxes: Bounds[] = [{ x: 0, y: 0, width: canvas.width, height: canvas.height }];
   for (const t of tables) {
-    minX = Math.min(minX, t.cx - t.rx);
-    minY = Math.min(minY, t.cy - t.ry);
-    maxX = Math.max(maxX, t.cx + t.rx);
-    maxY = Math.max(maxY, t.cy + t.ry);
+    const w = t.rx * 2;
+    const h = t.ry * 2;
+    const angle = (t.rotation * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const bw = w * cos + h * sin;
+    const bh = w * sin + h * cos;
+    boxes.push({ x: t.cx - bw / 2, y: t.cy - bh / 2, width: bw, height: bh });
   }
-  for (const e of elements) {
-    minX = Math.min(minX, e.x);
-    minY = Math.min(minY, e.y);
-    maxX = Math.max(maxX, e.x + e.width);
-    maxY = Math.max(maxY, e.y + e.height);
-  }
+  for (const e of elements) boxes.push(decorBounds(e));
+  const minX = Math.min(...boxes.map((b) => b.x));
+  const minY = Math.min(...boxes.map((b) => b.y));
+  const maxX = Math.max(...boxes.map((b) => b.x + b.width));
+  const maxY = Math.max(...boxes.map((b) => b.y + b.height));
 
   return {
     viewBox: {
@@ -133,6 +144,7 @@ export function buildTemplatePreview(layout: PreviewLayoutInput): TemplatePrevie
       width: maxX - minX + PADDING * 2,
       height: maxY - minY + PADDING * 2,
     },
+    canvas,
     tables,
     elements,
     lines: [...(layout.decor.lines ?? [])],

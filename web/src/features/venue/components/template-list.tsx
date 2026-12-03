@@ -21,7 +21,7 @@ import {
 import { countTemplateTabs, filterTemplates, type TemplateTab } from "./template-filter";
 import { TemplateDetailDialog } from "./template-detail-dialog";
 import { TemplateFormDialog, type TemplateFormValues } from "./template-form-dialog";
-import { TemplatePreview } from "./template-preview";
+import { TemplatePreview, TemplatePreviewStage } from "./template-preview";
 import type { TemplatePermissions, TemplateRow } from "./template-types";
 
 type Props = TemplatePermissions & { templates: TemplateRow[] };
@@ -133,29 +133,53 @@ export function TemplateList({ templates, canEdit, canDelete, canCreate }: Props
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {visible.map((t) => (
-            <li key={t.id}>
+            <li key={t.id} className="min-w-0">
               <button
                 type="button"
                 onClick={() => setDetail(t)}
                 aria-label={`${t.name} ayrıntıları`}
-                className={cn(SURFACE_INTERACTIVE, "block w-full overflow-hidden text-left")}
+                className={cn(SURFACE_INTERACTIVE, "flex h-full w-full flex-col overflow-hidden text-left")}
               >
-                <div className="relative bg-gradient-to-br from-slate-700 to-slate-600">
-                  <TemplatePreview model={t.preview} title={`${t.name} önizlemesi`} className="aspect-[3/2] w-full" />
-                  <Badge variant={t.isPublic ? "default" : "secondary"} className="absolute right-2 top-2">
-                    {t.isPublic ? "Herkese açık" : "Özel"}
-                  </Badge>
-                </div>
-                <div className="space-y-1 p-4">
-                  <h2 className="font-medium">{t.name}</h2>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{t.description ?? "Açıklama yok"}</p>
-                  <p className="text-sm">
-                    {t.tableCount} masa · {t.capacity} kişi · {t.usageCount} kez kullanıldı
-                  </p>
+                <TemplatePreviewStage className="border-b border-white/[0.06]">
+                  <TemplatePreview model={t.preview} title={`${t.name} önizlemesi`} className="size-full" />
+                </TemplatePreviewStage>
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="line-clamp-2 min-w-0 text-balance font-medium leading-snug">{t.name}</h2>
+                    {t.isPublic ? (
+                      <Badge variant="info">
+                        <STATUS_ICONS.published aria-hidden="true" />
+                        Herkese açık
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">
+                        <STATUS_ICONS.locked aria-hidden="true" />
+                        Özel
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{t.description ?? "Açıklama yok"}</p>
+                  <ul
+                    aria-label="Şablon özeti"
+                    className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-muted-foreground tabular-nums"
+                  >
+                    <li className="flex items-center gap-1.5">
+                      <ENTITY_ICONS.table aria-hidden="true" className="size-3.5" />
+                      {t.tableCount} masa
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <ENTITY_ICONS.team aria-hidden="true" className="size-3.5" />
+                      {t.capacity} kişi
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <ENTITY_ICONS.event aria-hidden="true" className="size-3.5" />
+                      {t.usageCount} kez kullanıldı
+                    </li>
+                  </ul>
                   {t.createdByName ? (
-                    <p className="text-xs text-muted-foreground">Oluşturan: {t.createdByName}</p>
+                    <p className="truncate text-xs text-muted-foreground">Oluşturan: {t.createdByName}</p>
                   ) : null}
                 </div>
               </button>
