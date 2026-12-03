@@ -18,6 +18,7 @@ import { EventSectionNav } from "@/features/events/components/event-section-nav"
 import { EVENT_STATUS_LABELS } from "@/features/events/labels";
 import { loadEventDetail } from "@/features/events/queries";
 import { visibleEventSections } from "@/features/events/sections";
+import { canOpenVenueEditor } from "@/features/venue/access";
 import { PlanningStagePanel } from "@/features/planning/components/stage-panel";
 import { loadPlanningPanel } from "@/features/planning/queries";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
@@ -95,6 +96,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                 <ActionButton action="open" size="sm" icon={<ENTITY_ICONS.invitation />} href={`/events/${event.id}/invitation`}>
                   Davetiye
                 </ActionButton>
+                {canOpenVenueEditor(actor) ? (
+                  <ActionButton action="open" size="sm" icon={<ENTITY_ICONS.venue />} href={`/events/${event.id}/venue`}>
+                    Masa yerleşimi
+                  </ActionButton>
+                ) : null}
                 <ActionButton action="open" size="sm" icon={<ENTITY_ICONS.checkIn />} href={`/check-in/${event.id}`}>
                   Check-in
                 </ActionButton>

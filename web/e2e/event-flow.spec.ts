@@ -15,8 +15,9 @@ test.describe("Etkinlik ve masa yerleşimi", () => {
     eventId = await createEvent(page, EVENT_NAME);
     await expect(page.getByText("Taslak", { exact: true })).toBeVisible();
 
-    // Masa yerleşimi editörüne etkinlik sayfasından bağlantı yoktur (F&B ekranından ya da sihirbazdan açılır); doğrudan gidilir.
-    await page.goto(`/events/${eventId}/venue`);
+    // Masa yerleşimi editörüne etkinlik sayfasındaki başlık bağlantısıyla gidilir.
+    await page.getByRole("link", { name: "Masa yerleşimi" }).click();
+    await page.waitForURL(new RegExp(`/events/${eventId}/venue$`));
     await expect(page.getByRole("heading", { name: "Masa yerleşimi", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Masa ekle" })).toBeVisible();
 
