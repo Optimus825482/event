@@ -8,7 +8,7 @@ import { ActionButton } from "@/components/ui/actions";
 import { NavIcon } from "@/components/layout/nav-icons";
 import { PageHeader } from "@/components/layout/page-header";
 import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
-import { SURFACE, SURFACE_INSET, SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
+import { SURFACE_INTERACTIVE, SURFACE_PADDING } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { authorize, can } from "@/features/auth/policy";
@@ -28,45 +28,6 @@ export const metadata: Metadata = { title: "MERIT FOOD & BEVERAGE | EventFlow" }
 const UPCOMING_LIMIT = 6;
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";
-
-type FlowStep = { title: string; description: string; href: string | null; action: string };
-
-/** F&B iş akışı şeridi: Yerleşim → Ekip/hiyerarşi → Değerlendirme → Rapor. */
-function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
-  return (
-    <section aria-labelledby="fnb-akis" className={cn(SURFACE, SURFACE_PADDING.md)}>
-      <SectionHeading id="fnb-akis" title="İş akışı" icon={<SECTION_ICONS.overview />} className="mb-4" />
-      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {steps.map((step, index) => (
-          <li key={step.title} className={cn(SURFACE_INSET, "flex min-w-0 flex-col p-4")}>
-            <div className="mb-2 flex min-w-0 items-center gap-2">
-              <span
-                aria-hidden
-                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-xs font-semibold text-cyan-300 ring-1 ring-cyan-400/25 tabular-nums"
-              >
-                {index + 1}
-              </span>
-              <h3 className="min-w-0 truncate font-medium text-white">{step.title}</h3>
-            </div>
-            <p className="flex-1 text-sm text-slate-400">{step.description}</p>
-            {step.href ? (
-              <Link
-                href={step.href}
-                className={cn(
-                  "mt-3 inline-flex min-h-9 items-center gap-1 self-start rounded-sm text-sm font-medium text-cyan-300 transition-colors duration-200 ease-out-quint hover:text-cyan-200",
-                  focusRing,
-                )}
-              >
-                {step.action}
-                <ACTION_ICONS.next aria-hidden className="size-4" />
-              </Link>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
 
 /** Sayaç kartı: ekip, şablonlar ve bekleyen değerlendirmelere hızlı erişim. */
 function LinkCard({
@@ -98,7 +59,7 @@ function LinkCard({
   );
 }
 
-/** F&B panosu: iş akışı, sayaçlar ve yaklaşan etkinliklerde eksik adımlar. */
+/** F&B panosu: sayaçlar ve yaklaşan etkinliklerde eksik adımlar. */
 export default async function FnbDashboardPage() {
   const actor = await requirePolicyActor();
   authorize(actor, "venues", "view");
@@ -114,34 +75,6 @@ export default async function FnbDashboardPage() {
   const canVenues = can(actor, "venues", "view");
   const teamHref = teamSectionTabs(actor)[0]?.href ?? null;
   const pendingReviews = reviewable ? countPendingReviewEvents(reviewable) : null;
-  const canReports = canStaff || reviewable !== null;
-
-  const steps: FlowStep[] = [
-    {
-      title: "Yerleşim",
-      description: "Etkinliğin salon planını çizin; masaları ve locaları yerleştirin.",
-      href: "/fnb/events",
-      action: "Etkinlik seç",
-    },
-    {
-      title: "Ekip ve hiyerarşi",
-      description: "Ekipleri kurun, kaptanları belirleyin, personeli masalara ve servis noktalarına atayın.",
-      href: access.canTeams ? "/fnb/events" : null,
-      action: "Etkinlik seç",
-    },
-    {
-      title: "Değerlendirme",
-      description: "Etkinlikten sonra kaptanlar ve şefler ekip üyelerini puanlar.",
-      href: reviewable ? REVIEW_ROUTES.reviews : null,
-      action: "Değerlendirmeler",
-    },
-    {
-      title: "Rapor",
-      description: "Takım özetini inceleyin, etkinliğin antetli PDF raporunu indirin.",
-      href: canReports ? REVIEW_ROUTES.reports : null,
-      action: "Raporlar",
-    },
-  ];
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-6">
@@ -152,7 +85,6 @@ export default async function FnbDashboardPage() {
         description="Salon yerleşimi, ekip organizasyonu ve değerlendirme hazırlıkları."
         icon={<NavIcon name="layout-dashboard" className="text-cyan-400" />}
       />
-      <FlowStrip steps={steps} />
 
       {teamHref || canVenues || canStaff || pendingReviews !== null ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

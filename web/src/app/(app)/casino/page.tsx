@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { SummaryTile } from "@/components/layout/summary-tile";
@@ -9,7 +8,7 @@ import { NavIcon } from "@/components/layout/nav-icons";
 import { PageHeader } from "@/components/layout/page-header";
 import { ACTION_ICONS, ENTITY_ICONS, SECTION_ICONS } from "@/components/ui/icons";
 import { DataTableToolbar, SimpleDataTable } from "@/components/ui/data-table";
-import { SURFACE, SURFACE_INTERACTIVE } from "@/components/ui/surface";
+import { SURFACE } from "@/components/ui/surface";
 import { db } from "@/db/client";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import { can } from "@/features/auth/policy";
@@ -32,34 +31,6 @@ const dateFormat = new Intl.DateTimeFormat("tr-TR", {
 
 const linkClass = actionLinkClass("open", { size: "sm" });
 
-/** Casino iş akışı: her adım ilgili ekrana götürür. */
-const FLOW_STEPS: { title: string; description: string; href: string; icon: ReactNode }[] = [
-  {
-    title: "Ayır",
-    description: "Etkinlikte Casino'ya ayrılan masaları görün, kullanılmayacak olanı bırakın.",
-    href: "/reservations",
-    icon: <SECTION_ICONS.cards aria-hidden className="size-4" />,
-  },
-  {
-    title: "Rezerve et",
-    description: "Ayrılan masalara misafir rezervasyonu girin ya da Excel'den içe aktarın.",
-    href: "/reservations",
-    icon: <ENTITY_ICONS.reservation aria-hidden className="size-4" />,
-  },
-  {
-    title: "Karşıla",
-    description: "Kapıda misafiri ad, telefon ya da kodla bulun ve masasına ulaştırın.",
-    href: "/casino/host",
-    icon: <ENTITY_ICONS.checkIn aria-hidden className="size-4" />,
-  },
-  {
-    title: "Raporla",
-    description: "Etkinlik sonunda antetli Casino raporunu PDF olarak indirin.",
-    href: "/casino/reports",
-    icon: <ENTITY_ICONS.report aria-hidden className="size-4" />,
-  },
-];
-
 const NO_COUNTS: CasinoEventCounts = { casinoTables: 0, activeReservations: 0, releasableTables: 0 };
 
 function Count({ label, value, tone }: { label: string; value: number; tone?: string }) {
@@ -71,7 +42,7 @@ function Count({ label, value, tone }: { label: string; value: number; tone?: st
   );
 }
 
-/** Casino panosu: iş akışı, etkinlik bazında masa/rezervasyon sayıları, bırakılabilir masalar ve karşılama. */
+/** Casino panosu: etkinlik bazında masa/rezervasyon sayıları, bırakılabilir masalar ve karşılama. */
 export default async function CasinoDashboardPage() {
   const actor = await requirePolicyActor();
   // Etkinlik verisi yalnızca `events:view` olanlara yüklenir; diğerlerinde kart ve liste gizlenir.
@@ -103,31 +74,6 @@ export default async function CasinoDashboardPage() {
         description="Yaklaşan etkinlikler, rezervasyonlar ve bırakılabilir masalar tek bakışta."
         icon={<NavIcon name="layout-dashboard" className="text-purple-400" />}
       />
-
-      <nav aria-label="Casino iş akışı">
-        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {FLOW_STEPS.map((step, index) => (
-            <li key={step.title} className="min-w-0">
-              <Link href={step.href} className={cn(SURFACE_INTERACTIVE, "group flex h-full min-w-0 items-start gap-3 p-4")}>
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/25">
-                  {step.icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <span className="text-xs font-medium text-purple-300 tabular-nums">{index + 1}</span>
-                    {step.title}
-                  </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-slate-400">{step.description}</span>
-                </span>
-                <ACTION_ICONS.next
-                  aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-slate-500 transition-colors duration-200 ease-out-quint group-hover:text-purple-300"
-                />
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </nav>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {upcoming && (
