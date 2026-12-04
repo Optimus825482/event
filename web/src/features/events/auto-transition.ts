@@ -4,6 +4,8 @@ import { eventTables, events, notifications, reservations, systemSettings } from
 import { ACTIVE_RESERVATION_STATUSES } from "@/domain/reservation-status";
 import { archiveEvent } from "@/features/archive/snapshot";
 import { flipNoShows } from "@/features/reservations/status-service";
+import { publish } from "@/features/realtime/publish";
+import { recordStatusTransition } from "./status-history";
 import { publishNotifications } from "@/features/notifications/publish";
 import { insertNotification, type NotificationRow } from "@/features/notifications/service";
 
@@ -46,6 +48,8 @@ async function startEvent(id: string, now: Date): Promise<NotificationRow | null
       .where(eq(events.id, id))
       .returning();
     if (!row) return null;
+    await recordStatusTransition(tx, { eventId: row.id, from: "published", to: "active", actorId: null });
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return insertNotification(tx, {
       type: "event_started",
       title: `Etkinlik başladı: ${row.name}`,
@@ -70,10 +74,12 @@ async function completeEvent(id: string, now: Date): Promise<NotificationRow | n
       .where(eq(events.id, id))
       .returning();
     if (!row) return null;
+    await recordStatusTransition(tx, { eventId: row.id, from: "active", to: "completed", actorId: null });
     // Girişi yapılmamış rezervasyonlar arşivden önce "gelmedi" olur; geç gelen kapıda yine içeri alınabilir.
     await flipNoShows(tx, row.id);
     // Sistem geçişinde aktör yok.
     await archiveEvent(tx, row.id, null);
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return insertNotification(tx, {
       type: "event_completed",
       title: `Etkinlik tamamlandı: ${row.name}`,

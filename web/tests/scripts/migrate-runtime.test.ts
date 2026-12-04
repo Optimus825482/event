@@ -165,7 +165,7 @@ describe("scripts/migrate.mjs çalışma zamanı migrator'ı", { timeout: 60_000
         const labels = await c.query<{ v: string }>(
           "select unnest(enum_range(null::user_role))::text as v",
         );
-        expect(labels.rows.map((r) => r.v)).toEqual(["admin", "user"]);
+        expect(labels.rows.map((r) => r.v)).toEqual(["admin", "user", "owner"]);
         const audiences = await c.query<{ title: string; audience: string }>(
           "select title, audience::text as audience from notifications order by title",
         );

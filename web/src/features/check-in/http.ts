@@ -2,6 +2,7 @@ import { z } from "zod";
 import { env } from "@/env";
 import { can } from "@/features/auth/policy";
 import { getActorFromHeaders } from "@/features/auth/session";
+import { isMonitorOnly } from "@/features/monitor/access";
 import { createAction, type ActionResult } from "@/lib/action";
 import { checkInActionDefs } from "./action-defs";
 import { CHECK_IN_BATCH_MAX } from "./schemas";
@@ -94,7 +95,7 @@ export async function handleCheckInPost(request: Request): Promise<Response> {
 
   const actor = await getActorFromHeaders(request.headers);
   if (!actor) return failure(401, "unauthenticated", "Oturum gerekli");
-  if (!can(actor, "check_in", "create")) {
+  if (isMonitorOnly(actor) || !can(actor, "check_in", "create")) {
     return failure(403, "forbidden", "Bu işlem için yetkiniz yok");
   }
 

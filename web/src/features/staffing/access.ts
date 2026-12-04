@@ -3,6 +3,7 @@ import type { Db, Tx } from "@/db/client";
 import { events } from "@/db/schema";
 import { authorize, type PolicyActor, type Verb } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { getEventOrThrow, type EventRow } from "@/features/events/service";
 import { DomainError } from "@/lib/action";
 import { mapStaffingDbError } from "./db-errors";
@@ -49,7 +50,11 @@ export async function withEventWrite<T>(
 ): Promise<T> {
   ensureStaffingAccess(actor, "edit");
   try {
-    return await db.transaction(async (tx) => work(tx, await lockEditableEvent(tx, actor, eventId)));
+    return await db.transaction(async (tx) => {
+      const result = await work(tx, await lockEditableEvent(tx, actor, eventId));
+      await publish(tx, { type: "staffing.changed", eventId });
+      return result;
+    });
   } catch (error) {
     throw mapStaffingDbError(error);
   }

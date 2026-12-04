@@ -19,10 +19,12 @@ import { mapArchiveWriteError } from "@/features/archive/errors";
 import { archiveEvent } from "@/features/archive/snapshot";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { getDefaultCurrency } from "@/features/settings/service";
 import { DomainError } from "@/lib/action";
 import { escapeLike } from "@/lib/identifiers";
 import { cancelEvent } from "./cancellation";
+import { recordStatusTransition } from "./status-history";
 import { EVENT_STATUS_LABELS } from "./labels";
 import type {
   ChangeEventStatusInput,
@@ -119,6 +121,7 @@ export async function updateEvent(db: Db, actor: Actor, input: UpdateEventInput)
       .where(eq(events.id, input.id))
       .returning();
     if (!row) throw new DomainError("not_found", NOT_FOUND);
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return row;
   });
 }
@@ -193,11 +196,13 @@ async function changeEventStatusTx(db: Db, actor: Actor, input: ChangeEventStatu
       .where(eq(events.id, input.id))
       .returning();
     if (!row) throw new DomainError("not_found", NOT_FOUND);
+    await recordStatusTransition(tx, { eventId: row.id, from: locked.status, to: input.status, actorId: actor.id });
     // Tamamlanma ile arşiv aynı işlemde yazılır; arşiv başarısızsa durum da değişmez.
     if (input.status === "completed") {
       await flipNoShows(tx, row.id);
       await archiveEvent(tx, row.id, actor.id);
     }
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return row;
   }, { isolationLevel: "repeatable read" });
 }

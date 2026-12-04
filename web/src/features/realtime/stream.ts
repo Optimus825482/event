@@ -6,6 +6,11 @@ import { ensureListening } from "./listener";
 
 export const MAX_STREAMS_PER_USER = 5;
 export const HEARTBEAT_MS = 25_000;
+/**
+ * Kalp atışı adlandırılmış olaydır: `EventSource` yorum satırlarını (`: ...`) JavaScript'e iletmez; istemci
+ * sessiz ölü bağlantıyı yalnızca `ping` olayını dinleyerek ayırt edebilir. `useEventStream` bu adı dinlemez.
+ */
+export const HEARTBEAT_FRAME = "event: ping\ndata: 1\n\n";
 /** İstemci kopunca EventSource'un yeniden denemeden önce beklediği süre. */
 export const RETRY_MS = 3_000;
 /** Okumayan (yavaş) istemcide kuyrukta bekleyebilecek en çok çerçeve; aşılırsa akış kapatılır. */
@@ -118,7 +123,7 @@ export async function openEventStream(request: Request, eventId: string): Promis
       write(`retry: ${RETRY_MS}\n: baglandi\n\n`);
       if (closed) return;
       unsubscribe = subscribe(eventId, (message) => write(frameOf(message)), { audiences: visibleAudiences(actor) });
-      timers.heartbeat = setInterval(() => write(": ping\n\n"), HEARTBEAT_MS);
+      timers.heartbeat = setInterval(() => write(HEARTBEAT_FRAME), HEARTBEAT_MS);
       timers.heartbeat.unref?.();
       request.signal.addEventListener("abort", onAbort, { once: true });
       if (request.signal.aborted) cleanup();

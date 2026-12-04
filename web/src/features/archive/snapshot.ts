@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import {
   type ArchiveDetails,
@@ -13,8 +13,21 @@ import {
   tickets,
 } from "@/db/schema";
 import { effectiveSellable, SALE_CATEGORIES, SALE_CATEGORY_LABELS } from "@/domain/seating";
+import type { StageSegment } from "@/domain/stage-segment";
+import { isCasinoCostItem } from "@/features/finance/constants";
 import { readFinanceCore } from "@/features/finance/core";
+// Yalnızca saf kurucular ve salt okunur sorgular: `features/monitor/snapshot` (events/service'e, o da bu dosyaya bağlanır)
+// buradan içe aktarılmaz; döngü oluşmasın diye.
+import { bucketGateEntries, gateWindow } from "@/features/monitor/gate-flow";
+import {
+  readGateEntries,
+  readStageTransitions,
+  readTableCheckIns,
+} from "@/features/monitor/queries";
+import { buildStageTimeline } from "@/features/monitor/stage-timeline";
+import { getSeatOccupancy } from "@/features/ticketing/occupancy";
 import { getSalesTotals } from "@/features/ticketing/stats";
+import { parseDecor } from "@/features/venue/schemas";
 import { DomainError } from "@/lib/action";
 
 /** `archivedAt` (zorunlu sütun) `archiveEvent`'te eklenir; anlık görüntü onu taşımaz. */
@@ -129,6 +142,96 @@ export async function gateBreakdown(tx: Executor, eventId: string): Promise<Arch
 }
 
 /**
+ * Rapordaki "beklenen Casino misafiri": iptal edilmemiş tüm rezervasyonların misafiri (`guestsExpected` ile aynı tanım).
+ * Tamamlanmada gelmeyenler `no_show` olur; etkin-durum sayımı (`readTableGuests`) onları düşürürdü. Anahtar masa kimliği.
+ */
+export async function readReportTableGuests(ex: Executor, eventId: string): Promise<Record<string, number>> {
+  const rows = await ex
+    .select({ tableId: reservations.tableId, n: sql<number>`coalesce(sum(${reservations.guestCount}), 0)::int` })
+    .from(reservations)
+    .where(and(eq(reservations.eventId, eventId), sql`${reservations.status} <> 'cancelled'`))
+    .groupBy(reservations.tableId);
+  return Object.fromEntries(rows.map((r) => [r.tableId, r.n]));
+}
+
+type FrozenTables = Pick<ArchiveDetails, "tables" | "canvas" | "channels">;
+
+/** Masa dökümü ve kanal özeti: satılan (kesilmiş bilet), Casino misafiri ve giriş sayıları masa başınadır. */
+async function tableBreakdown(tx: Executor, eventId: string, layoutDecor: unknown, revenue: string): Promise<FrozenTables> {
+  const rows = await tx
+    .select({
+      id: eventTables.id,
+      label: eventTables.label,
+      capacity: eventTables.capacity,
+      x: eventTables.x,
+      y: eventTables.y,
+      allocation: eventTables.allocation,
+    })
+    .from(eventTables)
+    .where(eq(eventTables.eventId, eventId))
+    .orderBy(asc(eventTables.label), asc(eventTables.id));
+  const occupancy = await getSeatOccupancy(tx, eventId);
+  const guests = await readReportTableGuests(tx, eventId);
+  const checkIns = await readTableCheckIns(tx, eventId);
+
+  const tables = rows.map((t) => ({
+    tableId: t.id,
+    label: t.label,
+    capacity: t.capacity,
+    x: t.x,
+    y: t.y,
+    allocation: t.allocation,
+    sold: occupancy.get(t.id)?.issued ?? 0,
+    casinoGuests: guests[t.id] ?? 0,
+    checkedIn: checkIns[t.id] ?? 0,
+  }));
+  const sum = (pick: (t: (typeof tables)[number]) => number, allocation?: "online" | "casino") =>
+    tables.filter((t) => allocation === undefined || t.allocation === allocation).reduce((n, t) => n + pick(t), 0);
+
+  const decor = parseDecor(layoutDecor);
+  return {
+    tables,
+    canvas: { width: decor.width, height: decor.height },
+    channels: [
+      { channel: "online", seats: sum((t) => t.sold, "online"), checkedIn: sum((t) => t.checkedIn, "online"), revenue },
+      // Casino masalarının geliri Casino payı olarak finansta tutulur; kanal satırında bilet geliri yoktur.
+      { channel: "casino", seats: sum((t) => t.casinoGuests), checkedIn: sum((t) => t.checkedIn, "casino"), revenue: "0.00" },
+    ],
+  };
+}
+
+/** Kapı girişleri, izleme anlık görüntüsüyle aynı pencerede 15 dakikalık dilimler. */
+async function frozenGateFlow(
+  tx: Executor,
+  eventId: string,
+  event: { startsAt: Date; endsAt: Date | null },
+  now: Date,
+): Promise<{ start: string; people: number }[]> {
+  const entries = await readGateEntries(tx, eventId);
+  const { from, to } = gateWindow(event.startsAt, event.endsAt, now);
+  return bucketGateEntries(entries, from, to);
+}
+
+/** Planlama ve durum eksenlerinin süreleri; tamamlanma geçişi arşivden önce yazıldığı için durum ekseni onu içerir. */
+async function frozenStageDurations(
+  tx: Executor,
+  event: typeof events.$inferSelect,
+  now: Date,
+): Promise<StageSegment[]> {
+  const transitions = await readStageTransitions(tx, event.id);
+  const timeline = buildStageTimeline({
+    createdAt: event.createdAt,
+    now,
+    stage: event.planningStage,
+    status: event.status,
+    stageChangedAt: event.stageChangedAt,
+    planningTransitions: transitions.planning,
+    statusTransitions: transitions.status,
+  });
+  return [...timeline.planning, ...timeline.status];
+}
+
+/**
  * Satış ayarlarının para birimi ile gelir getiren (bilet kesilmiş) siparişlerin para birimi aynı olmalı;
  * karışık para biriminde toplam anlamsızdır, sessizce yanlış arşiv yazmak yerine hata verilir.
  */
@@ -147,7 +250,7 @@ async function assertSingleCurrency(tx: Executor, eventId: string, settingsCurre
  * Etkinliğin anlık görüntüsünü kaynak tablolardan kurar; yalnızca okur. `revision`, `archivedAt` ve
  * `archivedBy` `archiveEvent`'indir. Para alanları kaynak dizgelerden aynen kopyalanır (aritmetik yok).
  */
-export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promise<ArchiveInsert> {
+export async function buildArchiveSnapshot(tx: Executor, eventId: string, now: Date = new Date()): Promise<ArchiveInsert> {
   const [event] = await tx.select().from(events).where(eq(events.id, eventId));
   if (!event) throw new DomainError("not_found", "Etkinlik bulunamadı");
   // Aynı işlem tek istemcide çalışır; eşzamanlı sorgu yerine sıralı beklenir.
@@ -160,6 +263,10 @@ export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promi
   const staffCount = await fnbStaffCount(tx, eventId);
   const teamCount = await activeTeamCount(tx, eventId);
   const gates = await gateBreakdown(tx, eventId);
+  // Sahibin raporu için dondurulan alanlar (mevcut sorgulardan sonra, aynı işlemde).
+  const frozenTables = await tableBreakdown(tx, eventId, event.layoutDecor, sales.revenue);
+  const gateFlow = await frozenGateFlow(tx, eventId, event, now);
+  const stageDurations = await frozenStageDurations(tx, event, now);
 
   const details: ArchiveDetails = {
     categories: SALE_CATEGORIES.map((category) => ({
@@ -174,9 +281,14 @@ export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promi
       label: i.label,
       estimatedAmount: i.estimatedAmount,
       actualAmount: i.actualAmount,
+      ...(isCasinoCostItem(i) ? { casinoCostItem: true } : {}),
     })),
     gates,
     teamCount,
+    ...frozenTables,
+    gateFlow,
+    stageDurations,
+    estimatedTicketRevenue: revenue.projectedTicket,
   };
 
   return {
@@ -207,8 +319,8 @@ export async function buildArchiveSnapshot(tx: Executor, eventId: string): Promi
 
 /** Anlık görüntüyü yazar; varsa `revision + 1` ile üzerine yazar. Durum denetimi çağırandadır. */
 export async function archiveEvent(tx: Tx, eventId: string, actorId: string | null): Promise<void> {
-  const snap = await buildArchiveSnapshot(tx, eventId);
   const now = new Date();
+  const snap = await buildArchiveSnapshot(tx, eventId, now);
   const values: Partial<ArchiveInsert> = { ...snap };
   delete values.eventId;
   await tx

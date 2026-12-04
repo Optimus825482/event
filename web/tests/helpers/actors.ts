@@ -94,6 +94,11 @@ export async function createLoginAccount(
   role: Role,
   input: { username: string; password: string; email?: string; name?: string },
 ): Promise<UserSummary> {
-  const memberships = role === "admin" ? [] : [{ department: "fnb" as const, level: "member" as const }];
+  const memberships = role !== "user" ? [] : [{ department: "fnb" as const, level: "member" as const }];
   return createLoginUser(db, admin, { ...input, role, memberships, permissions: [] });
+}
+
+/** `owner` rolü: yalnızca görüntüleme (OMS paneli); üyeliksiz ve izin satırsız. */
+export function ownerActor(o: Partial<Actor> = {}): Actor {
+  return build("owner", [], [], o);
 }

@@ -240,8 +240,8 @@ export async function updateUser(db: Db | Tx, actor: Actor, input: UpdateUserInp
     // Yazılacak yeni durum: verilmeyen kısım mevcut olandır (user için tavana göre budanır).
     let nextMemberships: Membership[] = [];
     let nextRows: PermissionRow[] = [];
-    if (role === "admin") {
-      // Sistem yöneticisine departman ya da izin atanmaz: verilirse reddedilir, yoksa eskiler temizlenir.
+    if (role !== "user") {
+      // Sistem yöneticisine ve sahibe departman ya da izin atanmaz: verilirse reddedilir, yoksa eskiler temizlenir.
       assertAccess(role, memberships ?? [], permissions ?? []);
     } else {
       nextMemberships = memberships ?? (await readMemberships(tx, id));
@@ -253,7 +253,7 @@ export async function updateUser(db: Db | Tx, actor: Actor, input: UpdateUserInp
     const defined = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
     if (Object.keys(defined).length > 0) await tx.update(users).set(defined).where(eq(users.id, id));
 
-    if (role === "admin") {
+    if (role !== "user") {
       await writeMemberships(tx, id, []);
       await writePermissions(tx, id, []);
     } else {

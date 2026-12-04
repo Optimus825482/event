@@ -18,8 +18,27 @@ const Scene3D = dynamic(() => import("./venue-3d-scene"), {
   ),
 });
 
+export type FloorPlan3DProps = FloorPlanViewProps & {
+  /** Telefon için güvenli 3B kip (bkz. `Venue3DSceneProps.lowPower`); verilmezse bugünkü davranış. */
+  lowPower?: boolean;
+  /** WebGL bağlamı kaybolunca çağrılır (ör. 2B krokiye dönmek için). */
+  onContextLost?: () => void;
+};
+
 /** Salt okunur alan planının 3B görünümü: seçili masa parlar ve halkayla işaretlenir, durum renkleri uygulanır. */
-export function FloorPlan3D({ plan, statuses, selectedId, disabledIds, colorByTable, outlinedIds, compact, height, ariaLabel }: FloorPlanViewProps) {
+export function FloorPlan3D({
+  plan,
+  statuses,
+  selectedId,
+  disabledIds,
+  colorByTable,
+  outlinedIds,
+  compact,
+  height,
+  ariaLabel,
+  lowPower,
+  onContextLost,
+}: FloorPlan3DProps) {
   const tables = useMemo(
     () => planToSceneTables(plan, { statuses, selectedId, disabledIds, colorByTable, outlinedIds }),
     [plan, statuses, selectedId, disabledIds, colorByTable, outlinedIds],
@@ -27,7 +46,15 @@ export function FloorPlan3D({ plan, statuses, selectedId, disabledIds, colorByTa
   const px = height ?? (compact ? 220 : 420);
   return (
     <div className="overflow-hidden rounded-lg border border-slate-700" style={{ height: px }}>
-      <Scene3D tables={tables} elements={plan.decor} lines={plan.lines} canvas={plan.canvas} ariaLabel={ariaLabel ? `${ariaLabel} (3B)` : "Alan planı (3B)"} />
+      <Scene3D
+        tables={tables}
+        elements={plan.decor}
+        lines={plan.lines}
+        canvas={plan.canvas}
+        ariaLabel={ariaLabel ? `${ariaLabel} (3B)` : "Alan planı (3B)"}
+        lowPower={lowPower}
+        onContextLost={onContextLost}
+      />
     </div>
   );
 }

@@ -41,6 +41,10 @@ export function keysToInvalidate(event: RealtimeEvent | "resync", eventId: strin
       return [realtimeKeys.orders(eventId), realtimeKeys.stats(eventId), realtimeKeys.seats(eventId)];
     case "sales.changed":
       return [realtimeKeys.sales(eventId), realtimeKeys.event(eventId), realtimeKeys.seats(eventId)];
+    case "finance.changed":
+    case "stage.changed":
+    case "staffing.changed":
+      return [realtimeKeys.event(eventId)];
     case "notification.created":
       return [realtimeKeys.notifications()];
   }

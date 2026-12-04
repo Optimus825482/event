@@ -8,9 +8,11 @@ import { ForbiddenError } from "@/features/auth/errors";
 import { authorize } from "@/features/auth/policy";
 import { inDepartment, isAdmin } from "@/features/auth/scope";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { bumpTotalReservations, publishReservationChange } from "@/features/reservations/internal";
 import { DomainError } from "@/lib/action";
 import { EVENT_STATUS_LABELS } from "./labels";
+import { recordStatusTransition } from "./status-history";
 import type { EventRow } from "./service";
 
 const NOT_FOUND = "Etkinlik bulunamadı";
@@ -146,6 +148,8 @@ export async function cancelEvent(
       .where(eq(events.id, locked.id))
       .returning();
     if (!row) throw new DomainError("not_found", NOT_FOUND);
+    await recordStatusTransition(tx, { eventId: row.id, from: locked.status, to: "cancelled", actorId: actor.id });
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return row;
   });
 }

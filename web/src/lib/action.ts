@@ -117,6 +117,9 @@ export function createAction(deps: ActionDeps) {
       try {
         const actor = await deps.getActor();
         if (!actor) return fail("unauthenticated", MESSAGES.unauthenticated);
+        // Salt-izleme rolü (owner) hiçbir sunucu eylemini çalıştıramaz: `view` kapılı eylemler de
+        // kişisel/operasyonel veri döner ya da yazar. OMS sunucu eylemi kullanmaz.
+        if (actor.role === "owner") throw new ForbiddenError();
 
         if (!opts.resource) authorize(actor, opts.module, opts.verb);
 

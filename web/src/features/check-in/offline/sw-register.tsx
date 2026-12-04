@@ -21,12 +21,16 @@ function staticAssetUrls(): string[] {
     });
 }
 
+const DEFAULT_WARM_PATHS: readonly string[] = ["/check-in"];
+
 /**
  * Service worker'ı kaydeder ve çevrimiçiyken kabuğu ısıtır: bu sayfanın HTML'i ve yüklenmiş statik
  * dosyalar (ilk yüklemede sayfa henüz worker tarafından denetlenmediği için kendiliğinden
  * önbelleğe girmez). Görünmez bileşen.
  */
-export function ServiceWorkerRegistrar() {
+export function ServiceWorkerRegistrar({ warmPaths = DEFAULT_WARM_PATHS }: { warmPaths?: readonly string[] }) {
+  // Dizi kimliği her çizimde değişebilir; efekt yalnızca içeriğe bağlı olsun.
+  const warmKey = warmPaths.join("|");
   useEffect(() => {
     if (!serviceWorkerEnabled() || !("serviceWorker" in navigator)) return;
     let cancelled = false;
@@ -37,13 +41,17 @@ export function ServiceWorkerRegistrar() {
         if (cancelled || !registration.active) return;
         registration.active.postMessage({
           type: "warm",
-          urls: [`${location.origin}${location.pathname}`, `${location.origin}/check-in`, ...staticAssetUrls()],
+          urls: [
+            `${location.origin}${location.pathname}`,
+            ...warmKey.split("|").map((path) => `${location.origin}${path}`),
+            ...staticAssetUrls(),
+          ],
         });
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [warmKey]);
   return null;
 }

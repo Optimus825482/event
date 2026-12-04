@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import type { Membership } from "@/features/auth/departments";
 import type { PermissionRow } from "@/features/auth/policy";
 import type { Role } from "@/features/auth/roles";
+import { OWNER_LABEL } from "@/components/layout/role-labels";
 import { accessSummary, effectivePermissions, MODULE_LABELS, VERB_FLAGS } from "../form-model";
 
 /**
@@ -20,14 +21,18 @@ export function EffectivePermissions({
 }) {
   const rows = effectivePermissions(role, memberships, permissions);
   const reviewsNeedStaff =
-    role !== "admin" &&
+    role === "user" &&
     rows.some((row) => row.module === "reviews") &&
     !memberships.some((m) => m.department === "fnb" && m.level !== "member");
 
   return (
     <div className="min-w-0 space-y-3">
       <p className="text-sm text-muted-foreground">
-        {role === "admin" ? "Sistem Yöneticisi · tüm yetkiler" : accessSummary(role, memberships)}
+        {role === "admin"
+          ? "Sistem Yöneticisi · tüm yetkiler"
+          : role === "owner"
+            ? `${OWNER_LABEL} · yalnızca görüntüleme`
+            : accessSummary(role, memberships)}
       </p>
       {rows.length > 0 ? (
         <div className="overflow-x-auto">

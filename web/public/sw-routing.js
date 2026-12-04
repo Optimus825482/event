@@ -8,13 +8,16 @@
  *
  * Önbelleğe alınanlar: içeriği karmalı statik varlıklar ve ikonlar (cache-first) ile yalnızca
  * `/check-in` ve `/check-in/<uuid>` gezinmeleri (network-first; HTML'de yalnızca etkinlik adı ve
- * toplam sayılar vardır, misafir listesi yoktur).
+ * toplam sayılar vardır, misafir listesi yoktur) ile OMS kabuğu (`/oms`, `/oms/e/<uuid>[/sekme]`).
  */
 (function (root) {
   var UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
   var SHELL_PATH = new RegExp("^/check-in(/" + UUID + ")?/?$");
-  var STATIC_PREFIXES = ["/_next/static/", "/icons/"];
-  var STATIC_FILES = ["/manifest.webmanifest"];
+  // OMS (salt-okunur izleme paneli) kabuğu: liste, etkinlik özeti ve dört sekme. HTML kişisel veri taşımaz;
+  // canlı veri /api/oms/* üzerinden gelir ve asla önbelleğe alınmaz.
+  var OMS_SHELL = new RegExp("^/oms(/e/" + UUID + "(/(salon|finans|asamalar|rapor))?)?/?$");
+  var STATIC_PREFIXES = ["/_next/static/", "/icons/", "/oms/icons/"];
+  var STATIC_FILES = ["/manifest.webmanifest", "/oms/manifest.webmanifest"];
 
   function header(headers, name) {
     if (!headers) return null;
@@ -55,7 +58,7 @@
     if (isStatic(path)) return "cache-first";
     if (input.mode === "navigate") {
       if (path === "/login" || path.indexOf("/login/") === 0) return "purge-shell";
-      if (SHELL_PATH.test(path)) return "network-first-shell";
+      if (SHELL_PATH.test(path) || OMS_SHELL.test(path)) return "network-first-shell";
     }
     return "bypass";
   }
@@ -71,7 +74,7 @@
     if (parsed.origin !== origin) return false;
     var path = parsed.pathname;
     if (path.indexOf("/_next/static/") === 0) return true;
-    return SHELL_PATH.test(path);
+    return SHELL_PATH.test(path) || OMS_SHELL.test(path);
   }
 
   root.efRouting = { decide: decide, isWarmable: isWarmable };

@@ -113,13 +113,16 @@ describe("kesin fiyat ve katsayı", () => {
     if (!r.success) expect(r.error.issues.map((i) => i.message)).toContain(message);
   });
 
-  it("satıştayken fiyat değişir ve sales.changed yayılır", async () => {
+  it("satıştayken fiyat değişir; sales.changed ve finance.changed yayılır", async () => {
     const event = await f.createEvent(db);
     await setStage(db, event.id, "on_sale");
     const ent = await persistActor(db, managerActor("entertainment"));
     await saveFinalPrices(db, ent, { eventId: event.id, prices: { standard: "900" } });
-    expect(publish).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(publish).mock.calls[0]?.[1]).toEqual({ type: "sales.changed", eventId: event.id });
+    expect(publish).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(publish).mock.calls.map((c) => c[1])).toEqual([
+      { type: "sales.changed", eventId: event.id },
+      { type: "finance.changed", eventId: event.id },
+    ]);
     expect((await getSeatPrices(db, event.id)).standard.finalPrice).toBe("900.00");
   });
 

@@ -92,6 +92,8 @@ export function can(
   resource?: PolicyResource,
 ): boolean {
   if (actor.role === "admin") return true;
+  // Sahip (OMS): yalnızca görüntüleme; departman kuralına hiç girmez, users/settings görünmez.
+  if (actor.role === "owner") return verb === "view" && !ADMIN_ONLY_MODULES.includes(module);
   return departmentAllows(actor, module, verb, resource);
 }
 

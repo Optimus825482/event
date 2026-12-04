@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, numeric, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 // drizzle-kit tsconfig yol takma adlarını çözmeyebilir; göreli içe aktarım.
-import type { SaleCategory } from "../../domain/seating";
+import type { SaleCategory, TableAllocation } from "../../domain/seating";
+import type { StageSegment } from "../../domain/stage-segment";
 import { users } from "./auth";
 import { currency, pk, timestamps, tstz } from "./columns";
 // `events.ts` de bu dosyadan `artists`'i alır; döngü yalnızca tembel `references(() => …)` içinde kullanılır.
@@ -16,10 +17,34 @@ export type ArchiveDetails = {
     label: string;
     estimatedAmount: string;
     actualAmount: string | null;
+    /** Plan tarafından yazılan otomatik "Casino maliyet payı" kalemi; yalnızca doğruysa yazılır. Rapor bunu gider saymaz. */
+    casinoCostItem?: boolean;
   }[];
   gates: { gate: number | null; tickets: number; reservations: number }[];
   /** Etkinliğin etkin ekip sayısı; eski arşiv kayıtlarında boş. */
   teamCount?: number | null;
+  // Sahibin raporu için tamamlanma anında dondurulan alanlar; eski arşivlerde yoktur (okuyan "kayıt yok" der).
+  /** Masa dökümü: yerleşim, tahsis, satılan, Casino misafiri, giriş. */
+  tables?: {
+    tableId: string;
+    label: string;
+    capacity: number;
+    x: number;
+    y: number;
+    allocation: TableAllocation;
+    sold: number;
+    casinoGuests: number;
+    checkedIn: number;
+  }[] | null;
+  /** Salon tuvali (`FloorPlanData.canvas`). */
+  canvas?: { width: number; height: number } | null;
+  channels?: { channel: "online" | "casino"; seats: number; checkedIn: number; revenue: string }[] | null;
+  /** Kapı girişleri, 15 dakikalık dilimler. */
+  gateFlow?: { start: string; people: number }[] | null;
+  /** Planlama ve durum eksenlerinde aşama süreleri. */
+  stageDurations?: StageSegment[] | null;
+  /** Öngörülen bilet geliri (finans ekranındaki "tahmini bilet"); tahmini net bundan türetilir. */
+  estimatedTicketRevenue?: string | null;
 };
 
 /** Sanatçı kaydı; `name_key` büyük harfe çevrilmiş, boşlukları sadeleştirilmiş addır. */

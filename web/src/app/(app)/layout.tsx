@@ -17,6 +17,7 @@ import { visibleNavGroups } from "@/features/auth/nav";
 import { requirePolicyActor } from "@/features/auth/permissions";
 import type { Actor } from "@/features/auth/session";
 import { can } from "@/features/auth/policy";
+import { operationRedirect } from "@/features/monitor/access";
 import { countUnread } from "@/features/notifications/service";
 import { currentSessionExpiry } from "@/features/users/current-session";
 import { getOwnAvatar } from "@/features/users/profile";
@@ -34,6 +35,8 @@ async function currentActorOrLogin(): Promise<Actor> {
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const actor = await currentActorOrLogin();
+  const target = operationRedirect(actor);
+  if (target) redirect(target);
   const nav = buildShellNav(visibleNavGroups(actor));
   const showBell = can(actor, "notifications", "view");
   const [unreadCount, avatarUrl, sessionExpiresAt] = await Promise.all([

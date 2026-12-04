@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/client";
 import { eventFinanceItems, events } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
+import { publish } from "@/features/realtime/publish";
 import type { Actor } from "@/features/auth/session";
 import { DomainError } from "@/lib/action";
 import { CASINO_COST_ITEM_NOTE, CATEGORIES_BY_DIRECTION, type FinanceBasis, type FinanceCategory, type FinanceSource } from "./constants";
@@ -104,6 +105,7 @@ export async function insertFinanceItem(
     })
     .returning();
   if (!row) throw new Error("finans kalemi eklenemedi");
+  await publish(tx, { type: "finance.changed", eventId: input.eventId });
   return row;
 }
 
@@ -147,6 +149,7 @@ export async function patchFinanceItem(tx: Tx, input: PatchInput, onlySource?: F
     .where(eq(eventFinanceItems.id, input.id))
     .returning();
   if (!row) throw new DomainError("not_found", ITEM_NOT_FOUND);
+  await publish(tx, { type: "finance.changed", eventId: found.eventId });
   return row;
 }
 
@@ -170,6 +173,7 @@ export async function removeFinanceItem(
     .where(eq(eventFinanceItems.id, id))
     .returning({ id: eventFinanceItems.id, eventId: eventFinanceItems.eventId });
   if (!row) throw new DomainError("not_found", ITEM_NOT_FOUND);
+  await publish(tx, { type: "finance.changed", eventId: found.eventId });
   return row;
 }
 

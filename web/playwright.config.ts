@@ -50,6 +50,12 @@ export default defineConfig({
   projects: [
     { name: "chromium", testIgnore: OFFLINE_SPECS, use: { ...devices["Desktop Chrome"] } },
     {
+      // OMS (izleme paneli) iPhone görünümü: aynı spec'ler `chromium` projesinde masaüstünde koşar.
+      name: "oms-iphone",
+      testMatch: "**/oms-*.spec.ts",
+      use: { ...devices["iPhone 13"], browserName: "chromium" },
+    },
+    {
       // Çevrimdışı yığın (service worker, IndexedDB kuyruğu, kamera): yalnızca üretim derlemesinde çalışır.
       name: "offline",
       testMatch: OFFLINE_SPECS,

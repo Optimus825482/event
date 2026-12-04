@@ -39,6 +39,7 @@ export async function saveCoefficients(db: Db, actor: Actor, input: Coefficients
           set: { coefficient, updatedAt: new Date() },
         });
     }
+    await publish(tx, { type: "finance.changed", eventId: input.eventId });
   });
 }
 
@@ -72,6 +73,7 @@ export async function saveFinalPrices(db: Db, actor: Actor, input: FinalPricesIn
         });
     }
     await publish(tx, { type: "sales.changed", eventId: input.eventId });
+    await publish(tx, { type: "finance.changed", eventId: input.eventId });
   });
 }
 
