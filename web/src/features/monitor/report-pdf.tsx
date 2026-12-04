@@ -12,12 +12,15 @@ import type { MonitorReport } from "./report";
 import {
   bucketClock,
   channelLabel,
+  estimatesAvailable,
+  fitGateFlow,
   formatFraction,
   formatMoment,
   groupSegments,
   INTERIM_NOTE,
   isTerminalSegment,
   kindLabel,
+  NO_ESTIMATE,
   NO_RECORD,
   peakBucket,
   share,
@@ -45,6 +48,8 @@ const LOSS = "#B42318";
 const WARN_BG = "#FFF6E5";
 
 const CONTENT_WIDTH = 595.28 - 80; // A4 genişliği − yatay dolgu
+/** Sayfaya sığan en çok kapı dilimi (en az ~1,5 pt çubuk); fazlası birleştirilir. */
+const GATE_MAX_SLOTS = 200;
 
 const styles = StyleSheet.create({
   page: { paddingTop: 36, paddingHorizontal: 40, paddingBottom: 64, fontFamily: FONT_FAMILY, fontSize: 8.5, color: INK, lineHeight: 1.35 },
@@ -88,7 +93,7 @@ const money = (amount: string, currency: string): string => `${formatAmount(amou
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHead} wrap={false}>
+      <View style={styles.sectionHead} wrap={false} minPresenceAhead={80}>
         <View style={styles.sectionBar} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
@@ -173,21 +178,21 @@ function Legend({ color, entries }: { color: string; entries: string[] }) {
   );
 }
 
-function Slices({ title, slices, currency, color }: { title: string; slices: MonitorReport["profitLoss"]["income"]; currency: string; color: string }) {
-  const max = Math.max(0, ...slices.flatMap((s) => [chartNumber(s.estimated), s.actual === null ? 0 : chartNumber(s.actual)]));
+function Slices({ title, slices, currency, color, estimates }: { title: string; slices: MonitorReport["profitLoss"]["income"]; currency: string; color: string; estimates: boolean }) {
+  const max = Math.max(0, ...slices.flatMap((s) => [estimates ? chartNumber(s.estimated) : 0, s.actual === null ? 0 : chartNumber(s.actual)]));
   return (
     <View>
-      <Text style={styles.sub}>{title}</Text>
+      <Text style={styles.sub} minPresenceAhead={50}>{title}</Text>
       {slices.length === 0 ? (
         <Text style={styles.empty}>Kalem yok</Text>
       ) : (
         <>
-          <Legend color={color} entries={["Tahmini", "Gerçekleşen"]} />
+          {estimates ? <Legend color={color} entries={["Tahmini", "Gerçekleşen"]} /> : <Text style={styles.note}>{NO_ESTIMATE}</Text>}
           {slices.map((s) => (
             <View key={s.key} wrap={false}>
-              <BarRow label={s.label} value={money(s.estimated, currency)} fraction={share(chartNumber(s.estimated), max)} color={color} hollow />
+              {estimates ? <BarRow label={s.label} value={money(s.estimated, currency)} fraction={share(chartNumber(s.estimated), max)} color={color} hollow /> : null}
               <BarRow
-                label=""
+                label={estimates ? "" : s.label}
                 value={s.actual === null ? "Girilmedi" : money(s.actual, currency)}
                 fraction={s.actual === null ? 0 : share(chartNumber(s.actual), max)}
                 color={color}
@@ -200,8 +205,9 @@ function Slices({ title, slices, currency, color }: { title: string; slices: Mon
   );
 }
 
-function GateFlow({ flow }: { flow: NonNullable<MonitorReport["gateFlow"]> }) {
-  if (flow.length === 0) return <Text style={styles.empty}>Kapı girişi kaydı yok.</Text>;
+function GateFlow({ flow: raw }: { flow: NonNullable<MonitorReport["gateFlow"]> }) {
+  if (raw.length === 0) return <Text style={styles.empty}>Kapı girişi kaydı yok.</Text>;
+  const { buckets: flow, minutes } = fitGateFlow(raw, GATE_MAX_SLOTS);
   const max = Math.max(1, ...flow.map((b) => b.people));
   const h = 70;
   const gap = 1;
@@ -224,7 +230,7 @@ function GateFlow({ flow }: { flow: NonNullable<MonitorReport["gateFlow"]> }) {
           </Text>
         ))}
       </View>
-      {peak ? <Text style={styles.note}>En yoğun 15 dakika: {bucketClock(peak.start)}, {peak.people} kişi.</Text> : null}
+      {peak ? <Text style={styles.note}>Dilim: {minutes} dk. En yoğun dilim: {bucketClock(peak.start)}, {peak.people} kişi.</Text> : null}
     </View>
   );
 }
@@ -257,8 +263,9 @@ function Floor({ floor }: { floor: NonNullable<MonitorReport["floor"]> }) {
   );
 }
 
-function ReportDocument({ report }: { report: MonitorReport }) {
+export function ReportDocument({ report }: { report: MonitorReport }) {
   const { event, summary, attendance, sales, profitLoss, budgetVariance, casino } = report;
+  const estimates = estimatesAvailable(report);
   const cur = event.currency;
   const interim = report.kind === "interim";
   const segments = report.stageDurations === null ? null : groupSegments(report.stageDurations);
@@ -293,7 +300,7 @@ function ReportDocument({ report }: { report: MonitorReport }) {
             <Card
               label="Net (gerçekleşen)"
               value={money(summary.netActual, cur)}
-              hint={`Tahmini ${money(summary.netEstimated, cur)}`}
+              hint={estimates ? `Tahmini ${money(summary.netEstimated, cur)}` : NO_ESTIMATE}
               negative={isNegativeAmount(summary.netActual)}
             />
           </View>
@@ -366,11 +373,11 @@ function ReportDocument({ report }: { report: MonitorReport }) {
         </Section>
 
         <Section title="Finans">
-          <Slices title="Gelir kırılımı" slices={profitLoss.income} currency={cur} color={INCOME} />
-          <Slices title="Gider kırılımı" slices={profitLoss.expense} currency={cur} color={EXPENSE} />
+          <Slices title="Gelir kırılımı" slices={profitLoss.income} currency={cur} color={INCOME} estimates={estimates} />
+          <Slices title="Gider kırılımı" slices={profitLoss.expense} currency={cur} color={EXPENSE} estimates={estimates} />
           <View style={[styles.cards, { marginTop: 8 }]}>
             <Card label="Net (gerçekleşen)" value={money(profitLoss.net, cur)} negative={isNegativeAmount(profitLoss.net)} />
-            <Card label="Net (tahmini)" value={money(summary.netEstimated, cur)} negative={isNegativeAmount(summary.netEstimated)} />
+            <Card label="Net (tahmini)" value={estimates ? money(summary.netEstimated, cur) : NO_ESTIMATE} negative={estimates && isNegativeAmount(summary.netEstimated)} />
             <Card label="Casino payı" value={money(casino.share, cur)} hint={`${casino.seats} koltuk, ${casino.guests} misafir`} />
           </View>
           <Text style={styles.sub}>Bütçe sapması (gerçekleşen − tahmini)</Text>
@@ -386,9 +393,9 @@ function ReportDocument({ report }: { report: MonitorReport }) {
               ]}
               rows={budgetVariance.map((b) => [
                 b.label,
-                money(b.estimated, cur),
+                estimates ? money(b.estimated, cur) : NO_ESTIMATE,
                 b.actual === null ? "Girilmedi" : money(b.actual, cur),
-                b.variance === null ? "—" : money(b.variance, cur),
+                estimates && b.variance !== null ? money(b.variance, cur) : "—",
               ])}
             />
           )}

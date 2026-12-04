@@ -5,6 +5,11 @@ import { reportFixture } from "../../helpers/monitor-report-fixture";
 const mocks = vi.hoisted(() => ({ monitorActorFromRequest: vi.fn(), getMonitorReport: vi.fn() }));
 
 vi.mock("@/features/monitor/access", () => ({ monitorActorFromRequest: mocks.monitorActorFromRequest }));
+const render = vi.hoisted(() => ({ fail: false }));
+vi.mock("@/features/monitor/report-pdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/monitor/report-pdf")>();
+  return { ...actual, renderMonitorReportPdf: (r: Parameters<typeof actual.renderMonitorReportPdf>[0]) => (render.fail ? Promise.reject(new Error("render")) : actual.renderMonitorReportPdf(r)) };
+});
 vi.mock("@/features/monitor/report", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/monitor/report")>()),
   getMonitorReport: mocks.getMonitorReport,
@@ -69,6 +74,15 @@ describe("GET /api/oms/events/[eventId]/report.pdf", () => {
     const denied = Response.json({ message: "Oturum gerekli" }, { status: 401 });
     mocks.monitorActorFromRequest.mockResolvedValue(denied);
     expect(await call(ID)).toBe(denied);
+  });
+
+  it("renderer hata verirse 500 JSON, no-store", async () => {
+    mocks.getMonitorReport.mockResolvedValue(reportFixture());
+    render.fail = true;
+    const res = await call(ID);
+    expect(res.status).toBe(500);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ message: "PDF oluşturulamadı" });
   });
 
   it("yalnızca GET dışa açılır", async () => {

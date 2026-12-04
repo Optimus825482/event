@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShareReportButton } from "@/features/monitor/components/share-report-button";
 
@@ -69,5 +69,29 @@ describe("ShareReportButton", () => {
     view();
     expect(await screen.findByRole("alert")).toHaveTextContent("PDF hazırlanamadı");
     expect(screen.getByRole("button")).toHaveTextContent("Yeniden dene");
+  });
+});
+
+describe("ShareReportButton yarış", () => {
+  it("aborted/yarışta geçersiz kalan çekim tutulan dosyayı ezmez", async () => {
+    vi.useFakeTimers();
+    const resolvers: ((r: Response) => void)[] = [];
+    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((res) => resolvers.push(res)));
+    render(<ShareReportButton eventId="E1" fileName="a.pdf" title="t" version="v1" generatedAt="2026-12-04T10:00:00.000Z" />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60_000 + 10); });
+    expect(resolvers).toHaveLength(2);
+    await act(async () => {
+      resolvers[1]!(new Response("NEWPDF"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      resolvers[0]!(new Response("old"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "PDF paylaş" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    const arg = share.mock.calls[0]![0] as { files: File[] };
+    expect(arg.files[0]!.size).toBe(6);
+    vi.useRealTimers();
   });
 });
