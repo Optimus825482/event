@@ -27,6 +27,12 @@ describe("summaryIndicators", () => {
     expect(find(monitorFixture({ sales: { curve: { points: [{ day: "2026-12-04", cumulative: 120, target: 120 }] } } }), "occupancy")!.delta).toBe("hedefte");
   });
 
+  it("doluluk farkı eğri kaynağından: koltuk sayısı değil bilet eğrisi", () => {
+    // occupancy.sold (koltuk) eğriyle çelişse bile fark eğrinin kendi cumulative - target değeridir.
+    const m = monitorFixture({ occupancy: { sold: 999 }, sales: { curve: { points: [{ day: "2026-12-04", cumulative: 90, target: 100 }] } } });
+    expect(find(m, "occupancy")!.delta).toBe("hedefin 10 altında");
+  });
+
   it("zarar kırmızı ton", () => {
     const i = find(monitorFixture({ finance: { revenue: { estimatedNet: "-10.00" } } }), "profit")!;
     expect(i.tone).toBe("bad");
@@ -36,6 +42,18 @@ describe("summaryIndicators", () => {
   it("kâr: hedef farkı, hedef 0 ise fark yok", () => {
     expect(sp(find(monitorFixture(), "profit")!.delta)).toBe("hedef ₺200 B");
     expect(find(monitorFixture({ finance: { targetProfit: "0.00" } }), "profit")!.delta).toBeNull();
+  });
+
+  it("kâr tonu para karşılaştırmasıdır (kuruş): kayan nokta yanıltmaz", () => {
+    // Number ile 9007199254740993 === 9007199254740992 olurdu; kuruş hassasiyeti net < hedef demektir.
+    const warn = find(monitorFixture({ finance: { revenue: { estimatedNet: "90071992547409.92" }, targetProfit: "90071992547409.93" } }), "profit")!;
+    expect(warn.tone).toBe("warn");
+    const good = find(monitorFixture({ finance: { revenue: { estimatedNet: "90071992547409.93" }, targetProfit: "90071992547409.93" } }), "profit")!;
+    expect(good.tone).toBe("good");
+    expect(find(monitorFixture({ finance: { revenue: { estimatedNet: "-0.01" }, targetProfit: "0.00" } }), "profit")!.tone).toBe("bad");
+    expect(find(monitorFixture({ finance: { revenue: { estimatedNet: "-5.00" }, targetProfit: "100.00" } }), "profit")!.tone).toBe("bad");
+    expect(find(monitorFixture({ finance: { revenue: { estimatedNet: "5.00" }, targetProfit: "0.00" } }), "profit")!.delta).toBeNull();
+    expect(find(monitorFixture({ finance: { revenue: { estimatedNet: "5.00" }, targetProfit: "0.01" } }), "profit")!.delta).not.toBeNull();
   });
 
   it("veri yoksa tire", () => {

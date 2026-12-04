@@ -38,7 +38,9 @@ export function OmsEventChrome({ eventId, children }: { eventId: string; childre
   const { monitor, status, lastUpdatedAt } = useEventMonitor();
   const active = activeTabFor(pathname, eventId);
   const startsAt = monitor?.event.startsAt;
-  const subtitle = useMemo(() => (startsAt ? subtitleFor(startsAt) : undefined), [startsAt]);
+  // Geri sayım her anlık görüntü güncellemesinde yeniden hesaplanır (gece yarısı geçişi için zamanlayıcı gerekmez).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const subtitle = useMemo(() => (startsAt ? subtitleFor(startsAt) : undefined), [startsAt, lastUpdatedAt]);
   return (
     <OmsShell
       topBar={

@@ -27,10 +27,10 @@ export function AttentionStrip({ items, eventId }: { items: AttentionItem[]; eve
     <section aria-label="Dikkat" className="flex min-w-0 flex-col gap-2">
       <h2 className="text-sm font-semibold text-muted-foreground">Dikkat · {items.length}</h2>
       <ul className="flex flex-col gap-2">
-        {sorted.map((item) => {
+        {sorted.map((item, index) => {
           const { Icon, label, className } = LEVEL[item.level];
           return (
-            <li key={`${item.code}-${item.tab}`}>
+            <li key={`${item.code}-${item.tab}-${item.message}-${index}`}>
               <Link
                 href={omsHref(eventId, item.tab)}
                 className={cn(

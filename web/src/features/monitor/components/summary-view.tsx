@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/layout/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { summaryIndicators, type IndicatorTone, type SummaryIndicator } from "../summary";
@@ -62,16 +64,23 @@ function IndicatorCard({ indicator }: { indicator: SummaryIndicator }) {
   );
 }
 
-/** Canlı kapı akışı: son 15 dakikadaki giriş sayısı ve kısa dilim çubukları. */
-function GateFlow({ flow }: { flow: { start: string; people: number }[] }) {
+const BUCKET_MS = 15 * 60_000;
+
+/**
+ * Canlı kapı akışı. "son 15 dk" = bitmiş son 15 dakikalık dilim (içinde olunan kısmi dilim her sınırdan sonra
+ * ~0 görünürdü). Henüz bitmiş dilim yoksa sıfır yerine tire. Çubuklar son 8 dilimi (kısmi dahil) çizer.
+ */
+function GateFlow({ flow, now }: { flow: { start: string; people: number }[]; now: string }) {
   const recent = flow.slice(-8);
   const max = Math.max(1, ...recent.map((b) => b.people));
-  const last = flow.at(-1)?.people ?? 0;
+  const nowMs = Date.parse(now);
+  const complete = flow.filter((b) => Date.parse(b.start) + BUCKET_MS <= nowMs).at(-1);
+  const last = complete ? `${complete.people} kişi` : "—";
   return (
     <div data-testid="oms-gate-flow" className="flex min-w-0 items-end justify-between gap-4 rounded-xl bg-card p-4 ring-1 ring-white/10">
       <p className="text-sm tabular-nums">
         <span className="text-muted-foreground">son 15 dk: </span>
-        <span className="font-semibold">{last} kişi</span>
+        <span className="font-semibold">{last}</span>
       </p>
       <div role="img" aria-label={`Son ${recent.length} dilimde girişler`} className="flex h-10 items-end gap-1">
         {recent.map((b) => (
@@ -105,12 +114,28 @@ const NOTICE: Partial<Record<string, string>> = { cancelled: "Etkinlik iptal edi
 
 /** Özet ekranı: dikkat → beş gösterge → planlama aşaması. Masaüstünde 12 kolon (4 + 8, aşama çizgisi tam satır). */
 export function SummaryView() {
-  const { monitor } = useEventMonitor();
+  const { monitor, isError, refresh } = useEventMonitor();
+  if (!monitor && isError) {
+    return (
+      <div className="lg:col-span-12">
+        <EmptyState
+          title="Özet alınamadı"
+          description="Bağlantı kurulamadı. Birazdan yeniden deneyin."
+          action={
+            <Button variant="neutral" onClick={refresh}>
+              Yeniden dene
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
   if (!monitor) return <Loading />;
   const indicators = summaryIndicators(monitor);
   const notice = NOTICE[monitor.event.status];
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:col-span-12 lg:grid lg:grid-cols-12 lg:content-start lg:gap-6">
+      <h2 className="min-w-0 break-words text-xl font-semibold leading-tight lg:col-span-12">{monitor.event.name}</h2>
       <div className="min-w-0 lg:col-span-4">
         {notice ? (
           <section aria-label="Durum" className="flex min-h-14 items-center rounded-xl bg-secondary px-4 py-3">
@@ -126,7 +151,7 @@ export function SummaryView() {
             <IndicatorCard key={i.key} indicator={i} />
           ))}
         </div>
-        {monitor.event.isLive && <GateFlow flow={monitor.gate.flow} />}
+        {monitor.event.isLive && <GateFlow flow={monitor.gate.flow} now={monitor.generatedAt} />}
       </div>
       <section aria-label="Planlama" className="min-w-0 rounded-xl bg-card p-4 ring-1 ring-white/10 lg:col-span-12">
         <StageLine stage={monitor.event.stage} />

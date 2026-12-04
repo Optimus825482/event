@@ -1,5 +1,6 @@
 // Özet ekranı göstergeleri (saf): anlık görüntüden sahibin ilk bakışta okuyacağı beş rakamı çıkarır.
 import { formatRate, isNegativeAmount } from "@/features/archive/format";
+import { toCents } from "@/features/archive/money";
 import { dateToZonedWallClock } from "@/lib/time-zone";
 import { ATTENTION_THRESHOLDS } from "./attention";
 import { formatCompactMoney } from "./format";
@@ -27,7 +28,8 @@ function occupancy(m: EventMonitor): SummaryIndicator {
   const last = m.sales.curve.points.at(-1);
   let delta: string | null = null;
   if (last) {
-    const diff = m.occupancy.sold - last.target;
+    // Satış hızı kartıyla aynı kaynak (bilet eğrisi): iki kart birbiriyle çelişemez.
+    const diff = last.cumulative - last.target;
     delta = diff === 0 ? "hedefte" : `hedefin ${Math.abs(diff)} ${diff > 0 ? "üstünde" : "altında"}`;
   }
   return {
@@ -35,7 +37,7 @@ function occupancy(m: EventMonitor): SummaryIndicator {
     label: "Doluluk",
     value: percentOf(rate),
     delta,
-    tone: last && m.occupancy.sold < last.target ? "warn" : rate === null ? "neutral" : "good",
+    tone: last && last.cumulative < last.target ? "warn" : rate === null ? "neutral" : "good",
     progress: rate === null ? null : clamp01(rate),
   };
 }
@@ -72,9 +74,10 @@ function revenue(m: EventMonitor): SummaryIndicator {
 function profit(m: EventMonitor): SummaryIndicator {
   const net = m.finance.revenue.estimatedNet;
   const target = m.finance.targetProfit;
+  // Para karşılaştırması kuruş (bigint) üzerinden; Number yalnızca çubuk geometrisinde.
+  const hasTarget = toCents(target) > 0n;
+  const tone: IndicatorTone = isNegativeAmount(net) ? "bad" : hasTarget && toCents(net) < toCents(target) ? "warn" : "good";
   const targetN = Number(target);
-  const hasTarget = targetN > 0;
-  const tone: IndicatorTone = isNegativeAmount(net) ? "bad" : hasTarget && Number(net) < targetN ? "warn" : "good";
   return {
     key: "profit",
     label: "Tahmini kâr",

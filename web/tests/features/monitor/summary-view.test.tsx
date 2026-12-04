@@ -6,6 +6,8 @@ import type { EventMonitor } from "@/features/monitor/snapshot";
 import { emptyMonitorFixture, liveMonitorFixture, monitorFixture } from "../../helpers/monitor-fixtures";
 
 const state = vi.hoisted(() => ({
+  isError: false,
+  refresh: undefined as unknown as () => void,
   monitor: undefined as EventMonitor | undefined,
   status: "live" as LiveStatus,
   pathname: "/oms/e/11111111-1111-4111-8111-111111111111",
@@ -18,9 +20,9 @@ vi.mock("@/features/monitor/components/monitor-event-provider", () => ({
     monitor: state.monitor,
     status: state.status,
     lastUpdatedAt: state.monitor?.generatedAt ?? null,
-    isError: false,
+    isError: state.isError,
     notFound: false,
-    refresh: vi.fn(),
+    refresh: state.refresh,
   }),
 }));
 
@@ -39,12 +41,22 @@ function renderPage() {
   );
 }
 
+let consoleSpy: { error: ReturnType<typeof vi.spyOn>; warn: ReturnType<typeof vi.spyOn> };
 beforeEach(() => {
+  consoleSpy = { error: vi.spyOn(console, "error"), warn: vi.spyOn(console, "warn") };
+  state.isError = false;
+  state.refresh = vi.fn();
   state.monitor = monitorFixture();
   state.status = "live";
   state.pathname = `/oms/e/${ID}`;
 });
-afterEach(cleanup);
+afterEach(() => {
+  // Test çıktısı temiz: React uyarısı (yinelenen anahtar vb.) hiçbir testte çıkmamalı.
+  expect(consoleSpy.error).not.toHaveBeenCalled();
+  expect(consoleSpy.warn).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+  cleanup();
+});
 
 describe("SummaryView", () => {
   it("normal: beş gösterge etiketi ve uyarı", () => {
@@ -146,7 +158,78 @@ describe("SummaryView", () => {
   });
 });
 
+describe("SummaryView düzeltmeleri", () => {
+  it("hata durumu: monitor yok ve hata var -> mesaj ve Yeniden dene", () => {
+    state.monitor = undefined;
+    state.isError = true;
+    renderPage();
+    expect(screen.queryByText("Özet yükleniyor")).toBeNull();
+    expect(screen.getByText("Özet alınamadı")).toBeTruthy();
+    screen.getByRole("button", { name: "Yeniden dene" }).click();
+    expect(state.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("tam etkinlik adı özet içeriğinde sarılarak gösterilir", () => {
+    const name = "Çok Uzun Adlı Büyük Yılbaşı Kutlaması ve Hayır Gecesi Gala Yemeği Konseri Özel Gösterisi Finali Programı";
+    state.monitor = monitorFixture({ event: { name } });
+    renderPage();
+    const heading = screen.getByRole("heading", { level: 2, name });
+    expect(heading.className).toContain("break-words");
+    expect(heading.className).not.toContain("truncate");
+  });
+
+  it("son 15 dk: son TAMAMLANMIŞ dilim (kısmi dilim değil)", () => {
+    // 18:05'te 18:00 dilimi henüz bitmedi; son tamamlanan 17:45 dilimidir (22 kişi).
+    state.monitor = liveMonitorFixture({ generatedAt: "2026-12-31T18:05:00.000Z" });
+    renderPage();
+    expect(screen.getByTestId("oms-gate-flow").textContent).toContain("son 15 dk: 22 kişi");
+  });
+
+  it("tamamlanmış dilim yoksa 0 denmez, tire", () => {
+    state.monitor = liveMonitorFixture({
+      generatedAt: "2026-12-31T17:05:00.000Z",
+      gate: { flow: [{ start: "2026-12-31T17:00:00.000Z", people: 3 }] },
+    });
+    renderPage();
+    expect(screen.getByTestId("oms-gate-flow").textContent).toContain("son 15 dk: —");
+  });
+
+  it("geri sayım anlık görüntü güncellenince yeniden hesaplanır", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-04T10:00:00Z"));
+      state.monitor = monitorFixture({ generatedAt: "2026-12-04T10:00:00.000Z" });
+      const view = renderPage();
+      expect(screen.getByText(/27 gün kaldı/)).toBeTruthy();
+      vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
+      state.monitor = monitorFixture({ generatedAt: "2026-12-05T10:00:00.000Z" });
+      view.rerender(
+        <OmsEventChrome eventId={ID}>
+          <SummaryView />
+        </OmsEventChrome>,
+      );
+      expect(screen.getByText(/26 gün kaldı/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("AttentionStrip", () => {
+  it("aynı kod ve sekmeli iki madde (iki gider aşımı) yinelenen anahtar üretmez", () => {
+    render(
+      <AttentionStrip
+        eventId={ID}
+        items={[
+          { code: "expense_overrun", level: "warning", message: "Sanatçı ücreti aştı", tab: "finans" },
+          { code: "expense_overrun", level: "warning", message: "Yiyecek içecek aştı", tab: "finans" },
+          { code: "expense_overrun", level: "warning", message: "Yiyecek içecek aştı", tab: "finans" },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+    // afterEach: console.error/warn çağrılmadı.
+  });
   it("her madde kendi sekmesine bağlanır", () => {
     render(
       <AttentionStrip
