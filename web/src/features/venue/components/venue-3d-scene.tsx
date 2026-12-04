@@ -1,7 +1,7 @@
 "use client";
 
 import { Billboard, OrbitControls, Text } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide } from "three";
 import { decorCenter, PLAN_PX_PER_UNIT, planDecorWorld, planTableWorld, planToWorld } from "../plan-geometry";
@@ -20,6 +20,7 @@ import {
   diamondToWorld,
   isDiamondPlan,
 } from "./venue-3d-diamond";
+import { canvasSettingsFor } from "./venue-3d-canvas-props";
 import { cameraPresets, chairPlacements, chairSize, TABLE_BODY_SCALE, tableHeight, type CameraPresetId } from "./venue-3d-layout";
 import type { SceneTable } from "./venue-3d-scene-data";
 import Venue3DLines from "./venue-3d-lines";
@@ -52,9 +53,36 @@ export type Venue3DSceneProps = {
   lines?: readonly DecorLine[];
   canvas: { width: number; height: number };
   ariaLabel?: string;
+  /**
+   * Telefon için güvenli kip (OMS): `canvasSettingsFor({ lowPower: true })` ayarları, kare yalnızca değişince çizilir,
+   * ekran görüntüsü düğmesi yok. Verilmezse sahne bugünkü gibi çizilir.
+   */
+  lowPower?: boolean;
+  /** WebGL bağlamı kaybolunca (iOS bellek baskısı vb.) çağrılır; olayın varsayılanı engellenir. */
+  onContextLost?: () => void;
 };
 
 type Capture = () => string | null;
+
+/** `CameraRig` uçuşunun süresi (ms) + bir kare payı. */
+const CAMERA_FLIGHT_MS = 700;
+
+/**
+ * `frameloop="demand"` iken kare yalnızca `invalidate()` ile çizilir: kamera açısı seçilince uçuş süresince
+ * her karede yeni kare ister. (OrbitControls sürükleme/yakınlaştırmada kendisi `invalidate()` çağırır.)
+ */
+function DemandCameraFlight({ nonce }: { nonce: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  const until = useRef(0);
+  useEffect(() => {
+    until.current = performance.now() + CAMERA_FLIGHT_MS;
+    invalidate();
+  }, [nonce, invalidate]);
+  useFrame(() => {
+    if (performance.now() < until.current) invalidate();
+  });
+  return null;
+}
 
 /** Canvas içinden `gl`'ye erişip PNG üreten bir işlev kaydeder. */
 function CaptureBridge({ captureRef }: { captureRef: { current: Capture | null } }) {
@@ -411,9 +439,24 @@ function DecorMesh({ element, toWorld, px, diamond }: { element: DecorElement; t
  * masa/loca/sahne yazıları, kata göre yükseltilmiş masalar, vurgulu masa halkası ve PNG ekran görüntüsü.
  * Diamond planında satış sitesiyle (`satis`) birebir aynı MERR Royal Diamond 3B salonu çizilir.
  */
-export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabel }: Venue3DSceneProps) {
+export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabel, lowPower = false, onContextLost }: Venue3DSceneProps) {
   const capture = useRef<Capture | null>(null);
   const diamond = useMemo(() => isDiamondPlan(canvas, elements), [canvas, elements]);
+  const settings = useMemo(() => canvasSettingsFor({ lowPower, diamond }), [lowPower, diamond]);
+  // Olay dinleyicisi bir kez bağlanır; en güncel geri çağrı ref'ten okunur.
+  const contextLostRef = useRef(onContextLost);
+  useEffect(() => {
+    contextLostRef.current = onContextLost;
+  }, [onContextLost]);
+  const guardContext = lowPower || onContextLost !== undefined;
+  const onCreated = guardContext
+    ? ({ gl }: RootState) => {
+        gl.domElement.addEventListener("webglcontextlost", (event) => {
+          event.preventDefault();
+          contextLostRef.current?.();
+        });
+      }
+    : undefined;
   const px = diamond ? DIAMOND_PX_PER_METER : PX;
   const w = diamond ? 64 : canvas.width / PX;
   const h = diamond ? 42 : canvas.height / PX;
@@ -476,7 +519,14 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
 
   return (
     <div className="relative h-full w-full bg-[#050609]" data-testid="venue-3d" data-diamond={diamond ? "true" : "false"} role={ariaLabel ? "group" : undefined} aria-label={ariaLabel}>
-      <Canvas camera={{ position: overview, fov: diamond ? 41 : 46 }} shadows={!diamond} gl={{ preserveDrawingBuffer: true, toneMappingExposure: 1.15 }}>
+      <Canvas
+        camera={{ position: overview, fov: diamond ? 41 : 46 }}
+        dpr={settings.dpr}
+        frameloop={settings.frameloop}
+        shadows={settings.shadows}
+        gl={settings.gl}
+        onCreated={onCreated}
+      >
         <color attach="background" args={[diamond ? DIAMOND_PALETTE.background : BALLROOM.background]} />
         {!diamond ? <fogExp2 attach="fog" args={[BALLROOM.background, 0.35 / Math.max(w, h, 20)]} /> : null}
         {diamond ? (
@@ -513,9 +563,10 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
         {!diamond ? <BalconyDecks tables={tables} toWorld={toWorld} /> : null}
         <Chairs chairs={chairs} />
         {!diamond ? <Venue3DWalls canvasWidth={canvas.width} canvasHeight={canvas.height} /> : null}
-        <CaptureBridge captureRef={capture} />
+        {lowPower ? null : <CaptureBridge captureRef={capture} />}
         <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.04} minDistance={3} maxDistance={diamond ? 135 : undefined} />
         <CameraRig preset={activePreset} nonce={view.nonce} />
+        {settings.frameloop === "demand" ? <DemandCameraFlight nonce={view.nonce} /> : null}
       </Canvas>
 
       <div role="group" aria-label="Kamera açıları" className="absolute left-2 top-2 flex max-w-[calc(100%-9.5rem)] flex-wrap gap-1.5">
@@ -532,15 +583,19 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={screenshot}
-        className={`absolute right-2 top-2 ${OVERLAY_BUTTON}`}
-      >
-        Ekran görüntüsü
-      </button>
+      {lowPower ? null : (
+        <button
+          type="button"
+          onClick={screenshot}
+          className={`absolute right-2 top-2 ${OVERLAY_BUTTON}`}
+        >
+          Ekran görüntüsü
+        </button>
+      )}
       <p className="pointer-events-none absolute bottom-2 left-2 rounded-lg border border-white/10 bg-[#11131a]/90 px-2.5 py-1 text-xs text-[#a6aab8] backdrop-blur">
-        Sol tık + sürükle: Döndür · Sağ tık + sürükle: Kaydır · Tekerlek: Yakınlaştır
+        {lowPower
+          ? "Tek parmak: Döndür · İki parmak: Yakınlaştır ve kaydır"
+          : "Sol tık + sürükle: Döndür · Sağ tık + sürükle: Kaydır · Tekerlek: Yakınlaştır"}
       </p>
       {floorCounts.length > 1 ? (
         <ul aria-label="Katlar" className="pointer-events-none absolute bottom-2 right-2 rounded-lg border border-white/10 bg-[#11131a]/90 px-2.5 py-1 text-xs text-[#f7f5f0] backdrop-blur">
