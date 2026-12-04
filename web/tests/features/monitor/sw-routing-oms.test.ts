@@ -27,7 +27,7 @@ function decide(input: { url: string; mode?: string }): string {
 }
 
 describe("service worker: OMS yönlendirmesi", () => {
-  it.each(["/oms", "/oms/", `/oms/e/${EVENT}`, `/oms/e/${EVENT}/finans`, `/oms/e/${EVENT}/salon`, `/oms/e/${EVENT}/asamalar`, `/oms/e/${EVENT}/rapor`])(
+  it.each(["/oms", "/oms/", "/oms/satis-sitesi", `/oms/e/${EVENT}`, `/oms/e/${EVENT}/finans`, `/oms/e/${EVENT}/salon`, `/oms/e/${EVENT}/asamalar`, `/oms/e/${EVENT}/rapor`])(
     "%s kabuktur",
     (p) => expect(decide({ url: `https://h${p}`, mode: "navigate" })).toBe("network-first-shell"),
   );
@@ -38,7 +38,7 @@ describe("service worker: OMS yönlendirmesi", () => {
   it.each(["/oms/manifest.webmanifest", "/oms/icons/icon-192.png"])("%s statiktir", (p) =>
     expect(decide({ url: `https://h${p}` })).toBe("cache-first"));
 
-  it.each([`/oms/e/${EVENT}/x`, "/oms/e/not-a-uuid", `/oms/e/${EVENT}/finans/x`, "/oms/baska"])(
+  it.each([`/oms/e/${EVENT}/x`, "/oms/e/not-a-uuid", `/oms/e/${EVENT}/finans/x`, "/oms/baska", "/oms/satis-sitesi/x"])(
     "%s kabuk değildir",
     (p) => expect(decide({ url: `https://h${p}`, mode: "navigate" })).toBe("bypass"),
   );
@@ -46,6 +46,7 @@ describe("service worker: OMS yönlendirmesi", () => {
   it("OMS kabuğu ısıtılabilir, bozuk yol ısıtılamaz", () => {
     expect(routing.isWarmable(`https://h/oms/e/${EVENT}/finans`, ORIGIN)).toBe(true);
     expect(routing.isWarmable("https://h/oms", ORIGIN)).toBe(true);
+    expect(routing.isWarmable("https://h/oms/satis-sitesi", ORIGIN)).toBe(true);
     expect(routing.isWarmable(`https://h/oms/e/${EVENT}/x`, ORIGIN)).toBe(false);
   });
 

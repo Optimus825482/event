@@ -6,6 +6,7 @@ import type { Db, Tx } from "@/db/client";
 import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory, type SaleMode } from "@/domain/seating";
 import { fromCents, toCents } from "@/features/archive/money";
 import { ForbiddenError } from "@/features/auth/errors";
+import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
 import { getEventOrThrow } from "@/features/events/service";
 import type { SaleState } from "@/features/sales-api/contract";
@@ -256,6 +257,10 @@ export async function getMonitorSalesSite(
   now: Date = new Date(),
 ): Promise<MonitorSalesSite> {
   if (!canMonitor(actor)) throw new ForbiddenError();
+  // Alan yetkisi de aranır (rezervasyon ucuyla aynı desen). `authorizeSiteAnalytics` bilinçli olarak kullanılmaz: o,
+  // Entertainment üyeliği ister ve salt-izleme rolünü (owner) reddeder; aşağıdaki `read*` okuyucuları bu iki denetimin
+  // arkasında kalır.
+  authorize(actor, "events", "view");
   if (!isUuid(eventId)) throw new DomainError("not_found", "Etkinlik bulunamadı");
   if ("rollback" in ex) return read(ex, actor, eventId, days, now);
   return ex.transaction((tx) => read(tx, actor, eventId, days, now), { isolationLevel: "repeatable read", accessMode: "read only" });
