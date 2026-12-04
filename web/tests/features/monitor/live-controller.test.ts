@@ -26,6 +26,7 @@ class FakeSource implements SourceLike {
 
 let sources: FakeSource[];
 let online: boolean;
+let openThrows: boolean;
 let deps: {
   open: ReturnType<typeof vi.fn<(url: string) => SourceLike>>;
   refetch: ReturnType<typeof vi.fn<() => void>>;
@@ -37,13 +38,22 @@ let c: LiveController;
 const src = () => sources[sources.length - 1]!;
 const statuses = () => deps.onStatus.mock.calls.map(([s]) => s);
 const last = () => statuses().at(-1);
+const refetches = () => deps.refetch.mock.calls.length;
+/** "live" yayınından önce en az bir yeniden çekme istendi mi (çağrı sırasına göre). */
+function refetchedBeforeLastLive(since: number) {
+  const liveOrder = deps.onStatus.mock.invocationCallOrder.filter((_, i) => deps.onStatus.mock.calls[i]![0] === "live").at(-1)!;
+  return deps.refetch.mock.invocationCallOrder.some((order) => order > since && order < liveOrder);
+}
+const lastOrder = () => Math.max(0, ...deps.onStatus.mock.invocationCallOrder, ...deps.refetch.mock.invocationCallOrder, ...deps.open.mock.invocationCallOrder);
 
 beforeEach(() => {
   vi.useFakeTimers();
   sources = [];
   online = true;
+  openThrows = false;
   deps = {
     open: vi.fn((url: string) => {
+      if (openThrows) throw new Error("EventSource yok");
       const s = new FakeSource(url);
       sources.push(s);
       return s;
@@ -60,19 +70,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Başlatır ve ilk akışı açar (açılıştaki eşitleme çekmesi dahil). */
+function startLive() {
+  c.start();
+  src().onopen!();
+}
+
 describe("createLiveController", () => {
-  it("açılış ve canlı", () => {
+  it("açılış: akış açılınca canlıdan ÖNCE bir kez çeker (abonelikten önceki görüntü canlı sayılmaz)", () => {
     c.start();
     expect(deps.open).toHaveBeenCalledWith("/api/events/E/stream");
     expect(last()).toBe("connecting");
+    expect(deps.refetch).not.toHaveBeenCalled();
+    const before = lastOrder();
     src().onopen!();
     expect(last()).toBe("live");
-    expect(deps.refetch).not.toHaveBeenCalled();
+    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetchedBeforeLastLive(before)).toBe(true);
   });
 
   it("sinyaller 2 sn'de bir birleşir", () => {
-    c.start();
-    src().onopen!();
+    startLive(); // açılış çekmesi: 1
     src().emit("finance.changed");
     src().emit("sales.changed");
     vi.advanceTimersByTime(500);
@@ -83,39 +101,39 @@ describe("createLiveController", () => {
   });
 
   it("patlamanın son olayı kaybolmaz; aralık sonrası ilk sinyal hemen çeker", () => {
-    c.start();
-    src().onopen!();
+    startLive();
+    vi.advanceTimersByTime(5_000);
+    const base = refetches();
     for (let t = 0; t < 1_900; t += 100) {
       src().emit("sales.changed");
       vi.advanceTimersByTime(100);
     }
-    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetches()).toBe(base + 1);
     vi.advanceTimersByTime(100);
-    expect(deps.refetch).toHaveBeenCalledTimes(2);
+    expect(refetches()).toBe(base + 2);
     vi.advanceTimersByTime(10_000);
-    expect(deps.refetch).toHaveBeenCalledTimes(2);
+    expect(refetches()).toBe(base + 2);
     src().emit("order.paid");
-    expect(deps.refetch).toHaveBeenCalledTimes(3);
+    expect(refetches()).toBe(base + 3);
   });
 
   it("her iş olayı türü ve resync yeniden çekme sinyalidir; ping değildir", () => {
-    c.start();
-    src().onopen!();
+    startLive();
     for (const type of [...REALTIME_EVENT_TYPES, "resync"]) {
-      const before = deps.refetch.mock.calls.length;
+      vi.advanceTimersByTime(LIVE_TIMINGS.minRefetchGapMs);
+      const before = refetches();
       src().emit(type);
       vi.advanceTimersByTime(LIVE_TIMINGS.minRefetchGapMs);
-      expect(deps.refetch.mock.calls.length, type).toBe(before + 1);
+      expect(refetches(), type).toBe(before + 1);
     }
-    const before = deps.refetch.mock.calls.length;
+    const before = refetches();
     src().emit("ping");
     vi.advanceTimersByTime(LIVE_TIMINGS.minRefetchGapMs);
-    expect(deps.refetch.mock.calls.length).toBe(before);
+    expect(refetches()).toBe(before);
   });
 
   it("ping bekçiyi sıfırlar, sessizlik yeniden bağlar", () => {
-    c.start();
-    src().onopen!();
+    startLive();
     vi.advanceTimersByTime(59_000);
     src().emit("ping");
     vi.advanceTimersByTime(59_000);
@@ -127,44 +145,44 @@ describe("createLiveController", () => {
   });
 
   it("iş olayı da bekçiyi sıfırlar", () => {
-    c.start();
-    src().onopen!();
+    startLive();
     vi.advanceTimersByTime(59_000);
     src().emit("sales.changed");
     vi.advanceTimersByTime(59_000);
     expect(deps.open).toHaveBeenCalledTimes(1);
   });
 
-  it("bekçi kopmasından sonra açılış kaçan olaylar için hemen çeker", () => {
-    c.start();
-    src().onopen!();
+  it("bekçi kopmasından sonra açılış kaçan olaylar için canlıdan önce çeker", () => {
+    startLive();
     vi.advanceTimersByTime(LIVE_TIMINGS.watchdogMs);
     expect(last()).toBe("reconnecting");
-    expect(deps.refetch).not.toHaveBeenCalled();
+    expect(refetches()).toBe(1);
+    const before = lastOrder();
     src().onopen!();
-    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetches()).toBe(2);
     expect(last()).toBe("live");
+    expect(refetchedBeforeLastLive(before)).toBe(true);
   });
 
   it("kapanan eski kaynağın olayları yok sayılır", () => {
-    c.start();
-    src().onopen!();
+    startLive();
     const old = src();
     vi.advanceTimersByTime(LIVE_TIMINGS.watchdogMs);
     old.emit("sales.changed");
     old.onopen?.();
-    expect(deps.refetch).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(LIVE_TIMINGS.minRefetchGapMs);
+    expect(refetches()).toBe(1);
     expect(last()).toBe("reconnecting");
   });
 
-  it("arka plandan dönüş: hemen çek, 500 ms sonra aç, canlı değil", () => {
-    c.start();
-    src().onopen!();
+  it("arka plandan dönüş: hemen çek, 500 ms sonra aç, açılışta yeniden çekmeden canlı değil", () => {
+    startLive();
     c.pause();
     expect(src().close).toHaveBeenCalled();
     vi.advanceTimersByTime(3 * 60 * 60_000);
+    const base = refetches();
     c.resume();
-    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetches()).toBe(base + 1);
     expect(last()).toBe("reconnecting");
     expect(deps.open).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(499);
@@ -172,45 +190,47 @@ describe("createLiveController", () => {
     vi.advanceTimersByTime(1);
     expect(deps.open).toHaveBeenCalledTimes(2);
     expect(last()).toBe("reconnecting");
+    const before = lastOrder();
     src().onopen!();
     expect(last()).toBe("live");
+    expect(refetches()).toBe(base + 2);
+    expect(refetchedBeforeLastLive(before)).toBe(true);
   });
 
-  it("duraklatma tüm zamanlayıcıları durdurur; arkadaki olaylar yok sayılır", () => {
-    c.start();
-    src().onopen!();
-    src().emit("sales.changed");
-    src().emit("sales.changed"); // sondaki çağrı planlandı
+  it("duraklatma canlı olmayan durum yayar, tüm zamanlayıcıları durdurur; arkadaki olaylar yok sayılır", () => {
+    startLive();
+    src().emit("sales.changed"); // sondaki çağrı planlandı (açılış çekmesine 2 sn yok)
     const paused = src();
     c.pause();
+    expect(last()).toBe("reconnecting");
     expect(vi.getTimerCount()).toBe(0);
     paused.emit("sales.changed");
     vi.advanceTimersByTime(2 * LIVE_TIMINGS.watchdogMs);
-    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetches()).toBe(1);
     expect(deps.open).toHaveBeenCalledTimes(1);
   });
 
   it("dönüşteki çekme daraltmayı beklemez", () => {
-    c.start();
-    src().onopen!();
-    src().emit("sales.changed");
+    startLive();
     c.pause();
     c.resume();
-    expect(deps.refetch).toHaveBeenCalledTimes(2);
+    expect(refetches()).toBe(2);
   });
 
-  it("3 başarısız açılış → 30 sn yoklama", () => {
+  it("3 başarısız açılış → yoklama: girerken ve her başarısızlıkta hemen çeker, sonra 30 sn'de bir", () => {
     c.start();
     for (let i = 0; i < 3; i++) {
+      const before = refetches();
       src().fail();
+      expect(refetches(), `başarısızlık ${i + 1}`).toBe(before + 1);
       vi.runOnlyPendingTimers();
     }
     expect(last()).toBe("polling");
-    const n = deps.refetch.mock.calls.length;
+    const n = refetches();
     vi.advanceTimersByTime(30_000);
-    expect(deps.refetch.mock.calls.length).toBe(n + 1);
+    expect(refetches()).toBe(n + 1);
     vi.advanceTimersByTime(30_000);
-    expect(deps.refetch.mock.calls.length).toBe(n + 2);
+    expect(refetches()).toBe(n + 2);
   });
 
   it("yoklamada her turda akış yeniden denenir; açılırsa canlı olur ve yoklama durur", () => {
@@ -224,15 +244,43 @@ describe("createLiveController", () => {
     vi.advanceTimersByTime(LIVE_TIMINGS.pollMs);
     expect(deps.open.mock.calls.length).toBe(opens + 1);
     expect(last()).toBe("polling");
-    const refetches = deps.refetch.mock.calls.length;
+    const base = refetches();
     src().onopen!();
     expect(last()).toBe("live");
-    expect(deps.refetch.mock.calls.length).toBe(refetches + 1); // kaçanlar için bir kez
+    expect(refetches()).toBe(base + 1); // kaçanlar için bir kez
     vi.advanceTimersByTime(LIVE_TIMINGS.pollMs * 3);
-    expect(deps.refetch.mock.calls.length).toBe(refetches + 1);
+    expect(refetches()).toBe(base + 1);
   });
 
-  it("açılmış akış bir başarısızlık sonrası sayacı sıfırlar", () => {
+  it("hiç açılmayan (CONNECTING'de takılan) akış başarısızlık sayılır ve yoklamaya düşer", () => {
+    c.start();
+    for (let i = 0; i < LIVE_TIMINGS.maxOpenFailures; i++) {
+      vi.advanceTimersByTime(LIVE_TIMINGS.watchdogMs);
+      if (i < LIVE_TIMINGS.maxOpenFailures - 1) {
+        expect(last()).toBe("reconnecting");
+        vi.advanceTimersByTime(LIVE_TIMINGS.resumeDelayMs * 4);
+      }
+    }
+    expect(last()).toBe("polling");
+    expect(sources.every((s) => s.onopen && s.close.mock.calls.length > 0)).toBe(true);
+    const n = refetches();
+    expect(n).toBeGreaterThan(0);
+    vi.advanceTimersByTime(LIVE_TIMINGS.pollMs);
+    expect(refetches()).toBe(n + 1);
+  });
+
+  it("tarayıcının kendi yeniden denemesi (readyState 0) hiç dönmezse de yoklamaya düşer", () => {
+    startLive();
+    src().readyState = 0;
+    src().onerror!();
+    expect(last()).toBe("reconnecting");
+    for (let i = 0; i < LIVE_TIMINGS.maxOpenFailures; i++) {
+      vi.advanceTimersByTime(LIVE_TIMINGS.watchdogMs + LIVE_TIMINGS.resumeDelayMs * 4);
+    }
+    expect(last()).toBe("polling");
+  });
+
+  it("açılmış akış başarısızlık sayacını sıfırlar", () => {
     c.start();
     src().fail();
     vi.runOnlyPendingTimers();
@@ -247,16 +295,26 @@ describe("createLiveController", () => {
   });
 
   it("geçici hata (EventSource kendisi yeniden deniyor) yeniden bağlanıyor gösterir, kaynağı kapatmaz", () => {
-    c.start();
-    src().onopen!();
+    startLive();
     src().readyState = 0;
     src().onerror!();
     expect(last()).toBe("reconnecting");
     expect(src().close).not.toHaveBeenCalled();
     expect(deps.open).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(LIVE_TIMINGS.minRefetchGapMs);
     src().onopen!();
     expect(last()).toBe("live");
-    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetches()).toBe(2);
+  });
+
+  it("akış açılamıyorsa (EventSource yok) hemen yoklamaya düşer ve çeker", () => {
+    openThrows = true;
+    c.start();
+    expect(last()).toBe("polling");
+    expect(refetches()).toBe(1);
+    vi.advanceTimersByTime(LIVE_TIMINGS.pollMs);
+    expect(refetches()).toBe(2);
+    expect(last()).toBe("polling");
   });
 
   it("çevrimdışı", () => {
@@ -284,9 +342,7 @@ describe("createLiveController", () => {
   });
 
   it("stop her şeyi temizler ve sonrasında hiçbir şey yapmaz", () => {
-    c.start();
-    src().onopen!();
-    src().emit("sales.changed");
+    startLive();
     src().emit("sales.changed");
     const s = src();
     c.stop();
@@ -297,7 +353,7 @@ describe("createLiveController", () => {
     c.resume();
     c.goOffline();
     vi.advanceTimersByTime(10 * LIVE_TIMINGS.watchdogMs);
-    expect(deps.refetch).toHaveBeenCalledTimes(1);
+    expect(refetches()).toBe(1);
     expect(deps.open).toHaveBeenCalledTimes(1);
     expect(last()).toBe("live");
   });

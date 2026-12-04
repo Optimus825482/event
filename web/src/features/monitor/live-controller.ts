@@ -39,6 +39,8 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
   let mode: Mode = "idle";
   let status: LiveStatus | null = null;
   let source: SourceLike | null = null;
+  /** Geçerli kaynak şu an açık mı (`onopen` geldi, ardından hata gelmedi). Açılmadan susan kaynak başarısızlıktır. */
+  let sourceOpen = false;
   let failures = 0;
   let polling = false;
   /** Bağlantı koptuktan sonra açılınca kaçan olaylar için bir kez yeniden çekilir. */
@@ -66,6 +68,7 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
   const closeSource = () => {
     const current = source;
     source = null;
+    sourceOpen = false;
     current?.close();
   };
 
@@ -92,6 +95,12 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
   function onSilence() {
     watchdogTimer = null;
     if (mode !== "running") return;
+    // CONNECTING'de takılan ya da tarayıcının kendi yeniden denemesi hiç dönmeyen akış: kurulamamış sayılır ve
+    // `maxOpenFailures` sonunda yoklamaya düşülür. Açık ama sessiz akış (iOS'ta ölü) hemen yeniden açılır.
+    if (!sourceOpen) {
+      onFailure();
+      return;
+    }
     resyncOnOpen = true;
     setStatus("reconnecting");
     open();
@@ -109,6 +118,8 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
       return;
     }
     setStatus("reconnecting");
+    // Akış yokken ekrandaki veri bayatlar; ayrıca süresi dolmuş oturum (401) hemen fark edilir.
+    refetchNow();
     reopenTimer = setTimeout(() => {
       reopenTimer = null;
       open();
@@ -118,6 +129,7 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
   function startPolling() {
     polling = true;
     setStatus("polling");
+    refetchNow();
     pollTimer = setInterval(() => {
       if (mode !== "running") return;
       refetchNow();
@@ -127,12 +139,21 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
 
   function open() {
     closeSource();
-    const current = deps.open(url);
+    let current: SourceLike;
+    try {
+      current = deps.open(url);
+    } catch {
+      // Akış hiç kurulamaz (ör. EventSource yok): denemeye gerek yok, doğrudan yoklama.
+      failures = Math.max(failures, LIVE_TIMINGS.maxOpenFailures - 1);
+      onFailure();
+      return;
+    }
     source = current;
     const isCurrent = () => mode === "running" && source === current;
 
     current.onopen = () => {
       if (!isCurrent()) return;
+      sourceOpen = true;
       failures = 0;
       if (polling) {
         polling = false;
@@ -153,7 +174,8 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
         onFailure();
         return;
       }
-      // Tarayıcı kendisi yeniden bağlanıyor; bekçi sürmeye devam eder ve takılırsa devralır.
+      // Tarayıcı kendisi yeniden bağlanıyor; bekçi sürmeye devam eder ve dönmezse başarısızlık sayar.
+      sourceOpen = false;
       resyncOnOpen = true;
       if (!polling) setStatus("reconnecting");
     };
@@ -195,7 +217,8 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
         return;
       }
       mode = "running";
-      resyncOnOpen = false;
+      // Akış abone olmadan önce çekilen görüntü canlı sayılmaz: her açılış, "live"dan önce bir kez çeker.
+      resyncOnOpen = true;
       setStatus("connecting");
       open();
     },
@@ -203,6 +226,8 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
       if (mode === "stopped") return;
       halt();
       mode = "paused";
+      // Askıdaki (ör. bfcache'teki) sayfa donmuş bir "Canlı" boyamasın.
+      setStatus("reconnecting");
     },
     resume() {
       if (mode === "stopped") return;
@@ -212,7 +237,7 @@ export function createLiveController(eventId: string, deps: LiveDeps): LiveContr
         return;
       }
       mode = "running";
-      resyncOnOpen = false;
+      resyncOnOpen = true;
       // Önce durum, sonra çekme: gösterge bu taze anlık görüntü gelene dek canlı demez.
       setStatus("reconnecting");
       refetchNow();

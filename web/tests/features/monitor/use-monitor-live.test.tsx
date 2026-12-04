@@ -50,6 +50,8 @@ function pageshow(persisted: boolean) {
   return event;
 }
 
+const tick = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
 beforeEach(() => {
   vi.useFakeTimers();
   FakeEventSource.instances = [];
@@ -66,65 +68,112 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+type Props = { eventId: string; lastFetchedAt: number };
+
 function setup(lastFetchedAt = 0) {
   const refetch = vi.fn();
-  const hook = renderHook((props: { lastFetchedAt: number }) => useMonitorLive("E", refetch, { lastFetchedAt: props.lastFetchedAt }), {
-    initialProps: { lastFetchedAt },
+  const hook = renderHook((props: Props) => useMonitorLive(props.eventId, refetch, { lastFetchedAt: props.lastFetchedAt }), {
+    initialProps: { eventId: "E", lastFetchedAt },
   });
-  return { refetch, hook };
+  /** Şu anki zamanda tamamlanmış bir çekmeyi bildirir. */
+  const fetched = (eventId = "E") => hook.rerender({ eventId, lastFetchedAt: Date.now() });
+  return { refetch, hook, fetched };
+}
+
+/** Başlat, ilk görüntü gelsin, akış açılsın, açılış çekmesi gelsin: canlı. */
+function goLive() {
+  const ctx = setup();
+  tick(100);
+  ctx.fetched();
+  tick(100);
+  act(() => es().onopen!());
+  tick(100);
+  ctx.fetched();
+  expect(ctx.hook.result.current).toBe("live");
+  return ctx;
 }
 
 describe("useMonitorLive", () => {
-  it("akışı çerezle açar; açılınca ve taze veri gelince canlı", () => {
-    const { hook } = setup();
+  it("ilk açılış: abonelikten ÖNCE gelen görüntüyle canlı değil; açılışta istenen çekme gelince canlı", () => {
+    const { refetch, hook, fetched } = setup();
     expect(es().url).toBe("/api/events/E/stream");
     expect(es().init).toEqual({ withCredentials: true });
     expect(hook.result.current).toBe("connecting");
+    tick(100);
+    fetched(); // sayfanın ilk çekmesi, akıştan önce tamamlandı
+    tick(200);
     act(() => es().onopen!());
-    // Veri bağlantı kurulmadan önce çekilmişti: canlı değil.
+    expect(refetch).toHaveBeenCalledTimes(1);
     expect(hook.result.current).toBe("reconnecting");
-    hook.rerender({ lastFetchedAt: Date.now() });
+    tick(150);
+    fetched();
     expect(hook.result.current).toBe("live");
   });
 
-  it("sayfa gizlenince akış kapanır; görünür olunca hemen çeker, 500 ms sonra açar, taze veri gelene dek canlı değil", () => {
-    const { refetch, hook } = setup();
-    act(() => es().onopen!());
-    hook.rerender({ lastFetchedAt: Date.now() });
-    expect(hook.result.current).toBe("live");
+  it("dönüş: hemen çeker; o çekme açılıştan önce gelse de açılıştaki çekme gelene dek canlı değil", () => {
+    const { refetch, hook, fetched } = goLive();
+    const base = refetch.mock.calls.length;
 
     setVisibility("hidden");
     expect(es().close).toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(3 * 60 * 60_000));
+    expect(hook.result.current).toBe("reconnecting"); // bfcache'ten dönen sayfa donmuş "Canlı" boyamaz
+    tick(3 * 60 * 60_000);
     expect(FakeEventSource.instances).toHaveLength(1);
 
     setVisibility("visible");
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(base + 1);
     expect(hook.result.current).toBe("reconnecting");
-    act(() => vi.advanceTimersByTime(LIVE_TIMINGS.resumeDelayMs));
+    tick(100);
+    fetched(); // dönüş çekmesi tamamlandı, akış henüz açık değil
+    expect(hook.result.current).toBe("reconnecting");
+    tick(LIVE_TIMINGS.resumeDelayMs - 100);
     expect(FakeEventSource.instances).toHaveLength(2);
+    tick(300); // bağlanma süresi
     act(() => es().onopen!());
-    // Akış açık ama dönüşten sonra henüz veri gelmedi.
+    expect(refetch).toHaveBeenCalledTimes(base + 2);
     expect(hook.result.current).toBe("reconnecting");
-    hook.rerender({ lastFetchedAt: Date.now() });
+    tick(120);
+    fetched();
     expect(hook.result.current).toBe("live");
   });
 
   it.each([
     ["pageshow (persisted)", () => pageshow(true)],
-    ["pageshow", () => pageshow(false)],
     ["online", () => new Event("online")],
   ])("%s → hemen çek ve 500 ms sonra yeniden bağlan", (_, make) => {
-    const { refetch, hook } = setup();
-    act(() => es().onopen!());
-    hook.rerender({ lastFetchedAt: Date.now() });
+    const { refetch, hook } = goLive();
+    const base = refetch.mock.calls.length;
     const first = es();
     fire(window, make());
     expect(first.close).toHaveBeenCalled();
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(base + 1);
     expect(hook.result.current).toBe("reconnecting");
-    act(() => vi.advanceTimersByTime(LIVE_TIMINGS.resumeDelayMs));
+    tick(LIVE_TIMINGS.resumeDelayMs);
     expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it("ilk yüklemedeki pageshow (persisted değil) yeniden bağlamaz", () => {
+    const { refetch, hook } = goLive();
+    const base = refetch.mock.calls.length;
+    fire(window, pageshow(false));
+    tick(LIVE_TIMINGS.resumeDelayMs);
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(es().close).not.toHaveBeenCalled();
+    expect(refetch).toHaveBeenCalledTimes(base);
+    expect(hook.result.current).toBe("live");
+  });
+
+  it.each([
+    ["online", () => new Event("online")],
+    ["pageshow (persisted)", () => pageshow(true)],
+  ])("sayfa gizliyken %s akış açmaz", (_, make) => {
+    const { refetch } = goLive();
+    setVisibility("hidden");
+    const base = refetch.mock.calls.length;
+    fire(window, make());
+    tick(LIVE_TIMINGS.watchdogMs);
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(refetch).toHaveBeenCalledTimes(base);
   });
 
   it("pagehide akışı kapatır", () => {
@@ -141,14 +190,33 @@ describe("useMonitorLive", () => {
   });
 
   it("iş olayı daraltılmış yeniden çekme ister", () => {
-    const { refetch } = setup();
-    act(() => es().onopen!());
+    const { refetch } = goLive();
+    tick(LIVE_TIMINGS.minRefetchGapMs);
+    const base = refetch.mock.calls.length;
     act(() => {
       es().emit("sales.changed");
       es().emit("finance.changed");
     });
+    expect(refetch).toHaveBeenCalledTimes(base + 1);
+    tick(LIVE_TIMINGS.minRefetchGapMs);
+    expect(refetch).toHaveBeenCalledTimes(base + 2);
+  });
+
+  it("etkinlik değişince durum sıfırlanır ve yeni akış açılır", () => {
+    const { hook } = goLive();
+    const old = es();
+    hook.rerender({ eventId: "F", lastFetchedAt: Date.now() });
+    expect(hook.result.current).toBe("connecting");
+    expect(old.close).toHaveBeenCalled();
+    expect(es().url).toBe("/api/events/F/stream");
+  });
+
+  it("EventSource yoksa yoklamaya düşer ve hemen çeker", () => {
+    vi.stubGlobal("EventSource", undefined);
+    const { refetch, hook } = setup();
+    expect(hook.result.current).toBe("polling");
     expect(refetch).toHaveBeenCalledTimes(1);
-    act(() => vi.advanceTimersByTime(LIVE_TIMINGS.minRefetchGapMs));
+    tick(LIVE_TIMINGS.pollMs);
     expect(refetch).toHaveBeenCalledTimes(2);
   });
 
@@ -166,11 +234,9 @@ describe("useMonitorLive", () => {
     const docRemove = vi.spyOn(document, "removeEventListener");
     const { refetch, hook } = setup();
     act(() => es().onopen!());
-    act(() => {
-      es().emit("sales.changed");
-      es().emit("sales.changed"); // sondaki çekme planlandı
-    });
+    act(() => es().emit("sales.changed")); // sondaki çekme planlandı
     expect(vi.getTimerCount()).toBeGreaterThan(0);
+    const calls = refetch.mock.calls.length;
     const source = es();
     hook.unmount();
     expect(source.close).toHaveBeenCalled();
@@ -187,8 +253,8 @@ describe("useMonitorLive", () => {
     // Sonradan gelen tarayıcı olayları hiçbir şey başlatmaz.
     setVisibility("visible");
     fire(window, new Event("online"));
-    act(() => vi.advanceTimersByTime(LIVE_TIMINGS.watchdogMs));
+    tick(LIVE_TIMINGS.watchdogMs);
     expect(FakeEventSource.instances).toHaveLength(1);
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(calls);
   });
 });

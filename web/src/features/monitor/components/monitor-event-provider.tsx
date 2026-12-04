@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { fetchOmsJson, loginUrlFor, OmsAuthError, OmsHttpError } from "../client-fetch";
 import { OMS_API_PATH } from "../constants";
 import { monitorKeys } from "../keys";
-import type { LiveStatus } from "../live-controller";
+import { LIVE_TIMINGS, type LiveStatus } from "../live-controller";
 import type { EventMonitor } from "../snapshot";
 import { useMonitorLive } from "../use-monitor-live";
 
@@ -41,6 +41,8 @@ export function MonitorEventProvider({ eventId, children }: { eventId: string; c
     // Önbellekteki eski görüntü canlı sayılmasın diye her açılışta tazelenir.
     refetchOnMount: "always",
     retry: (failureCount, error) => !isTerminal(error) && failureCount < 1,
+    // Çekme başarısız kaldıysa (akış açık olsa da) yoklama aralığıyla yeniden denenir; 401/404'te denenmez.
+    refetchInterval: (q) => (q.state.status === "error" && !isTerminal(q.state.error) ? LIVE_TIMINGS.pollMs : false),
   });
 
   const authError = query.error instanceof OmsAuthError;
@@ -51,8 +53,8 @@ export function MonitorEventProvider({ eventId, children }: { eventId: string; c
   }, [queryClient, eventId]);
 
   const liveStatus = useMonitorLive(eventId, refresh, { enabled: !authError && !notFound, lastFetchedAt: query.dataUpdatedAt });
-  // Son çekme başarısızsa ekrandaki veri eskidir: bağlantı açık olsa da canlı denmez.
-  const status: LiveStatus = liveStatus === "live" && query.isError ? "reconnecting" : liveStatus;
+  // Son çekme başarısızsa ekrandaki veri eskidir: bağlantı açık olsa da canlı denmez, son güncelleme saati gösterilir.
+  const status: LiveStatus = liveStatus === "live" && query.isError ? "polling" : liveStatus;
 
   useEffect(() => {
     if (authError) window.location.assign(loginUrlFor(window.location.pathname));

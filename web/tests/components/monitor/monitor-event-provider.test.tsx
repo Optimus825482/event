@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MonitorEventProvider, useEventMonitor } from "@/features/monitor/components/monitor-event-provider";
+import { LIVE_TIMINGS } from "@/features/monitor/live-controller";
 import type { EventMonitor } from "@/features/monitor/snapshot";
 
 class FakeEventSource {
@@ -85,8 +86,13 @@ describe("MonitorEventProvider", () => {
     expect(es().url).toBe("/api/events/E/stream");
     expect(screen.getByTestId("status")).toHaveTextContent("connecting");
 
+    // Akıştan önce çekilen görüntü canlı sayılmaz: açılışta bir kez daha çekilir, o gelince canlı.
+    const beforeOpen = fetchMock.mock.calls.length;
     act(() => es().onopen!());
-    expect(screen.getByTestId("status")).toHaveTextContent("live");
+    expect(screen.getByTestId("status")).toHaveTextContent("reconnecting");
+    expect(fetchMock.mock.calls.length).toBe(beforeOpen + 1);
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("live"));
+    await new Promise((r) => setTimeout(r, LIVE_TIMINGS.minRefetchGapMs));
 
     const calls = fetchMock.mock.calls.length;
     fetchMock.mockImplementation(async () => Response.json(monitorAt("2026-12-04T12:06:00.000Z")));
@@ -95,19 +101,35 @@ describe("MonitorEventProvider", () => {
     expect(fetchMock.mock.calls.length).toBe(calls + 1);
   });
 
-  it("son çekme başarısızsa canlı gösterilmez", async () => {
-    fetchMock.mockImplementation(async () => Response.json(monitorAt("2026-12-04T12:05:00.000Z")));
-    renderProvider();
-    await waitFor(() => expect(screen.getByTestId("generated")).toHaveTextContent("2026-12-04T12:05:00.000Z"));
-    act(() => es().onopen!());
-    expect(screen.getByTestId("status")).toHaveTextContent("live");
-    fetchMock.mockImplementation(async () => new Response("<html>", { status: 500 }));
-    act(() => es().emit("finance.changed"));
-    await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent("true"), { timeout: 3_000 });
-    expect(screen.getByTestId("status")).toHaveTextContent("reconnecting");
-    // Eski veri gösterilmeye devam eder.
-    expect(screen.getByTestId("generated")).toHaveTextContent("2026-12-04T12:05:00.000Z");
-  });
+  it("başarısız çekme: canlı denmez, son güncelleme saatiyle yoklama gösterilir ve 30 sn'de yeniden denenir", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fetchMock.mockImplementation(async () => Response.json(monitorAt("2026-12-04T12:05:00.000Z")));
+      renderProvider();
+      await waitFor(() => expect(screen.getByTestId("generated")).toHaveTextContent("2026-12-04T12:05:00.000Z"));
+      act(() => es().onopen!());
+      await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("live"));
+      fetchMock.mockImplementation(async () => new Response("<html>", { status: 500 }));
+      act(() => es().emit("finance.changed"));
+      await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent("true"), { timeout: 6_000 });
+      expect(screen.getByTestId("status")).toHaveTextContent("polling");
+      // Eski veri ve saati gösterilmeye devam eder.
+      expect(screen.getByTestId("generated")).toHaveTextContent("2026-12-04T12:05:00.000Z");
+      expect(screen.getByTestId("updated")).toHaveTextContent("2026-12-04T12:05:00.000Z");
+
+      const calls = fetchMock.mock.calls.length;
+      fetchMock.mockImplementation(async () => Response.json(monitorAt("2026-12-04T12:07:00.000Z")));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LIVE_TIMINGS.pollMs);
+      });
+      await waitFor(() => expect(screen.getByTestId("generated")).toHaveTextContent("2026-12-04T12:07:00.000Z"));
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(calls);
+      expect(screen.getByTestId("error")).toHaveTextContent("false");
+      expect(screen.getByTestId("status")).toHaveTextContent("live");
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 15_000);
 
   it("401: tek bir giriş yönlendirmesi; akış kapanır, yeniden deneme ve yoklama yok", async () => {
     fetchMock.mockImplementation(async () => new Response("{}", { status: 401 }));

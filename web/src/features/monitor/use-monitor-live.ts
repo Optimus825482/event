@@ -10,18 +10,21 @@ export type MonitorLiveOptions = {
   lastFetchedAt?: number;
 };
 
-type LiveState = { status: LiveStatus; staleSince: number };
+type LiveState = { eventId: string; status: LiveStatus; staleSince: number };
+
+const INITIAL: Omit<LiveState, "eventId"> = { status: "connecting", staleSince: 0 };
 
 /**
- * Etkinliğin canlı bağlantısını sayfa yaşam döngüsüne bağlar: gizlenince/`pagehide` → duraklat, görünür olunca,
- * `pageshow` ve `online` → hemen çek + yeniden bağlan, `offline` → çevrimdışı.
+ * Etkinliğin canlı bağlantısını sayfa yaşam döngüsüne bağlar: gizlenince/`pagehide` → duraklat; görünür olunca,
+ * bfcache'ten dönüşte (`pageshow` + `persisted`) ve `online` → hemen çek + yeniden bağlan (sayfa gizliyse hiçbir
+ * şey açılmaz); `offline` → çevrimdışı. Tarayıcıda `EventSource` yoksa denetleyici yoklamaya düşer.
  *
- * "Canlı" yalnızca akış açıkken VE bağlantı koptuktan (ya da kopukken istenen son çekmeden) sonra alınmış bir anlık
- * görüntü varken döner; aksi halde "reconnecting". Eski veri asla canlı gösterilmez.
+ * "Canlı" yalnızca akış açıkken VE canlı olmayan durumda istenen son çekmeden sonra alınmış bir anlık görüntü varken
+ * döner (denetleyici her açılışta "live"dan önce bir kez çeker); aksi halde "reconnecting". Eski veri canlı gösterilmez.
  */
 export function useMonitorLive(eventId: string, refetch: () => void, options: MonitorLiveOptions = {}): LiveStatus {
   const { enabled = true, lastFetchedAt = 0 } = options;
-  const [state, setState] = useState<LiveState>({ status: "connecting", staleSince: 0 });
+  const [state, setState] = useState<LiveState>({ eventId, ...INITIAL });
   const refetchRef = useRef(refetch);
 
   useEffect(() => {
@@ -29,48 +32,64 @@ export function useMonitorLive(eventId: string, refetch: () => void, options: Mo
   }, [refetch]);
 
   useEffect(() => {
-    if (!enabled || typeof EventSource === "undefined") return;
+    if (!enabled) return;
     let current: LiveStatus | null = null;
     const controller = createLiveController(eventId, {
-      // EventSource'un olay işleyicileri olay nesnesi alır; denetleyici onları argümansız kullanır (çalışma anında uyumlu).
-      open: (url) => new EventSource(url, { withCredentials: true }) as unknown as SourceLike,
+      open: (url) => {
+        if (typeof EventSource === "undefined") throw new Error("EventSource desteklenmiyor");
+        // EventSource'un olay işleyicileri olay nesnesi alır; denetleyici onları argümansız kullanır (çalışma anında uyumlu).
+        return new EventSource(url, { withCredentials: true }) as unknown as SourceLike;
+      },
       refetch: () => {
         // Canlı değilken istenen çekme, bağlantının ihtiyaç duyduğu taze veridir: gelene dek canlı denmez.
-        if (current !== "live") setState((prev) => ({ ...prev, staleSince: Date.now() }));
+        if (current !== "live") setState((prev) => ({ ...prev, eventId, staleSince: Date.now() }));
         refetchRef.current();
       },
       onStatus: (status) => {
         current = status;
-        setState((prev) => ({ status, staleSince: status === "live" ? prev.staleSince : Date.now() }));
+        setState((prev) => ({
+          eventId,
+          status,
+          staleSince: status === "live" && prev.eventId === eventId ? prev.staleSince : Date.now(),
+        }));
       },
       isOnline: () => navigator.onLine,
     });
 
-    const onVisibility = () => (document.visibilityState === "hidden" ? controller.pause() : controller.resume());
-    const onResume = () => controller.resume();
+    const hidden = () => document.visibilityState === "hidden";
+    const onVisibility = () => (hidden() ? controller.pause() : controller.resume());
+    const onPageShow = (event: PageTransitionEvent) => {
+      // İlk yüklemedeki pageshow gereksiz bir yeniden açılış ve ikinci çekme olurdu; yalnızca bfcache dönüşü.
+      if (event.persisted && !hidden()) controller.resume();
+    };
+    const onOnline = () => {
+      if (!hidden()) controller.resume();
+    };
     const onPause = () => controller.pause();
     const onOffline = () => controller.goOffline();
 
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pageshow", onResume);
+    window.addEventListener("pageshow", onPageShow);
     window.addEventListener("pagehide", onPause);
-    window.addEventListener("online", onResume);
+    window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
 
     controller.start();
-    if (document.visibilityState === "hidden") controller.pause();
+    if (hidden()) controller.pause();
 
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pageshow", onResume);
+      window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("pagehide", onPause);
-      window.removeEventListener("online", onResume);
+      window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       controller.stop();
     };
   }, [eventId, enabled]);
 
   if (!enabled) return "offline";
-  if (state.status === "live" && lastFetchedAt < state.staleSince) return "reconnecting";
-  return state.status;
+  // Etkinlik değişti ama yeni denetleyici henüz durum yaymadı: öncekinin durumu taşınmaz.
+  const { status, staleSince } = state.eventId === eventId ? state : INITIAL;
+  if (status === "live" && lastFetchedAt < staleSince) return "reconnecting";
+  return status;
 }
