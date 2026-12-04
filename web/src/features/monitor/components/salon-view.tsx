@@ -57,7 +57,7 @@ function Summary({ monitor }: { monitor: EventMonitor }) {
     { key: "capacity", label: "Toplam koltuk", value: o.capacity },
     { key: "sold", label: "Satılan", value: o.sold },
     { key: "held", label: "Tutulan", value: o.held },
-    { key: "casino", label: "Casino", value: o.casinoGuests },
+    { key: "casino", label: "Casino misafiri", value: o.casinoGuests },
     { key: "free", label: "Boş koltuk", value: o.free },
   ];
   if (monitor.event.isLive) items.push({ key: "checkedIn", label: "Giren", value: o.checkedIn });
@@ -131,13 +131,24 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
   const selected = selectedId ? (monitor.tables.find((t) => t.id === selectedId) ?? null) : null;
   const allClosed = monitor.tables.length > 0 && planProps.disabledIds.length === monitor.tables.length;
 
+  /** 3B sahne açıkken true; bilinçli 2B dönüşünde önce kapanır, sökülürken gelen geç olaylar not göstermez. */
+  const live3D = useRef(false);
   const backTo2D = useCallback((message: string | null) => {
     request.current += 1;
+    live3D.current = false;
     setMode("2d");
     setNote(message);
   }, []);
-  const onContextLost = useCallback(() => backTo2D(CONTEXT_LOST_NOTE), [backTo2D]);
-  const onRenderError = useCallback(() => backTo2D(LOAD_FAILED_NOTE), [backTo2D]);
+  const onContextLost = useCallback(() => {
+    if (live3D.current) backTo2D(CONTEXT_LOST_NOTE);
+  }, [backTo2D]);
+  const onRenderError = useCallback(() => {
+    if (live3D.current) backTo2D(LOAD_FAILED_NOTE);
+  }, [backTo2D]);
+
+  // Seçili masa görüntüden kalkarsa seçim bırakılır (çizim sırasında durum ayarı): masa geri gelince sayfa
+  // kendiliğinden yeniden açılmaz.
+  if (selectedId !== null && selected === null) setSelectedId(null);
 
   const open3D = () => {
     setNote(null);
@@ -152,6 +163,7 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
     import("@/features/venue/components/floor-plan-3d").then(
       (mod) => {
         if (!mounted.current || id !== request.current) return;
+        live3D.current = true;
         setPlan3D(() => mod.FloorPlan3D);
         setMode("3d");
       },

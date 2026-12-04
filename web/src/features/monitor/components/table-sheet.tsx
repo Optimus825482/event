@@ -127,7 +127,7 @@ export function TableSheet({ table, onClose }: { table: MonitorTable | null; onC
               <Stat label="Kapasite" value={shown.capacity} />
               <Stat label="Satılan" value={shown.sold} />
               <Stat label="Tutulan" value={shown.held} />
-              <Stat label="Casino" value={shown.casinoGuests} />
+              <Stat label="Casino misafiri" value={shown.casinoGuests} />
               <Stat label="Giren" value={shown.checkedIn} />
               <Stat label="Boş koltuk" value={free} />
             </dl>

@@ -2,6 +2,7 @@
 // Salon ekranı: özet satırı, lejant, masa ayrıntısı sayfası, tembel 3B ve bağlam kaybında 2B'ye dönüş.
 // Konva (2B) ve three (3B) jsdom'da çizilemez: iki kroki bileşeni aldıkları özellikleri gösteren sahtelerle değiştirilir.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventMonitorValue } from "@/features/monitor/components/monitor-event-provider";
 import type { MonitorTable } from "@/features/monitor/snapshot";
@@ -13,6 +14,8 @@ const state = vi.hoisted(() => ({
   value: null as unknown as EventMonitorValue,
   loads3D: 0,
   throwOn3DRender: false,
+  /** Gerçek R3F gibi: sökülürken (forceContextLoss) geç bir bağlam kaybı olayı gelir. */
+  loseContextOnUnmount: false,
   last2D: null as FloorPlanViewProps | null,
   last3D: null as FloorPlan3DProps | null,
 }));
@@ -37,8 +40,15 @@ vi.mock("@/features/venue/components/floor-plan-view", () => ({
 vi.mock("@/features/venue/components/floor-plan-3d", () => {
   state.loads3D += 1;
   return {
-    FloorPlan3D: (props: FloorPlan3DProps) => {
+    FloorPlan3D: function Fake3D(props: FloorPlan3DProps) {
       state.last3D = props;
+      const { onContextLost } = props;
+      useEffect(
+        () => () => {
+          if (state.loseContextOnUnmount) onContextLost?.();
+        },
+        [onContextLost],
+      );
       if (state.throwOn3DRender) throw new Error("WebGL çizilemedi");
       return (
         <div data-testid="venue-3d">
@@ -78,6 +88,7 @@ function table(id: string, over: Partial<MonitorTable> = {}): MonitorTable {
 
 beforeEach(() => {
   state.throwOn3DRender = false;
+  state.loseContextOnUnmount = false;
   state.last2D = null;
   state.last3D = null;
 });
@@ -124,6 +135,18 @@ describe("SalonView 3B", () => {
     expect(screen.getByRole("button", { name: "3B görünüm" })).toBeTruthy();
   });
 
+  it("bilinçli 2B dönüşünde, sökülürken gelen geç bağlam kaybı olayı not göstermez", async () => {
+    webgl(true);
+    state.loseContextOnUnmount = true;
+    provide(monitorFixture());
+    render(<SalonView />);
+    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
+    await screen.findByTestId("venue-3d");
+    fireEvent.click(screen.getByRole("button", { name: "2B kroki" }));
+    expect(screen.getByTestId("plan-2d")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
   it("WebGL yoksa 3B açılmaz, 2B kalır ve not gösterilir", () => {
     webgl(false);
     provide(monitorFixture());
@@ -154,7 +177,8 @@ describe("SalonView özet ve kroki", () => {
     expect(summaryValue("Toplam koltuk")).toBe("200");
     expect(summaryValue("Satılan")).toBe("120");
     expect(summaryValue("Tutulan")).toBe("10");
-    expect(summaryValue("Casino")).toBe("12");
+    expect(summaryValue("Casino misafiri")).toBe("12");
+    expect(within(screen.getByTestId("salon-summary")).queryByText("Casino")).toBeNull();
     expect(summaryValue("Boş koltuk")).toBe("58");
     expect(within(screen.getByTestId("salon-summary")).queryByText("Giren")).toBeNull();
     expect(screen.queryByText("Satılabilir")).toBeNull();
@@ -272,8 +296,26 @@ describe("SalonView masa ayrıntısı", () => {
     fireEvent.click(screen.getByRole("button", { name: "masa t5" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Casino", { selector: "span" })).toBeTruthy();
-    expect(statValue(dialog, "Casino")).toBe("6");
+    expect(statValue(dialog, "Casino misafiri")).toBe("6");
     expect(statValue(dialog, "Boş koltuk")).toBe("4");
+  });
+
+  it("seçili masa görüntüden kalkınca sayfa kapanır; masa geri gelince kendiliğinden açılmaz", async () => {
+    const withT1 = monitorFixture();
+    provide(withT1);
+    const view = render(<SalonView />);
+    fireEvent.click(screen.getByRole("button", { name: "masa t1" }));
+    await screen.findByRole("dialog");
+
+    provide(monitorFixture({ tables: withT1.tables.filter((t) => t.id !== "t1") }));
+    view.rerender(<SalonView />);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(state.last2D?.selectedId).toBeNull();
+
+    provide(withT1);
+    view.rerender(<SalonView />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(state.last2D?.selectedId).toBeNull();
   });
 
   it("Esc ile kapanır", async () => {

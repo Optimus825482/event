@@ -1,7 +1,7 @@
 "use client";
 
 import { Billboard, OrbitControls, Text } from "@react-three/drei";
-import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoubleSide } from "three";
 import { decorCenter, PLAN_PX_PER_UNIT, planDecorWorld, planTableWorld, planToWorld } from "../plan-geometry";
@@ -40,8 +40,11 @@ const HIGHLIGHT_COLOR = "#facc15";
 const LABEL_FONT = "/fonts/Geist-Regular.ttf";
 const STAGE_HEIGHT = 0.6;
 /** Sahne üstü düğmeler: koyu cam zemin, açık yazı; seçili ve üzerine gelinen altın. Kontrast: #f7f5f0 / #11131a yaklaşık 16:1. */
-const OVERLAY_BUTTON =
-  "rounded-[10px] border border-white/10 bg-[#11131a]/90 px-3 py-1.5 text-xs font-semibold text-[#f7f5f0] outline-none backdrop-blur transition-colors hover:border-[#d4af37] hover:text-[#f0d068] focus-visible:ring-2 focus-visible:ring-[#f0d068] aria-pressed:border-[#d4af37] aria-pressed:text-[#f0d068]";
+const OVERLAY_BUTTON_BASE =
+  "rounded-[10px] border border-white/10 bg-[#11131a]/90 font-semibold text-[#f7f5f0] outline-none backdrop-blur transition-colors hover:border-[#d4af37] hover:text-[#f0d068] focus-visible:ring-2 focus-visible:ring-[#f0d068] aria-pressed:border-[#d4af37] aria-pressed:text-[#f0d068]";
+const OVERLAY_BUTTON = `${OVERLAY_BUTTON_BASE} px-3 py-1.5 text-xs`;
+/** `lowPower` (telefon): dokunma hedefi en az 44 px. */
+const OVERLAY_BUTTON_TOUCH = `${OVERLAY_BUTTON_BASE} min-h-11 px-3.5 text-sm`;
 const DECOR_HEIGHT: Record<DecorElement["kind"], number> = { stage: STAGE_HEIGHT, area: 0.02, wall: 2.6, label: 0, bar: 1.1, catwalk: STAGE_HEIGHT };
 
 type ToWorld = (x: number, y: number) => [number, number];
@@ -81,6 +84,32 @@ function DemandCameraFlight({ nonce }: { nonce: number }) {
   useFrame(() => {
     if (performance.now() < until.current) invalidate();
   });
+  return null;
+}
+
+/**
+ * Canvas içinde: bağlı olduğu sürece `webglcontextlost` olayının varsayılanını engeller ve `onContextLost` çağırır.
+ * Dinleyici sökülürken kaldırılır: R3F sahneyi kaldırırken `forceContextLoss()` aynı olayı tetikler; bilinçli bir
+ * kapanış "bağlam kaybı" sayılmamalıdır. En güncel geri çağrı ref'ten okunur.
+ */
+export function WebGLContextGuard({ onContextLost }: { onContextLost?: () => void }) {
+  const domElement = useThree((s) => s.gl.domElement);
+  const callback = useRef(onContextLost);
+  useEffect(() => {
+    callback.current = onContextLost;
+  }, [onContextLost]);
+  useEffect(() => {
+    let active = true;
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      if (active) callback.current?.();
+    };
+    domElement.addEventListener("webglcontextlost", onLost);
+    return () => {
+      active = false;
+      domElement.removeEventListener("webglcontextlost", onLost);
+    };
+  }, [domElement]);
   return null;
 }
 
@@ -442,21 +471,9 @@ function DecorMesh({ element, toWorld, px, diamond }: { element: DecorElement; t
 export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabel, lowPower = false, onContextLost }: Venue3DSceneProps) {
   const capture = useRef<Capture | null>(null);
   const diamond = useMemo(() => isDiamondPlan(canvas, elements), [canvas, elements]);
+  // lowPower → `frameloop="demand"`: sürekli kare yok, bu yüzden sahne ışıklarının (StageBeams) salınımı bilerek durur.
   const settings = useMemo(() => canvasSettingsFor({ lowPower, diamond }), [lowPower, diamond]);
-  // Olay dinleyicisi bir kez bağlanır; en güncel geri çağrı ref'ten okunur.
-  const contextLostRef = useRef(onContextLost);
-  useEffect(() => {
-    contextLostRef.current = onContextLost;
-  }, [onContextLost]);
   const guardContext = lowPower || onContextLost !== undefined;
-  const onCreated = guardContext
-    ? ({ gl }: RootState) => {
-        gl.domElement.addEventListener("webglcontextlost", (event) => {
-          event.preventDefault();
-          contextLostRef.current?.();
-        });
-      }
-    : undefined;
   const px = diamond ? DIAMOND_PX_PER_METER : PX;
   const w = diamond ? 64 : canvas.width / PX;
   const h = diamond ? 42 : canvas.height / PX;
@@ -525,7 +542,6 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
         frameloop={settings.frameloop}
         shadows={settings.shadows}
         gl={settings.gl}
-        onCreated={onCreated}
       >
         <color attach="background" args={[diamond ? DIAMOND_PALETTE.background : BALLROOM.background]} />
         {!diamond ? <fogExp2 attach="fog" args={[BALLROOM.background, 0.35 / Math.max(w, h, 20)]} /> : null}
@@ -567,6 +583,7 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
         <OrbitControls makeDefault enableDamping maxPolarAngle={Math.PI / 2.04} minDistance={3} maxDistance={diamond ? 135 : undefined} />
         <CameraRig preset={activePreset} nonce={view.nonce} />
         {settings.frameloop === "demand" ? <DemandCameraFlight nonce={view.nonce} /> : null}
+        {guardContext ? <WebGLContextGuard onContextLost={onContextLost} /> : null}
       </Canvas>
 
       <div role="group" aria-label="Kamera açıları" className="absolute left-2 top-2 flex max-w-[calc(100%-9.5rem)] flex-wrap gap-1.5">
@@ -576,7 +593,7 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
             type="button"
             aria-pressed={view.id === p.id}
             onClick={() => setView((v) => ({ id: p.id, nonce: v.nonce + 1 }))}
-            className={OVERLAY_BUTTON}
+            className={lowPower ? OVERLAY_BUTTON_TOUCH : OVERLAY_BUTTON}
           >
             {p.label}
           </button>
