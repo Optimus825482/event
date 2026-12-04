@@ -37,7 +37,7 @@ describe("OMS erişim sınırı", () => {
     expect(omsHref("e1", "finans")).toBe("/oms/e/e1/finans");
     expect(omsHref("e1", "salon")).toBe("/oms/e/e1/salon");
   });
-  it("OMS_TABS sırası", () => expect(OMS_TABS.map((t) => t.key)).toEqual(["ozet", "salon", "finans", "asamalar", "rapor"]));
+  it("OMS_TABS sırası", () => expect(OMS_TABS.map((t) => t.key)).toEqual(["ozet", "salon", "finans", "satis", "asamalar", "rapor"]));
 });
 
 describe("monitorActorFromRequest", () => {
