@@ -11,9 +11,13 @@ import {
   reservations,
   servicePoints,
   tickets,
+  users,
 } from "@/db/schema";
+import type { EventStatus } from "@/domain/event-status";
+import type { PlanningStage } from "@/domain/planning-stage";
 import { ACTIVE_RESERVATION_STATUSES } from "@/domain/reservation-status";
 import { realArchivesOnly } from "@/features/archive/read";
+import { listStatusTransitions } from "@/features/events/status-history";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import type { GateEntry } from "./gate-flow";
 import type { StaffingReadiness } from "./readiness";
@@ -174,4 +178,45 @@ export async function readHistoricalNoShowRate(ex: Ex): Promise<number | null> {
 export function noShowRate(expected: number, arrived: number): number | null {
   if (!(expected > 0)) return null;
   return (expected - arrived) / expected;
+}
+
+export type PlanningTransitionRow = { from: PlanningStage; to: PlanningStage; at: Date; actorName: string | null };
+export type StatusTransitionRow = { from: EventStatus; to: EventStatus; at: Date; actorName: string | null };
+
+/**
+ * Planlama aşaması ve durum geçişleri, her biri eskiden yeniye. `actorName` geçişi yapan kullanıcının adıdır;
+ * sistem geçişi ya da silinmiş kullanıcıda null. Geçmişi olmayan etkinlikte listeler boştur.
+ */
+export async function readStageTransitions(
+  ex: Ex,
+  eventId: string,
+): Promise<{ planning: PlanningTransitionRow[]; status: StatusTransitionRow[] }> {
+  const planning = await ex
+    .select({
+      from: eventStageTransitions.fromStage,
+      to: eventStageTransitions.toStage,
+      at: eventStageTransitions.createdAt,
+      actorName: users.name,
+    })
+    .from(eventStageTransitions)
+    .leftJoin(users, eq(users.id, eventStageTransitions.actorId))
+    .where(eq(eventStageTransitions.eventId, eventId))
+    .orderBy(asc(eventStageTransitions.createdAt), asc(eventStageTransitions.id));
+
+  const statusRows = await listStatusTransitions(ex, eventId);
+  const actorIds = [...new Set(statusRows.flatMap((r) => (r.actorId ? [r.actorId] : [])))];
+  const names = new Map<string, string>();
+  if (actorIds.length > 0) {
+    const found = await ex.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, actorIds));
+    for (const u of found) names.set(u.id, u.name);
+  }
+  return {
+    planning,
+    status: statusRows.map((r) => ({
+      from: r.from,
+      to: r.to,
+      at: r.at,
+      actorName: r.actorId ? (names.get(r.actorId) ?? null) : null,
+    })),
+  };
 }

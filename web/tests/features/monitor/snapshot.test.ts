@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db, type Db } from "@/db/client";
-import { events } from "@/db/schema";
+import { eventStageTransitions, events } from "@/db/schema";
 import { ForbiddenError } from "@/features/auth/errors";
+import { recordStatusTransition } from "@/features/events/status-history";
 import { eventStats } from "@/features/check-in/read-service";
 import { getFinanceOverview } from "@/features/finance/overview";
 import { evaluateAttention } from "@/features/monitor/attention";
@@ -18,7 +19,7 @@ import { getSalesTotals } from "@/features/ticketing/stats";
 import { DomainError } from "@/lib/action";
 import { adminActor, managerActor, noAccessActor, ownerActor } from "../../helpers/actors";
 import { seedScenario } from "../../helpers/archive";
-import { createCustomer, createEvent, createReservation, createTable } from "../../helpers/factories";
+import { createCustomer, createEvent, createReservation, createTable, createUser } from "../../helpers/factories";
 import { inRollback } from "../../db/isolation";
 
 const SCENARIO_NOW = new Date("2027-01-09T10:00:00Z");
@@ -303,4 +304,46 @@ describe("getEventMonitor: kenar durumları", () => {
       ForbiddenError,
     );
   });
+});
+
+describe("getEventMonitor: aşama zaman çizgisi", () => {
+  it("planlama ve durum geçmişinden, geçişi yapan adıyla kurulur", () =>
+    inRollback(async (tx) => {
+      const organizer = await createUser(tx, { name: "Zeynep Arslan" });
+      const event = await createEvent(tx, { organizerId: organizer.id, status: "published", planningStage: "layout_ready" });
+      const now = new Date(event.createdAt.getTime() + 3 * 24 * 60 * 60_000);
+      await tx.insert(eventStageTransitions).values({
+        eventId: event.id,
+        fromStage: "defined",
+        toStage: "layout_ready",
+        kind: "advance",
+        actorId: organizer.id,
+        createdAt: new Date(event.createdAt.getTime() + 60 * 60_000),
+      });
+      await recordStatusTransition(tx, { eventId: event.id, from: "draft", to: "published", actorId: organizer.id });
+
+      const m = await getEventMonitor(tx, ownerActor(), event.id, now);
+
+      expect(m.timeline.planning).toHaveLength(8);
+      expect(m.timeline.planning.map((s) => s.state).slice(0, 3)).toEqual(["done", "current", "pending"]);
+      expect(m.timeline.planning[1]).toMatchObject({ key: "layout_ready", actorName: "Zeynep Arslan", department: "fnb" });
+      expect(m.timeline.planning[0]!.durationMinutes).toBe(60);
+      expect(m.timeline.status.map((s) => [s.key, s.state])).toEqual([
+        ["draft", "done"],
+        ["published", "current"],
+        ["active", "pending"],
+        ["completed", "pending"],
+      ]);
+      expect(m.timeline.status[1]!.actorName).toBe("Zeynep Arslan");
+      expect(JSON.parse(JSON.stringify(m.timeline))).toEqual(m.timeline);
+    }));
+
+  it("geçmişi olmayan etkinlik çökmeden, süre uydurmadan döner", () =>
+    inRollback(async (tx) => {
+      const event = await createEvent(tx, { status: "published", planningStage: "priced" });
+      const m = await getEventMonitor(tx, ownerActor(), event.id, new Date(event.createdAt.getTime() + 86_400_000));
+      expect(m.timeline.planning).toHaveLength(8);
+      expect(m.timeline.planning[1]).toMatchObject({ state: "done", enteredAt: null, durationMinutes: null });
+      expect(m.timeline.status[1]).toMatchObject({ key: "published", state: "current", enteredAt: null, durationMinutes: null });
+    }));
 });

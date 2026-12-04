@@ -29,12 +29,14 @@ import {
   readDailySales,
   readGateEntries,
   readHistoricalNoShowRate,
+  readStageTransitions,
   readSaleOpenInputs,
   readStaffingReadiness,
   readTableCheckIns,
   readTableGuests,
 } from "./queries";
 import { planningProgress, type StaffingReadiness } from "./readiness";
+import { buildStageTimeline, type StageTimeline } from "./stage-timeline";
 import { buildSalesCurve, resolveSaleOpenedAt, type SalesCurve } from "./sales-curve";
 
 export type MonitorTable = {
@@ -96,6 +98,7 @@ export type EventMonitor = {
   tables: MonitorTable[];
   plan: FloorPlanData;
   attention: AttentionItem[];
+  timeline: StageTimeline;
 };
 
 const NOT_FOUND = "Etkinlik bulunamadı";
@@ -149,6 +152,7 @@ async function readMonitor(ex: Db | Tx, actor: Actor, eventId: string, now: Date
   const staffing = await readStaffingReadiness(ex, eventId);
   const historicalNoShowRate = await readHistoricalNoShowRate(ex);
   const venue = await venueName(ex, event.venueTemplateId);
+  const transitions = await readStageTransitions(ex, eventId);
 
   const tables: MonitorTable[] = seating.tables.map((t) => {
     const occ = occupancyByTable.get(t.id);
@@ -246,6 +250,15 @@ async function readMonitor(ex: Db | Tx, actor: Actor, eventId: string, now: Date
       expenseByCategory: finance.expenseByCategory,
       unassignedPoints: staffing.unassignedPoints,
       entry,
+    }),
+    timeline: buildStageTimeline({
+      createdAt: event.createdAt,
+      now,
+      stage: event.planningStage,
+      status: event.status,
+      stageChangedAt: event.stageChangedAt,
+      planningTransitions: transitions.planning,
+      statusTransitions: transitions.status,
     }),
   };
 }

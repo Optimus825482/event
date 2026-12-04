@@ -1,5 +1,8 @@
 // OMS ekran testleri için ortak, tam tipli `EventMonitor` örnekleri. Salon, Finans ve Özet testleri aynı kaynağı kullanır.
+import type { EventStatus } from "@/domain/event-status";
+import type { PlanningStage } from "@/domain/planning-stage";
 import type { EventMonitor, MonitorTable } from "@/features/monitor/snapshot";
+import { buildStageTimeline } from "@/features/monitor/stage-timeline";
 
 export type DeepPartial<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 
@@ -40,6 +43,30 @@ const money = (revenueCategory: { seats: number; sold: number; price: string | n
   ...revenueCategory,
   priceKind: revenueCategory.price ? ("final" as const) : null,
 });
+
+/** Sabit geçmişli zaman çizgisi: 1 Kasım'da yaratıldı, aşamalar 20 Kasım ve 1 Aralık'ta ilerledi, 2 Kasım'da yayınlandı. */
+function timelineFor(stage: PlanningStage, status: EventStatus, now: string): EventMonitor["timeline"] {
+  const planning = [
+    { from: "defined", to: "layout_ready", at: new Date("2026-11-10T09:00:00Z"), actorName: "Ayşe Kaya" },
+    { from: "layout_ready", to: "staffing_ready", at: new Date("2026-11-20T09:00:00Z"), actorName: "Mehmet Demir" },
+    { from: "staffing_ready", to: "tables_classified", at: new Date("2026-12-01T09:00:00Z"), actorName: "Ayşe Kaya" },
+  ] as const;
+  const statusSteps = [
+    { from: "draft", to: "published", at: new Date("2026-11-02T08:00:00Z"), actorName: "Ayşe Kaya" },
+    { from: "published", to: "active", at: new Date("2026-12-31T18:00:00Z"), actorName: null },
+  ] as const;
+  const order = ["defined", "layout_ready", "staffing_ready", "tables_classified"];
+  const reached = planning.filter((t) => order.indexOf(t.to) <= order.indexOf(stage));
+  return buildStageTimeline({
+    createdAt: new Date("2026-11-01T08:00:00Z"),
+    now: new Date(now),
+    stage,
+    status,
+    stageChangedAt: reached.length ? reached[reached.length - 1]!.at : null,
+    planningTransitions: reached,
+    statusTransitions: status === "draft" ? [] : status === "published" ? statusSteps.slice(0, 1) : statusSteps,
+  });
+}
 
 /** Yayında bir etkinlik: satış, finans, personel ve birkaç masa dolu. Kapı akışı boş, canlı değil. */
 function baseMonitor(): EventMonitor {
@@ -164,6 +191,7 @@ function baseMonitor(): EventMonitor {
     attention: [
       { code: "unassigned_points", level: "warning", message: "3 hizmet noktasına personel atanmadı", tab: "asamalar" },
     ],
+    timeline: timelineFor("tables_classified", "published", "2026-12-04T10:00:00.000Z"),
   };
 }
 
@@ -248,6 +276,7 @@ export function emptyMonitorFixture(): EventMonitor {
     },
     tables: [],
     attention: [],
+    timeline: timelineFor("defined", "published", "2026-12-04T10:00:00.000Z"),
   });
 }
 
@@ -270,6 +299,7 @@ export function liveMonitorFixture(overrides?: DeepPartial<EventMonitor>): Event
     },
     occupancy: { checkedIn: 78 },
     attention: [],
+    timeline: timelineFor("tables_classified", "active", "2026-12-31T19:20:00.000Z"),
     ...overrides,
   });
 }
