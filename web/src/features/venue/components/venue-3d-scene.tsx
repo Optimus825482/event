@@ -474,6 +474,20 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
   // lowPower → `frameloop="demand"`: sürekli kare yok, bu yüzden sahne ışıklarının (StageBeams) salınımı bilerek durur.
   const settings = useMemo(() => canvasSettingsFor({ lowPower, diamond }), [lowPower, diamond]);
   const guardContext = lowPower || onContextLost !== undefined;
+  // Canvas içindeki WebGLContextGuard, kardeşlerinden biri askıya alındığında (drei <Text> yazı tipini yüklerken)
+  // bağlanmaz: ilk saniyedeki bağlam kaybı kaçar. Dinleyici bu yüzden Canvas oluşur oluşmaz da bağlanır.
+  const earlyGuard = useRef<(() => void) | null>(null);
+  const lostRef = useRef(onContextLost);
+  useEffect(() => {
+    lostRef.current = onContextLost;
+  }, [onContextLost]);
+  useEffect(
+    () => () => {
+      earlyGuard.current?.();
+      earlyGuard.current = null;
+    },
+    [],
+  );
   const px = diamond ? DIAMOND_PX_PER_METER : PX;
   const w = diamond ? 64 : canvas.width / PX;
   const h = diamond ? 42 : canvas.height / PX;
@@ -542,6 +556,24 @@ export default function Venue3DScene({ tables, elements, lines, canvas, ariaLabe
         frameloop={settings.frameloop}
         shadows={settings.shadows}
         gl={settings.gl}
+        onCreated={
+          guardContext
+            ? ({ gl }) => {
+                earlyGuard.current?.();
+                const el = gl.domElement;
+                let active = true;
+                const onLost = (event: Event) => {
+                  event.preventDefault();
+                  if (active) lostRef.current?.();
+                };
+                el.addEventListener("webglcontextlost", onLost);
+                earlyGuard.current = () => {
+                  active = false;
+                  el.removeEventListener("webglcontextlost", onLost);
+                };
+              }
+            : undefined
+        }
       >
         <color attach="background" args={[diamond ? DIAMOND_PALETTE.background : BALLROOM.background]} />
         {!diamond ? <fogExp2 attach="fog" args={[BALLROOM.background, 0.35 / Math.max(w, h, 20)]} /> : null}

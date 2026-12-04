@@ -22,7 +22,7 @@ beforeEach(() => {
   mocks.monitorActorFromRequest.mockResolvedValue(ownerActor());
 });
 
-describe("GET /api/oms/events/[eventId]/report", () => {
+describe("GET /api/oms/events/[eventId]/reservations", () => {
   it("bozuk uuid → 404, okuma yapılmaz", async () => {
     const res = await call("abc");
     expect(res.status).toBe(404);

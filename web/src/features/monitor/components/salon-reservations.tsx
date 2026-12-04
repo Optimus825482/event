@@ -123,8 +123,8 @@ export function CasinoTables({ query, onSelect }: { query: ReservationsQuery; on
                   </span>
                   <span className="flex shrink-0 gap-4 text-xs font-normal tabular-nums">
                     <span>Kapasite: {nf.format(t.capacity)}</span>
-                    <span>Ayrılan: {nf.format(t.reservedGuests)}</span>
-                    <span>Gelen: {nf.format(t.checkedInGuests)}</span>
+                    <span>Rezervasyonlu kişi: {nf.format(t.reservedGuests)}</span>
+                    <span>Giriş yapan (rez.): {nf.format(t.checkedInGuests)}</span>
                   </span>
                 </Button>
               </li>
@@ -138,7 +138,7 @@ export function CasinoTables({ query, onSelect }: { query: ReservationsQuery; on
 
 function StatusChips({ data, active, onChange }: { data: MonitorReservations; active: ReservationStatus | null; onChange: (s: ReservationStatus | null) => void }) {
   const total = RESERVATION_STATUSES.reduce((n, s) => n + data.summary.byStatus[s].reservations, 0);
-  const totalGuests = RESERVATION_STATUSES.reduce((n, s) => n + data.summary.byStatus[s].guests, 0);
+  const totalGuests = data.summary.totalGuests;
   const chip = (key: string, label: string, count: number, guests: number, pressed: boolean, onClick: () => void, Icon?: LucideIcon) => (
     <li key={key}>
       <Button
