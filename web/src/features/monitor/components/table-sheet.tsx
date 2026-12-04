@@ -3,7 +3,9 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ALLOCATION_LABELS, SALE_CATEGORY_LABELS } from "@/domain/seating";
+import type { MonitorReservation } from "../reservations-model";
 import type { MonitorTable } from "../snapshot";
+import { TableReservations } from "./salon-reservations";
 
 /** Bu kadar aşağı sürüklenince ya da hızlı fırlatılınca kapanır (px, px/ms). */
 const DISMISS_DISTANCE = 80;
@@ -30,7 +32,7 @@ function Stat({ label, value }: { label: string; value: number }) {
  * Masa ayrıntısı: alttan açılan tek seviyeli sayfa (içinde ikinci bir sayfa açılmaz). Kapanış: tutamaçtan aşağı
  * sürükleme, arka plana dokunma, Kapat düğmesi ya da Esc. Odak sayfada tutulur ve kapanınca önceki öğeye döner (Radix).
  */
-export function TableSheet({ table, onClose }: { table: MonitorTable | null; onClose: () => void }) {
+export function TableSheet({ table, onClose, reservations }: { table: MonitorTable | null; onClose: () => void; reservations?: readonly MonitorReservation[] | undefined }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const drag = useRef<{ pointerId: number; startY: number; startTime: number; dy: number } | null>(null);
@@ -131,6 +133,7 @@ export function TableSheet({ table, onClose }: { table: MonitorTable | null; onC
               <Stat label="Giren" value={shown.checkedIn} />
               <Stat label="Boş koltuk" value={free} />
             </dl>
+            {reservations ? <TableReservations reservations={reservations.filter((r) => r.tableId === shown.id)} /> : null}
           </>
         ) : (
           <SheetTitle className="sr-only">Masa</SheetTitle>

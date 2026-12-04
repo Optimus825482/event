@@ -21,6 +21,10 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/monitor/components/monitor-event-provider", () => ({ useEventMonitor: () => state.value }));
+// Rezervasyon sorgusu ayrı dosyada sınanır (salon-reservations.test.tsx); burada sorgu istemcisi gerekmez.
+vi.mock("@/features/monitor/components/use-monitor-reservations", () => ({
+  useMonitorReservations: () => ({ data: undefined, isPending: true, isError: false, isFetching: true, retry: () => {} }),
+}));
 
 vi.mock("@/features/venue/components/floor-plan-view", () => ({
   FloorPlanView: (props: FloorPlanViewProps) => {

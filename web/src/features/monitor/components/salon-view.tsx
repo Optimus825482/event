@@ -10,7 +10,9 @@ import { FloorPlanView } from "@/features/venue/components/floor-plan-view";
 import { FILL_LEGEND, FILL_STEPS, salonPlanProps } from "../salon-colors";
 import type { EventMonitor } from "../snapshot";
 import { useEventMonitor } from "./monitor-event-provider";
+import { CasinoTables, ReservationsSection } from "./salon-reservations";
 import { TableSheet } from "./table-sheet";
+import { useMonitorReservations } from "./use-monitor-reservations";
 
 /** Kroki yüksekliği (px): 2B ve 3B aynı; telefonda sayfanın geri kalanı kaydırılabilir kalır. */
 const PLAN_HEIGHT = 380;
@@ -113,6 +115,8 @@ function Loading() {
 }
 
 function Salon({ monitor }: { monitor: EventMonitor }) {
+  const { lastUpdatedAt } = useEventMonitor();
+  const reservations = useMonitorReservations(monitor.event.id, lastUpdatedAt);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("2d");
   const [Plan3D, setPlan3D] = useState<Plan3DComponent | null>(null);
@@ -270,7 +274,10 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
         {allClosed ? <p className="text-sm text-muted-foreground">Tüm masalar kapalı.</p> : null}
       </section>
 
-      <TableSheet table={selected} onClose={() => setSelectedId(null)} />
+      <CasinoTables query={reservations} onSelect={setSelectedId} />
+      <ReservationsSection query={reservations} />
+
+      <TableSheet table={selected} onClose={() => setSelectedId(null)} reservations={reservations.data?.reservations} />
     </div>
   );
 }
