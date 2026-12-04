@@ -282,7 +282,7 @@ export function emptyMonitorFixture(): EventMonitor {
 
 /** Canlı etkinlik: durum `active`, kapı akışında 15 dakikalık dilimler var, girişler sürüyor. */
 export function liveMonitorFixture(overrides?: DeepPartial<EventMonitor>): EventMonitor {
-  return monitorFixture({
+  const live: DeepPartial<EventMonitor> = {
     generatedAt: "2026-12-31T19:20:00.000Z",
     event: { status: "active", isLive: true, stage: "sales_closed" },
     gate: {
@@ -300,6 +300,6 @@ export function liveMonitorFixture(overrides?: DeepPartial<EventMonitor>): Event
     occupancy: { checkedIn: 78 },
     attention: [],
     timeline: timelineFor("tables_classified", "active", "2026-12-31T19:20:00.000Z"),
-    ...overrides,
-  });
+  };
+  return monitorFixture(deepMerge<DeepPartial<EventMonitor>>(live, overrides));
 }
