@@ -24,6 +24,9 @@ export const REALTIME_EVENT_TYPES = [
   "seats.changed",
   "order.paid",
   "sales.changed",
+  "finance.changed",
+  "stage.changed",
+  "staffing.changed",
 ] as const;
 
 export type RealtimeEventType = (typeof REALTIME_EVENT_TYPES)[number];
@@ -48,6 +51,9 @@ export const realtimeEventSchema = z.union([
   eventScoped("seats.changed"),
   eventScoped("order.paid"),
   eventScoped("sales.changed"),
+  eventScoped("finance.changed"),
+  eventScoped("stage.changed"),
+  eventScoped("staffing.changed"),
   z.strictObject({ type: z.literal("notification.created"), eventId: z.uuid(), id: recordId.optional(), at }),
   z.strictObject({
     type: z.literal("notification.created"),

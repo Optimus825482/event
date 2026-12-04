@@ -3,6 +3,7 @@ import type { Db, Tx } from "@/db/client";
 import { eventFinanceItems, eventFinancePlans, events } from "@/db/schema";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { DomainError } from "@/lib/action";
 import { CASINO_COST_ITEM_LABEL, CASINO_COST_ITEM_NOTE, type CasinoCostMode } from "./constants";
 import { casinoShare } from "./recommend";
@@ -128,6 +129,7 @@ export async function saveFinancePlan(db: Db, actor: Actor, input: FinancePlanIn
       actor.id,
       casinoShare({ mode: input.casinoCostMode, transferPrice: input.casinoTransferPrice, casinoCapacity: capacity }),
     );
+    await publish(tx, { type: "finance.changed", eventId: input.eventId });
     return getFinancePlan(tx, input.eventId);
   });
 }

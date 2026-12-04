@@ -4,6 +4,7 @@ import { eventFinancePlans, eventSeatPrices } from "@/db/schema";
 import { SALE_CATEGORIES, type SaleCategory } from "@/domain/seating";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { getSeatPrices, type SeatPrice } from "@/features/seating/prices";
 import { getSaleSettings } from "@/features/seating/settings-service";
 import type { CasinoCostMode } from "./constants";
@@ -119,6 +120,7 @@ export async function computeRecommendation(
       .insert(eventFinancePlans)
       .values({ eventId: input.eventId, recommendedAt })
       .onConflictDoUpdate({ target: eventFinancePlans.eventId, set: { recommendedAt, updatedAt: eventFinancePlans.updatedAt } });
+    await publish(tx, { type: "finance.changed", eventId: input.eventId });
     return view;
   });
 }

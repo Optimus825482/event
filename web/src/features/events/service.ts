@@ -19,6 +19,7 @@ import { mapArchiveWriteError } from "@/features/archive/errors";
 import { archiveEvent } from "@/features/archive/snapshot";
 import { authorize } from "@/features/auth/policy";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { getDefaultCurrency } from "@/features/settings/service";
 import { DomainError } from "@/lib/action";
 import { escapeLike } from "@/lib/identifiers";
@@ -119,6 +120,7 @@ export async function updateEvent(db: Db, actor: Actor, input: UpdateEventInput)
       .where(eq(events.id, input.id))
       .returning();
     if (!row) throw new DomainError("not_found", NOT_FOUND);
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return row;
   });
 }
@@ -198,6 +200,7 @@ async function changeEventStatusTx(db: Db, actor: Actor, input: ChangeEventStatu
       await flipNoShows(tx, row.id);
       await archiveEvent(tx, row.id, actor.id);
     }
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return row;
   }, { isolationLevel: "repeatable read" });
 }

@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/events/[eventId]/stream/route";
 import { db } from "@/db/client";
 import { listenerCount } from "@/features/realtime/hub";
 import { closeRealtime } from "@/features/realtime/listener";
 import { publish } from "@/features/realtime/publish";
-import { MAX_STREAMS_PER_USER } from "@/features/realtime/stream";
+import { HEARTBEAT_MS, MAX_STREAMS_PER_USER } from "@/features/realtime/stream";
 import { memberActor } from "../../helpers/actors";
 import { truncateAll } from "../../helpers/db";
 import { createEvent } from "../../helpers/factories";
@@ -89,6 +89,24 @@ describe("GET /api/events/[eventId]/stream", () => {
     const frames = await sse.until((f) => f.event === "guest.checked_in");
     expect(frames.map((f) => f.event)).toEqual(["guest.checked_in"]);
     expect(JSON.parse(frames[0]?.data ?? "{}")).toMatchObject({ type: "guest.checked_in", eventId: mine.id, id: "benim" });
+  });
+
+  it("kalp atışı adlandırılmış `ping` olayıdır (yorum satırı değil), aralık dolunca gelir", async () => {
+    const door = await loginAs(memberActor("checkin", { check_in: "v---" }));
+    const event = await createEvent(db);
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const res = await connect(event.id, door.cookie).response;
+      if (!res.body) throw new Error("gövde yok");
+      const sse = sseReader(res.body);
+      await sse.first();
+
+      vi.advanceTimersByTime(HEARTBEAT_MS);
+      const frames = await sse.until((f) => f.event === "ping");
+      expect(frames.at(-1)).toEqual({ event: "ping", data: "1" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("akış bildirimi yalnızca kitlesi aktörün üyeliğiyle eşleşen bağlantıya iletir", async () => {

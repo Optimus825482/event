@@ -8,6 +8,7 @@ import { ForbiddenError } from "@/features/auth/errors";
 import { authorize } from "@/features/auth/policy";
 import { inDepartment, isAdmin } from "@/features/auth/scope";
 import type { Actor } from "@/features/auth/session";
+import { publish } from "@/features/realtime/publish";
 import { bumpTotalReservations, publishReservationChange } from "@/features/reservations/internal";
 import { DomainError } from "@/lib/action";
 import { EVENT_STATUS_LABELS } from "./labels";
@@ -146,6 +147,7 @@ export async function cancelEvent(
       .where(eq(events.id, locked.id))
       .returning();
     if (!row) throw new DomainError("not_found", NOT_FOUND);
+    await publish(tx, { type: "stage.changed", eventId: row.id });
     return row;
   });
 }

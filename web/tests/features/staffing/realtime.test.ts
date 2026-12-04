@@ -16,7 +16,7 @@ describe("ekip/masa grubu/atama kayıtları gerçek zamanlı olaylar", () => {
     await closeRealtime();
   });
 
-  it("saveTableGroups: table.updated; çifte grup hatasında hiçbiri", async () => {
+  it("saveTableGroups: table.updated + staffing.changed; çifte grup hatasında hiçbiri", async () => {
     const { actor, event, tables } = await setupEvent();
     const t1 = tables[0]!.id;
     const watch = await watchEvents(event.id);
@@ -33,13 +33,13 @@ describe("ekip/masa grubu/atama kayıtları gerçek zamanlı olaylar", () => {
       expect(await watch.settled()).toEqual([]);
 
       await saveTableGroups(db, actor, { eventId: event.id, groups: [{ name: "G1", tableIds: [t1] }] });
-      expect(await watch.settled()).toEqual(["table.updated"]);
+      expect(await watch.settled()).toEqual(["table.updated", "staffing.changed"]);
     } finally {
       watch.stop();
     }
   });
 
-  it("assignTeamToGroup: table.updated; olmayan grupta hiçbiri", async () => {
+  it("assignTeamToGroup: table.updated + staffing.changed; olmayan grupta hiçbiri", async () => {
     const { actor, event, tables } = await setupEvent();
     const team = await saveTeams(db, actor, {
       eventId: event.id,
@@ -60,13 +60,13 @@ describe("ekip/masa grubu/atama kayıtları gerçek zamanlı olaylar", () => {
       expect(await watch.settled()).toEqual([]);
 
       await assignTeamToGroup(db, actor, { eventId: event.id, groupId, teamId });
-      expect(await watch.settled()).toEqual(["table.updated"]);
+      expect(await watch.settled()).toEqual(["table.updated", "staffing.changed"]);
     } finally {
       watch.stop();
     }
   });
 
-  it("saveAssignments ve autoAssign: table.updated; geçersiz kayıtta hiçbiri", async () => {
+  it("saveAssignments ve autoAssign: table.updated + staffing.changed; geçersiz kayıtta hiçbiri", async () => {
     const { actor, event, tables, people } = await setupEvent({ tableCount: 4, staffCount: 2 });
     const watch = await watchEvents(event.id);
     try {
@@ -85,10 +85,10 @@ describe("ekip/masa grubu/atama kayıtları gerçek zamanlı olaylar", () => {
         eventId: event.id,
         assignments: [{ staffId: people[0]!.id, assignmentType: "table", tableIds: [tables[0]!.id] }],
       });
-      expect(await watch.settled()).toEqual(["table.updated"]);
+      expect(await watch.settled()).toEqual(["table.updated", "staffing.changed"]);
 
       await autoAssign(db, actor, { eventId: event.id, staffIds: people.map((p) => p.id), strategy: "balanced" });
-      expect(await watch.settled()).toEqual(["table.updated", "table.updated"]);
+      expect(await watch.settled()).toEqual(["table.updated", "staffing.changed", "table.updated", "staffing.changed"]);
     } finally {
       watch.stop();
     }

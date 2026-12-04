@@ -1,6 +1,7 @@
 import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { eventStaffAssignments, servicePoints } from "@/db/schema";
+import { publish } from "@/features/realtime/publish";
 import { DomainError } from "@/lib/action";
 import type { Decor, DecorElement } from "./schemas";
 
@@ -69,4 +70,5 @@ export async function syncBarServicePoints(tx: Tx, eventId: string, decor: Decor
     }
   }
   if (inserts.length > 0) await tx.insert(servicePoints).values(inserts);
+  await publish(tx, { type: "staffing.changed", eventId });
 }

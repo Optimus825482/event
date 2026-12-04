@@ -73,6 +73,7 @@ export async function transitionStage(
       note: note ?? null,
     });
 
+    await publish(tx, { type: "stage.changed", eventId: event.id });
     if (to === "on_sale" || to === "sales_closed") {
       await publish(tx, { type: "sales.changed", eventId: event.id });
     }
