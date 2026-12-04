@@ -25,7 +25,10 @@ describe("OmsTabBar", () => {
     expect(links.filter((l) => l.hasAttribute("aria-current"))).toHaveLength(1);
     expect(links.every((l) => l.className.includes("min-h-11"))).toBe(true);
     expect(nav.className).not.toContain("lg:hidden");
-    expect(within(nav).getAllByRole("listitem").every((li) => li.className.includes("min-w-16"))).toBe(true);
+    // Telefonda yedi öğe kaymadan sığar: Etkinlikler sabit 44 px, sekmeler kalan genişliği paylaşır.
+    const items = within(nav).getAllByRole("listitem");
+    expect(items[0]?.className).toContain("w-11 shrink-0");
+    expect(items.slice(1).every((li) => li.className.includes("min-w-0 flex-1"))).toBe(true);
   });
 });
 

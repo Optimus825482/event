@@ -39,6 +39,8 @@ test.describe("Uygulama kabuğu", () => {
       for (const href of hrefs) {
         if (visited.has(href)) continue;
         visited.add(href);
+        // OMS kendi kabuğunda açılır ("Ana menü" yoktur); kendi uçtan uca testleri vardır.
+        if (href === "/oms" || href.startsWith("/oms/")) continue;
         const response = await page.goto(href);
         expect(response?.status(), `${href} yanıt kodu`).toBeLessThan(400);
         await expect(page.getByRole("heading", { level: 1 }).first(), `${href} başlığı`).toBeVisible();
