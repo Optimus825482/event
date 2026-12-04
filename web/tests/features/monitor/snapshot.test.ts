@@ -16,7 +16,6 @@ import { getEventMonitor } from "@/features/monitor/snapshot";
 import { getSeatingOverview } from "@/features/seating/queries";
 import { getSeatOccupancy } from "@/features/ticketing/occupancy";
 import { getSalesTotals } from "@/features/ticketing/stats";
-import { DomainError } from "@/lib/action";
 import { adminActor, managerActor, noAccessActor, ownerActor } from "../../helpers/actors";
 import { seedScenario } from "../../helpers/archive";
 import { createCustomer, createEvent, createReservation, createTable, createUser } from "../../helpers/factories";
@@ -272,12 +271,11 @@ describe("getEventMonitor: kenar durumları", () => {
       expect(n.attention.map((a) => a.code)).not.toContain("stage_stalled");
     }));
 
-  it("demo etkinlik bulunamaz", () =>
+  it("demo bayraklı etkinlik de izlenir", () =>
     inRollback(async (tx) => {
       const demo = await createEvent(tx, { isDemo: true });
-      const err = await getEventMonitor(tx, ownerActor(), demo.id).catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(DomainError);
-      expect(err).toMatchObject({ code: "not_found" });
+      const m = await getEventMonitor(tx, ownerActor(), demo.id);
+      expect(m.event.id).toBe(demo.id);
     }));
 
   it("olmayan etkinlik bulunamaz (işlem içi ve Db ile)", async () => {

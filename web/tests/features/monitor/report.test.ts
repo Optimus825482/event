@@ -337,10 +337,11 @@ describe("getMonitorReport", () => {
       });
     }));
 
-  it("demo etkinlik → not_found", () =>
+  it("demo bayraklı etkinlik de raporlanır (ara rapor)", () =>
     inRollback(async (tx) => {
       const event = await createEvent(tx as unknown as Db, { status: "active", isDemo: true });
-      await expect(getMonitorReport(tx, ownerActor(), event.id)).rejects.toMatchObject({ code: "not_found" });
+      const report = await getMonitorReport(tx, ownerActor(), event.id);
+      expect(report.kind).toBe("interim");
     }));
 });
 

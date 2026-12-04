@@ -19,7 +19,6 @@ import { getSeatingOverview } from "@/features/seating/queries";
 import { getSeatOccupancy } from "@/features/ticketing/occupancy";
 import { getSalesTotals, type SalesTotals } from "@/features/ticketing/stats";
 import type { FloorPlanData } from "@/features/venue/plan-types";
-import { DomainError } from "@/lib/action";
 import { canMonitor } from "./access";
 import { evaluateAttention, type AttentionItem } from "./attention";
 import { eventCapacity } from "./capacity";
@@ -101,7 +100,6 @@ export type EventMonitor = {
   timeline: StageTimeline;
 };
 
-const NOT_FOUND = "Etkinlik bulunamadı";
 
 const ratio = (part: number, whole: number) => Math.min(1, Math.max(0, part / whole));
 
@@ -129,7 +127,6 @@ async function venueName(ex: Db | Tx, venueTemplateId: string | null): Promise<s
 
 async function readMonitor(ex: Db | Tx, actor: Actor, eventId: string, now: Date): Promise<EventMonitor> {
   const event = await getEventOrThrow(ex, eventId);
-  if (event.isDemo) throw new DomainError("not_found", NOT_FOUND);
 
   // Sıralı okuma: işlem tek bağlantıdır; `pg` aynı istemcide eşzamanlı sorguyu sıraya alır ve bunu kullanımdan
   // kaldırılmış sayar (bkz. finance/headcount). Masa başına sorgu yoktur; her okuma etkinliğin tamamını döner.
@@ -258,7 +255,7 @@ async function readMonitor(ex: Db | Tx, actor: Actor, eventId: string, now: Date
 
 /**
  * Bir etkinliğin izleme anlık görüntüsü (JSON-güvenli: zamanlar ISO, para ondalık dizge). İzleme yetkisi yoksa
- * `ForbiddenError`; etkinlik yoksa ya da demo ise `DomainError("not_found")`. `Db` verilirse tek
+ * `ForbiddenError`; etkinlik yoksa `DomainError("not_found")` (`getEventOrThrow`). `Db` verilirse tek
  * `repeatable read, read only` işlemde okunur; `Tx` verilirse çağıranın işleminden okunur.
  */
 export async function getEventMonitor(ex: Db | Tx, actor: Actor, eventId: string, now: Date = new Date()): Promise<EventMonitor> {

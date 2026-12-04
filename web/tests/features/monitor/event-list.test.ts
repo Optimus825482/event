@@ -19,14 +19,14 @@ describe("monitorGroupOf", () => {
 });
 
 describe("listMonitorEvents", () => {
-  it("demo etkinlik görünmez, gerçek etkinlik doğru grupta", () =>
+  it("demo bayraklı etkinlik de görünür; etkinlik doğru grupta", () =>
     inRollback(async (tx) => {
       const real = await createEvent(tx, { status: "published" });
       const demo = await createEvent(tx, { status: "published", isDemo: true });
       const g = await listMonitorEvents(tx, ownerActor());
       const ids = Object.values(g).flat().map((c) => c.id);
       expect(ids).toContain(real.id);
-      expect(ids).not.toContain(demo.id);
+      expect(ids).toContain(demo.id);
       const card = g.upcoming.find((c) => c.id === real.id);
       expect(card).toMatchObject({ net: { kind: "estimated" }, occupancyRate: null, venueName: null });
       expect(card?.startsAt).toBe(real.startsAt.toISOString());
