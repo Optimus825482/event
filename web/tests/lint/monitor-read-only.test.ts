@@ -9,7 +9,7 @@ const FORBIDDEN: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   { name: "server action", pattern: /["']use server["']/ },
   { name: "action modülü içe aktarımı", pattern: /from\s+["'][^"']*\/(actions|action-defs|[\w-]+-actions)["']/ },
   { name: "realtime publish", pattern: /from\s+["']@\/features\/realtime\/publish["']/ },
-  { name: "veritabanı yazma çağrısı", pattern: /\b(?:db|tx|ex)\.(insert|update|delete)\(/ },
+  { name: "veritabanı yazma çağrısı", pattern: /\b(?:db|tx|ex)\s*\.(insert|update|delete)\(/ },
 ];
 
 function walk(dir: string): string[] {
@@ -28,11 +28,13 @@ function violations(): string[] {
   return ROOTS.flatMap(walk)
     .filter(isSource)
     .flatMap((file) => {
-      const lines = readFileSync(file, "utf8").split("\n");
-      return lines.flatMap((line, i) =>
-        FORBIDDEN.filter((f) => f.pattern.test(line)).map(
-          (f) => `${path.relative(SRC, file)}:${i + 1} ${f.name}`,
-        ),
+      // Tüm dosya üzerinde eşleşir: satırlara bölünmüş Drizzle zincirleri (`db` + satır sonu + `.insert(`) da yakalanır.
+      const source = readFileSync(file, "utf8");
+      return FORBIDDEN.flatMap((f) =>
+        [...source.matchAll(new RegExp(f.pattern.source, "g"))].map((m) => {
+          const line = source.slice(0, m.index).split("\n").length;
+          return `${path.relative(SRC, file)}:${line} ${f.name}`;
+        }),
       );
     });
 }
@@ -48,6 +50,8 @@ describe("OMS kodu salt-okunurdur", () => {
     ["db.insert", `await db.insert(t).values({});`],
     ["tx.update", `await tx.update(t).set({});`],
     ["ex.delete", `await ex.delete(t);`],
+    ["çok satırlı zincir", "await db\n  .insert(t)\n  .values({});"],
+    ["çok satırlı tx zinciri", "await tx\n    .update(t)\n    .set({});"],
   ])("desen yakalar: %s", (_n, code) => {
     expect(FORBIDDEN.some((f) => f.pattern.test(code))).toBe(true);
   });

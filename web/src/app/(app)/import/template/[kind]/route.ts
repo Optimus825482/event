@@ -1,5 +1,6 @@
 import { can } from "@/features/auth/policy";
 import { getActor } from "@/features/auth/session";
+import { rejectMonitorOnly } from "@/features/monitor/access";
 import {
   buildAssignmentTemplate,
   buildReservationTemplate,
@@ -20,6 +21,8 @@ export async function GET(_request: Request, { params }: { params: Params }) {
   const { kind } = await params;
   const actor = await getActor();
   if (!actor) return Response.json({ message: "Oturum gerekli" }, { status: 401 });
+  const blocked = rejectMonitorOnly(actor);
+  if (blocked) return blocked;
   if (!isKind(kind)) return Response.json({ message: "Şablon bulunamadı" }, { status: 404 });
 
   const allowed = kind === "reservations" ? can(actor, "reservations", "create") : can(actor, "staff", "edit");

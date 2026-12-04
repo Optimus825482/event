@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { UnauthenticatedError } from "@/features/auth/errors";
-import { requirePolicyActor } from "@/features/auth/permissions";
+import { loadPolicyActor } from "@/features/auth/permissions";
 import type { Role } from "@/features/auth/roles";
 import { getActorFromHeaders, type Actor } from "@/features/auth/session";
 import { OMS_BASE_PATH } from "./constants";
@@ -26,7 +26,7 @@ export function operationRedirect(actor: { role: Role }): string | null {
 export async function requireMonitorActor(): Promise<Actor> {
   let actor: Actor;
   try {
-    actor = await requirePolicyActor();
+    actor = await loadPolicyActor();
   } catch (error) {
     // redirect() try bloğunun içinde çağrılmaz: yönlendirme hatası yutulurdu.
     if (error instanceof UnauthenticatedError) redirect(`/login?next=${OMS_BASE_PATH}`);

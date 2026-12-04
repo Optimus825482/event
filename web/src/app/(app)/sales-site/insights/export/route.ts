@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { ForbiddenError } from "@/features/auth/errors";
 import { getActor } from "@/features/auth/session";
+import { rejectMonitorOnly } from "@/features/monitor/access";
 import { exportInsightsCsv } from "@/features/site-analytics/export";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,8 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 export async function GET(request: Request): Promise<Response> {
   const actor = await getActor();
   if (!actor) return Response.json({ message: "Oturum gerekli" }, { status: 401, headers: NO_STORE });
+  const blocked = rejectMonitorOnly(actor);
+  if (blocked) return blocked;
   try {
     const result = await exportInsightsCsv(db, actor, new URL(request.url).searchParams);
     if (!result.ok) return Response.json({ message: result.message }, { status: result.status, headers: NO_STORE });
