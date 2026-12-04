@@ -62,6 +62,9 @@ function planningAxis(input: Parameters<typeof buildStageTimeline>[0]): StageSeg
     if (last) return { key, enteredAt: last.at, actorName: last.actorName ?? null };
     // Kayıt yoksa yalnızca mevcut aşamanın bilinen son geçiş zamanı kullanılır.
     return { key, enteredAt: i === currentIndex ? input.stageChangedAt : null, actorName: null };
+  }).map((v, i) => {
+    // Geri alınmış (yeniden bekleyen) aşama eski girişini taşımaz.
+    return i > currentIndex ? { ...v, enteredAt: null, actorName: null } : v;
   });
   return finish("planning", visits, currentIndex, input.now, (key) => ({
     label: STAGE_LABELS[key],
@@ -92,7 +95,9 @@ function statusAxis(input: Parameters<typeof buildStageTimeline>[0]): StageSegme
   const startIndex = STATUS_FLOW.findIndex((s) => s === first.from);
   if (first.from !== "draft" && startIndex > 0) {
     // Özellikten önce yaratılmış etkinlik: ilk kaydın öncesindeki ileri durumlar bilinmez.
-    STATUS_FLOW.slice(0, startIndex).forEach((key) => visits.push({ key, enteredAt: null, actorName: null }));
+    STATUS_FLOW.slice(0, startIndex).forEach((key) =>
+      visits.push({ key, enteredAt: key === "draft" ? input.createdAt : null, actorName: null }),
+    );
   }
   visits.push({ key: first.from, enteredAt: first.from === "draft" ? input.createdAt : null, actorName: null });
   for (const t of transitions) visits.push({ key: t.to, enteredAt: t.at, actorName: t.actorName ?? null });
@@ -119,6 +124,18 @@ export function buildStageTimeline(input: {
   return { planning: planningAxis(input), status: statusAxis(input) };
 }
 
+/**
+ * "Aşamada bekliyor" uyarısı yalnızca satıştan önce ve etkinlik bitmemişken geçerlidir (`attention.ts` ile aynı kapı).
+ * Planlama rozeti ve departman satırları bu tek koşulu kullanır.
+ */
+export function stageStallApplies(timeline: StageTimeline): boolean {
+  const stage = timeline.planning.find((s) => s.state === "current");
+  const status = timeline.status.find((s) => s.state === "current");
+  if (!stage || !status) return false;
+  if (status.key === "completed" || status.key === "cancelled") return false;
+  return PLANNING_STAGES.indexOf(stage.key as PlanningStage) < PLANNING_STAGES.indexOf("on_sale");
+}
+
 export type DepartmentRow = {
   department: Department;
   label: string;
@@ -137,7 +154,7 @@ export function departmentRows(timeline: StageTimeline, now: Date): DepartmentRo
   const currentIndex = segments.findIndex((s) => s.state === "current");
   const current = currentIndex >= 0 ? segments[currentIndex]! : null;
   const stalledMinutes = current?.enteredAt ? minutesBetween(new Date(current.enteredAt), now) : null;
-  const stalled = stalledMinutes !== null && stalledMinutes > ATTENTION_THRESHOLDS.stageStallDays * DAY_MINUTES;
+  const stalled = stageStallApplies(timeline) && stalledMinutes !== null && stalledMinutes > ATTENTION_THRESHOLDS.stageStallDays * DAY_MINUTES;
 
   const order: Department[] = [];
   for (const s of segments) if (s.department && !order.includes(s.department)) order.push(s.department);

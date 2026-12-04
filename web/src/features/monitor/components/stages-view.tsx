@@ -1,19 +1,17 @@
 "use client";
 
 import { Check, Circle, CircleDot, TriangleAlert } from "lucide-react";
-import { PLANNING_STAGES } from "@/domain/planning-stage";
 import type { StageSegment } from "@/domain/stage-segment";
 import { DEPARTMENT_LABELS } from "@/features/auth/departments";
 import { cn } from "@/lib/utils";
 import { ATTENTION_THRESHOLDS } from "../attention";
 import type { EventMonitor } from "../snapshot";
 import { formatStageDuration, formatStageMoment } from "../stage-format";
-import { departmentRows, type DepartmentRow } from "../stage-timeline";
+import { departmentRows, stageStallApplies, type DepartmentRow } from "../stage-timeline";
 import { useEventMonitor } from "./monitor-event-provider";
 
 const CARD = "rounded-xl border border-white/10 bg-card p-4 shadow-surface";
 const STALL_MINUTES = ATTENTION_THRESHOLDS.stageStallDays * 24 * 60;
-const ON_SALE_INDEX = PLANNING_STAGES.indexOf("on_sale");
 
 const STATE_TEXT = { done: "Tamamlandı", current: "Şu an", pending: "Bekliyor" } as const;
 const MARKER = { done: Check, current: CircleDot, pending: Circle } as const;
@@ -198,14 +196,9 @@ export function StagesView() {
   if (!monitor) return <Loading />;
 
   const now = new Date(monitor.generatedAt);
-  const { event, timeline } = monitor;
-  const closed = event.status === "completed" || event.status === "cancelled";
+  const { timeline } = monitor;
   const current = timeline.planning.find((s) => s.state === "current");
-  const stalled =
-    !closed &&
-    current !== undefined &&
-    PLANNING_STAGES.indexOf(event.stage) < ON_SALE_INDEX &&
-    (current.durationMinutes ?? 0) > STALL_MINUTES;
+  const stalled = current !== undefined && stageStallApplies(timeline) && (current.durationMinutes ?? 0) > STALL_MINUTES;
 
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">

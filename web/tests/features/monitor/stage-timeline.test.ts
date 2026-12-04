@@ -203,3 +203,46 @@ describe("departmentRows", () => {
     expect(departmentRows(t, at("2027-11-10T00:00:00Z")).some((r) => r.overdue)).toBe(false);
   });
 });
+
+describe("fix round 1", () => {
+  const NOW = at("2026-12-20T00:00:00Z");
+  const stalledOn = (over: Partial<Parameters<typeof buildStageTimeline>[0]>) =>
+    departmentRows(
+      buildStageTimeline(base({ now: NOW, stageChangedAt: at("2026-11-20T00:00:00Z"), ...over })),
+      NOW,
+    );
+
+  it("30 gündür satışta: satışı kapatma sahibi gecikmiş sayılmaz", () => {
+    const rows = stalledOn({ stage: "on_sale", status: "published" });
+    expect(rows.some((r) => r.overdue)).toBe(false);
+  });
+
+  it("tamamlanan ve iptal edilen etkinlikte gecikme yok", () => {
+    expect(stalledOn({ stage: "layout_ready", status: "completed" }).some((r) => r.overdue)).toBe(false);
+    expect(stalledOn({ stage: "layout_ready", status: "cancelled" }).some((r) => r.overdue)).toBe(false);
+  });
+
+  it("satıştan önce ve bekliyorsa gecikme sürer", () => {
+    expect(stalledOn({ stage: "layout_ready", status: "published" }).some((r) => r.overdue)).toBe(true);
+  });
+
+  it("geri alınan aşama yeniden bekliyorsa eski zamanı taşımaz", () => {
+    const t = buildStageTimeline(
+      base({
+        stage: "defined",
+        planningTransitions: [
+          { from: "defined", to: "layout_ready", at: at("2026-11-02T00:00:00Z") },
+          { from: "layout_ready", to: "defined", at: at("2026-11-03T00:00:00Z") },
+        ],
+      }),
+    );
+    expect(t.planning[1]).toMatchObject({ state: "pending", enteredAt: null, leftAt: null, durationMinutes: null });
+  });
+
+  it("kısmi eski geçmişte taslağın başlangıcı yaratılış anıdır, süresi bilinmez", () => {
+    const t = buildStageTimeline(
+      base({ status: "active", statusTransitions: [{ from: "published", to: "active", at: at("2026-11-09T00:00:00Z") }] }),
+    );
+    expect(t.status[0]).toMatchObject({ key: "draft", enteredAt: "2026-11-01T00:00:00.000Z", durationMinutes: null });
+  });
+});
