@@ -90,19 +90,17 @@ function LiveCard({ live, liveError, liveStale }: { live: SiteLive | undefined; 
   );
 }
 
-function Headline({ data, live }: { data: MonitorSiteOverview; live: SiteLive | undefined }) {
+function Headline({ data }: { data: MonitorSiteOverview }) {
   const { today, yesterday, month, previousMonth, currency } = data;
-  // Bugünün tekil ziyaretçisi ve görüntülemesi canlı özetten (10 sn) gelir; yoksa genel görünümün bugünkü satırından.
-  const visitorsToday = live?.visitorsToday ?? today.visits.visitors;
-  const pageViewsToday = live?.pageViewsToday ?? today.visits.pageViews;
+  // Kartın üç sayısı (ziyaretçi, oturum, görüntüleme) tek kaynaktan, genel görünümden gelir; canlı yoklama karıştırılmaz.
   return (
     <section aria-label="Bugün ve bu ay" className="min-w-0 lg:col-span-8">
       <dl className="grid h-full grid-cols-2 gap-2 sm:grid-cols-3">
         <Metric
           className="col-span-2 sm:col-span-1"
           label="Bugünkü ziyaretçi"
-          value={formatCount(visitorsToday)}
-          detail={`${formatCount(today.visits.sessions)} ziyaret (oturum) · ${formatCount(pageViewsToday)} görüntüleme`}
+          value={formatCount(today.visits.visitors)}
+          detail={`${formatCount(today.visits.sessions)} ziyaret (oturum) · ${formatCount(today.visits.pageViews)} görüntüleme`}
           hint={`Dün: ${formatCount(yesterday.visits.visitors)} ziyaretçi`}
         />
         <Metric
@@ -219,7 +217,7 @@ export function SiteOverviewView() {
   const overview = useQuery({
     queryKey: siteOverviewKey,
     queryFn: () => fetchOmsJson<MonitorSiteOverview>(`${OMS_API_PATH}/sales-site`),
-    refetchOnMount: "always",
+    staleTime: SITE_OVERVIEW_REFETCH_MS,
     refetchInterval: SITE_OVERVIEW_REFETCH_MS,
     retry,
   });
@@ -296,7 +294,7 @@ export function SiteOverviewView() {
         </p>
       ) : null}
       <LiveCard live={liveData} liveError={live.isError} liveStale={liveStale} />
-      <Headline data={data} live={liveData} />
+      <Headline data={data} />
       <div className="min-w-0 lg:col-span-6">
         <SiteVisitorsChart daily={data.daily} />
       </div>

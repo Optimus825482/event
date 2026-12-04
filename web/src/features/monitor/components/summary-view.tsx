@@ -41,13 +41,13 @@ function Value({ value }: { value: string }) {
   );
 }
 
-function IndicatorCard({ indicator }: { indicator: SummaryIndicator }) {
+function IndicatorCard({ indicator, className }: { indicator: SummaryIndicator; className?: string }) {
   const { label, value, delta, tone, progress } = indicator;
   return (
     <article
       data-indicator={indicator.key}
       data-tone={tone}
-      className="flex min-w-0 flex-col justify-between gap-3 rounded-xl bg-card p-4 ring-1 ring-white/10"
+      className={cn("flex min-w-0 flex-col justify-between gap-3 rounded-xl bg-card p-4 ring-1 ring-white/10", className)}
     >
       <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
       <Value value={value} />
@@ -146,9 +146,10 @@ export function SummaryView() {
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
-        <div data-testid="oms-indicators" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {indicators.map((i) => (
-            <IndicatorCard key={i.key} indicator={i} />
+        {/* Beş gösterge: telefonda 2 kolon; lg'de 6 kolon, ilk satır 3 x 2, ikinci satır 2 x 3 (boş yuva kalmaz). */}
+        <div data-testid="oms-indicators" className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          {indicators.map((i, index) => (
+            <IndicatorCard key={i.key} indicator={i} className={index < 3 ? "lg:col-span-2" : "lg:col-span-3"} />
           ))}
         </div>
         {monitor.event.isLive && <GateFlow flow={monitor.gate.flow} now={monitor.generatedAt} />}

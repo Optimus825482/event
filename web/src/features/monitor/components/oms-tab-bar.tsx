@@ -13,8 +13,9 @@ const OFF = "bg-secondary text-slate-300 [@media(hover:hover)]:hover:bg-surface-
 
 /**
  * Alt sekme çubuğu: her genişlikte tek gezinme. Etkinlikler + altı sekme yedi dolu yüzeydir (etkin olan altın, diğerleri
- * kart tonu). Telefonda yedisi de kaymadan sığsın diye Etkinlikler 44 px'lik ikonlu bir yüzeydir (adı ekran okuyucuda
+ * kart tonu). 360 px ve üstünde yedisi de kaymadan sığsın diye Etkinlikler 44 px'lik ikonlu bir yüzeydir (adı ekran okuyucuda
  * durur, lg'de görünür) ve altı sekme kalan genişliği eşit paylaşır; hedefler en az 44 px.
+ * 360 px altında Etkinlikler gizlenir (üst çubukta `/oms`e Geri bağlantısı var); altı sekme en az 48 px alır.
  */
 export function OmsTabBar({ eventId, active }: { eventId: string; active: OmsTab }) {
   const activeRef = useRef<HTMLLIElement | null>(null);
@@ -27,7 +28,7 @@ export function OmsTabBar({ eventId, active }: { eventId: string; active: OmsTab
       className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex max-w-3xl gap-1 overflow-x-auto overscroll-x-contain px-1.5 pt-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <li className="w-11 shrink-0 lg:w-auto lg:min-w-16 lg:flex-1">
+        <li className="hidden w-11 shrink-0 min-[360px]:block lg:w-auto lg:min-w-16 lg:flex-1">
           <Link href={OMS_BASE_PATH} className={`${ITEM} ${OFF}`}>
             <NavIcon name="calendar" className="size-[1.125rem]" />
             <span className="sr-only lg:not-sr-only lg:max-w-full lg:truncate">Etkinlikler</span>

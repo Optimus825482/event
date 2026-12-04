@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * OMS kabuğu. Her genişlikte: üst çubuk + içerik + alt sekme çubuğu (içerik, çubuğun ve güvenli alanın altında
- * kalmasın diye alttan dolgulu). Sol ray kullanıcı isteğiyle kaldırıldı; `rail` yuvası geriye dönük uyum için durur
- * ama çizilmez. Masaüstünde (lg) içerik 12 kolon ızgaradır ve her sayfa kökü tüm kolonlara yayılır; iç yerleşimi
+ * kalmasın diye alttan dolgulu). Sol ray kullanıcı isteğiyle kaldırıldı. Masaüstünde (lg) içerik 12 kolon ızgaradır ve her sayfa kökü tüm kolonlara yayılır; iç yerleşimi
  * sayfa kendi ızgarasıyla kurar. Kökte dokunma vurgusu kapalı, yatay taşma kırpılır.
  */
 export function OmsShell({
@@ -13,7 +12,6 @@ export function OmsShell({
 }: {
   topBar: ReactNode;
   tabBar?: ReactNode;
-  rail?: ReactNode;
   children: ReactNode;
 }) {
   return (
