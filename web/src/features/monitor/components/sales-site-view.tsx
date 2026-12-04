@@ -1,12 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/features/archive/format";
 import type { InsightDays } from "@/features/site-analytics/report-core";
+import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 import { fetchOmsJson, loginUrlFor, OmsAuthError, OmsHttpError } from "../client-fetch";
 import { OMS_API_PATH } from "../constants";
@@ -60,11 +61,18 @@ function Kpis({ items }: { items: KpiItem[] }) {
   );
 }
 
+/** Satış durumu null olan ama sitede "yayında değil" sayılmayacak etkinlik durumları. */
+const ENDED_LABELS: Partial<Record<MonitorSalesSite["sale"]["eventStatus"], string>> = {
+  completed: "Etkinlik tamamlandı",
+  cancelled: "Etkinlik iptal edildi",
+};
+
 const money = (amount: string | null, currency: string) => (amount === null ? NO_PRICE : formatMoney(amount, currency));
 
 function SaleHeader({ data }: { data: MonitorSalesSite }) {
   const { sale } = data;
-  if (!sale.published) {
+  const ended = ENDED_LABELS[sale.eventStatus];
+  if (!sale.published && !ended) {
     return (
       <EmptyState
         title="Satış sitesi henüz yayında değil"
@@ -72,7 +80,7 @@ function SaleHeader({ data }: { data: MonitorSalesSite }) {
       />
     );
   }
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Famagusta" }) : null);
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: APP_TIME_ZONE }) : null);
   const opens = when(sale.opensAt);
   const closes = when(sale.closesAt);
   return (
@@ -85,7 +93,7 @@ function SaleHeader({ data }: { data: MonitorSalesSite }) {
           )}
         >
           <span aria-hidden="true">{sale.open ? "●" : "○"}</span>
-          {sale.stateLabel}
+          {ended ?? sale.stateLabel}
         </span>
         <span className="text-sm text-muted-foreground">Satış modu: {{ table: "Masa", quantity: "Adet", seat: "Koltuk" }[sale.mode]}</span>
       </div>
@@ -223,7 +231,7 @@ function Visitors({ data }: { data: MonitorSalesSite }) {
   return (
     <>
       <Section title="Ziyaretçi istatistikleri">
-        <p className="text-xs text-muted-foreground">Satış sitesinin tamamı, son {SALES_PERIODS.find((p) => p.days === data.days)?.label.toLowerCase()}.</p>
+        <p className="text-xs text-muted-foreground">Satış sitesinin tamamı, {SALES_PERIODS.find((p) => p.days === data.days)?.description ?? `son ${data.days} gün`}.</p>
         <Kpis items={kpis.site} />
         <h3 className="text-sm font-medium text-muted-foreground">Bu etkinlik</h3>
         {kpis.event.length > 0 ? <Kpis items={kpis.event} /> : <p className="text-sm text-muted-foreground">Bu etkinlik için dönemde ziyaret kaydı yok.</p>}
@@ -269,9 +277,11 @@ export function SalesSiteView({ eventId }: { eventId: string }) {
     queryKey: salesSiteKey(eventId, days),
     queryFn: () => fetchOmsJson<MonitorSalesSite>(`${OMS_API_PATH}/events/${encodeURIComponent(eventId)}/sales-site?days=${days}`),
     refetchOnMount: "always",
+    placeholderData: keepPreviousData,
     retry: (count, error) => !(error instanceof OmsAuthError || (error instanceof OmsHttpError && error.status === 404)) && count < 1,
   });
   const { refetch, data, dataUpdatedAt } = query;
+  const switching = query.isPlaceholderData;
   const lastFetchAt = useRef(0);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seen = useRef(lastUpdatedAt);
@@ -314,25 +324,66 @@ export function SalesSiteView({ eventId }: { eventId: string }) {
     if (auth) window.location.assign(loginUrlFor(window.location.pathname));
   }, [auth]);
 
+  const periodGroup = (
+    <div role="group" aria-label="Dönem" className="flex flex-wrap gap-1.5">
+      {SALES_PERIODS.map((p) => (
+        <Button
+          key={p.days}
+          type="button"
+          size="sm"
+          variant={p.days === days ? "default" : "neutral"}
+          aria-pressed={p.days === days}
+          className="min-h-11 lg:min-h-0"
+          onClick={() => setDays(p.days)}
+        >
+          {p.label}
+        </Button>
+      ))}
+    </div>
+  );
+
+  const toolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      {periodGroup}
+      <div className="flex items-center gap-2">
+        {switching ? (
+          <span role="status" className="text-xs text-muted-foreground">
+            Dönem yükleniyor…
+          </span>
+        ) : null}
+        <Button type="button" variant="neutral" className="min-h-11 lg:min-h-0" onClick={fetchNow} disabled={query.isFetching} aria-busy={query.isFetching}>
+          <RefreshCw className={cn(query.isFetching && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
+          Yenile
+        </Button>
+      </div>
+    </div>
+  );
+
   if (!data) {
     if (query.error instanceof OmsHttpError && query.error.status === 404) return <EmptyState title="Etkinlik bulunamadı" />;
     if (query.isError) {
       return (
-        <div className="flex flex-col items-center gap-3 py-12">
-          <p role="alert" className="text-sm text-destructive">
-            Satış verisi yüklenemedi.
-          </p>
-          <Button type="button" onClick={() => void refetch()} disabled={query.isFetching}>
-            <RefreshCw aria-hidden="true" />
-            Yeniden dene
-          </Button>
+        <div className="flex min-w-0 flex-col gap-3">
+          {periodGroup}
+          <div className="flex flex-col items-center gap-3 py-12">
+            <p role="alert" className="text-sm text-destructive">
+              Satış verisi yüklenemedi.
+            </p>
+            <Button type="button" onClick={() => void refetch()} disabled={query.isFetching}>
+              <RefreshCw aria-hidden="true" />
+              Yeniden dene
+            </Button>
+          </div>
         </div>
       );
     }
     return (
-      <p role="status" className="py-12 text-center text-sm text-muted-foreground">
-        Satış verisi yükleniyor…
-      </p>
+      <div className="flex min-w-0 flex-col gap-3">
+        {toolbar}
+        <p role="status" className="py-12 text-center text-sm text-muted-foreground">
+          Satış verisi yükleniyor…
+        </p>
+      </div>
     );
   }
 
@@ -344,24 +395,14 @@ export function SalesSiteView({ eventId }: { eventId: string }) {
           Güncellenemedi, son başarılı: {formatClock(new Date(dataUpdatedAt).toISOString())}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Dönem" className="flex flex-wrap gap-1.5">
-          {SALES_PERIODS.map((p) => (
-            <Button key={p.days} type="button" size="sm" variant={p.days === days ? "default" : "neutral"} aria-pressed={p.days === days} onClick={() => setDays(p.days)}>
-              {p.label}
-            </Button>
-          ))}
-        </div>
-        <Button type="button" variant="neutral" onClick={fetchNow} disabled={query.isFetching} aria-busy={query.isFetching}>
-          <RefreshCw className={cn(query.isFetching && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
-          Yenile
-        </Button>
+      {toolbar}
+      <div aria-busy={switching} className={cn("flex min-w-0 flex-col gap-3 transition-opacity duration-150 motion-reduce:transition-none", switching && "opacity-60")}>
+        <SaleHeader data={data} />
+        <PriceList rows={data.priceList} currency={data.currency} />
+        {data.tables ? <TableList tables={data.tables} currency={data.currency} /> : null}
+        <Visitors data={data} />
+        <Interest data={data} />
       </div>
-      <SaleHeader data={data} />
-      <PriceList rows={data.priceList} currency={data.currency} />
-      {data.tables ? <TableList tables={data.tables} currency={data.currency} /> : null}
-      <Visitors data={data} />
-      <Interest data={data} />
     </div>
   );
 }

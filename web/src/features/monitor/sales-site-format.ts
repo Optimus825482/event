@@ -5,11 +5,11 @@ import type { MonitorSalesSite, SalesInterest, SalesTableRow, SalesTableStatus }
 /** TanStack Query anahtarı (keys.ts başka görevin elinde; sekmeye özel). */
 export const salesSiteKey = (eventId: string, days: InsightDays) => ["oms", eventId, "sales-site", days] as const;
 
-export const SALES_PERIODS: readonly { days: InsightDays; label: string }[] = [
-  { days: 1, label: "Bugün" },
-  { days: 7, label: "7 gün" },
-  { days: 30, label: "30 gün" },
-  { days: 90, label: "90 gün" },
+export const SALES_PERIODS: readonly { days: InsightDays; label: string; /** Cümle içinde dönem anlatımı. */ description: string }[] = [
+  { days: 1, label: "Bugün", description: "bugün" },
+  { days: 7, label: "7 gün", description: "son 7 gün" },
+  { days: 30, label: "30 gün", description: "son 30 gün" },
+  { days: 90, label: "90 gün", description: "son 90 gün" },
 ];
 
 export const STATUS_LABELS: Record<SalesTableStatus, string> = {

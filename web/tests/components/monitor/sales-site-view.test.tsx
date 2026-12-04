@@ -22,7 +22,7 @@ const base: MonitorSalesSite = {
   days: 7,
   event: { id: "e1", name: "Gala", startsAt: "2026-12-20T18:00:00.000Z", isDemo: false },
   currency: "TRY",
-  sale: { state: "open", stateLabel: "Satışta", published: true, open: true, mode: "table", opensAt: null, closesAt: null },
+  sale: { state: "open", stateLabel: "Satışta", eventStatus: "published", published: true, open: true, mode: "table", opensAt: null, closesAt: null },
   priceList: [{ category: "standard", label: "Standart", seatPrice: "1500.00", tables: 2, seats: 12, sold: 4, remaining: 8 }],
   tables: [
     { id: "t1", label: "A1", floor: 1, category: "standard", categoryLabel: "Standart", seatPrice: "1500.00", tablePrice: "9000.00", sellableSeats: 6, sold: 4, status: "partial", views: 10, uniqueViewers: 6, selects: 2 },
@@ -66,8 +66,9 @@ describe("SalesSiteView", () => {
   });
 
   it("boş: yayında değil, ziyaret ve ilgi kaydı yok", async () => {
-    mount(() => json({ ...base, sale: { ...base.sale, state: null, stateLabel: "Sitede değil", published: false, open: false }, priceList: [], tables: null, visitors: null, interest: null }));
+    mount(() => json({ ...base, sale: { ...base.sale, state: null, stateLabel: "Sitede değil", eventStatus: "draft", published: false, open: false }, priceList: [], tables: null, visitors: null, interest: null }));
     expect(await screen.findByText("Satış sitesi henüz yayında değil")).toBeInTheDocument();
+    expect(screen.queryByText("Etkinlik tamamlandı")).toBeNull();
     expect(screen.getByText("Satışa açık masa yok.")).toBeInTheDocument();
     expect(screen.getByText("Henüz ziyaret kaydı yok.")).toBeInTheDocument();
     expect(screen.queryByTestId("visitors-chart")).toBeNull();
@@ -78,6 +79,8 @@ describe("SalesSiteView", () => {
     mount(() => (fail ? json({ message: "x" }, 500) : json(base)));
     const retry = await screen.findByRole("button", { name: "Yeniden dene" }, { timeout: 5000 });
     expect(screen.getByRole("alert")).toHaveTextContent("yüklenemedi");
+    expect(screen.getByRole("group", { name: "Dönem" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "30 gün" })).toBeEnabled();
     fail = false;
     fireEvent.click(retry);
     await waitFor(() => expect(screen.getByRole("region", { name: "Fiyat listesi" })).toBeInTheDocument());
@@ -93,5 +96,52 @@ describe("SalesSiteView", () => {
     await screen.findByRole("region", { name: "Fiyat listesi" });
     fireEvent.click(screen.getByRole("button", { name: "30 gün" }));
     await waitFor(() => expect((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some((c) => String(c[0]).includes("days=30"))).toBe(true));
+  });
+
+  it("tamamlanan etkinlik: yayında değil denmez, satış modu ve tarihler görünür", async () => {
+    mount(() => json({ ...base, sale: { ...base.sale, state: null, stateLabel: "Sitede değil", eventStatus: "completed", published: false, open: false, opensAt: "2026-11-01T09:00:00.000Z", closesAt: "2026-12-20T15:00:00.000Z" } }));
+    expect(await screen.findByText("Etkinlik tamamlandı")).toBeInTheDocument();
+    expect(screen.queryByText("Satış sitesi henüz yayında değil")).toBeNull();
+    expect(screen.getByText(/Satış modu: Masa/)).toBeInTheDocument();
+    expect(screen.getByText(/Açılış:/)).toBeInTheDocument();
+    expect(screen.getByText(/Kapanış:/)).toBeInTheDocument();
+  });
+
+  it("iptal edilen etkinlik: iptal metni", async () => {
+    mount(() => json({ ...base, sale: { ...base.sale, state: null, stateLabel: "Sitede değil", eventStatus: "cancelled", published: false, open: false } }));
+    expect(await screen.findByText("Etkinlik iptal edildi")).toBeInTheDocument();
+  });
+
+  it("dönem açıklaması: bugün ve son 7 gün (son bugün denmez)", async () => {
+    mount(() => json(base));
+    expect(await screen.findByText(/Satış sitesinin tamamı, son 7 gün\./)).toBeInTheDocument();
+    cleanup();
+    mount(() => json({ ...base, days: 1 }));
+    expect(await screen.findByText(/Satış sitesinin tamamı, bugün\./)).toBeInTheDocument();
+    expect(screen.queryByText(/son bugün/)).toBeNull();
+  });
+
+  it("dönem ve yenile düğmeleri dokunma hedefi: min-h-11", async () => {
+    mount(() => json(base));
+    await screen.findByRole("region", { name: "Fiyat listesi" });
+    for (const name of ["Bugün", "7 gün", "30 gün", "90 gün", "Yenile"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass("min-h-11");
+    }
+  });
+
+  it("dönem değişince önceki veri ve düğmeler kalır, yükleniyor göstergesi çıkar", async () => {
+    let release: (r: Response) => void = () => {};
+    let calls = 0;
+    mount(() => {
+      calls += 1;
+      return calls === 1 ? json(base) : new Promise<Response>((resolve) => (release = resolve));
+    });
+    await screen.findByRole("region", { name: "Fiyat listesi" });
+    fireEvent.click(screen.getByRole("button", { name: "30 gün" }));
+    expect(await screen.findByText("Dönem yükleniyor…")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Fiyat listesi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "90 gün" })).toBeInTheDocument();
+    release(json({ ...base, days: 30 }));
+    await waitFor(() => expect(screen.queryByText("Dönem yükleniyor…")).toBeNull());
   });
 });

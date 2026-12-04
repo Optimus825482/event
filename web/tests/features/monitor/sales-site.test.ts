@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { ForbiddenError } from "@/features/auth/errors";
+import { adminActor, managerActor, noAccessActor, ownerActor } from "../../helpers/actors";
 import {
   buildInterest,
   buildPriceList,
   buildTableRows,
+  getMonitorSalesSite,
   parseSalesDays,
   tableStatus,
   type SalesTableInput,
@@ -56,6 +59,13 @@ describe("buildPriceList", () => {
     expect(list.map((r) => r.category)).toEqual(["standard", "premium"]);
     expect(list[0]).toMatchObject({ label: "Standart", tables: 2, seats: 10, sold: 6, remaining: 4, seatPrice: "1500.00" });
   });
+  it("rezerve (tutulan) masanın koltukları Kalan'a girmez", () => {
+    const list = buildPriceList([
+      t({ tableId: "a", sellableSeats: 6, soldSeats: 2 }),
+      t({ tableId: "h", sellableSeats: 8, soldSeats: 0, saleState: "reserved" }),
+    ]);
+    expect(list[0]).toMatchObject({ tables: 2, seats: 14, sold: 2, remaining: 4 });
+  });
   it("masa yoksa boş liste", () => {
     expect(buildPriceList([])).toEqual([]);
   });
@@ -100,5 +110,47 @@ describe("biçim seçicileri", () => {
       { status: "on_sale", label: "Satışta", count: 1 },
       { status: "sold", label: "Satıldı", count: 1 },
     ]);
+  });
+});
+
+describe("getMonitorSalesSite yetkisi", () => {
+  /** Her özellik erişimi ve çağrısı fırlatan yürütücü: yetki denetimi veritabanına dokunmadan reddetmeli. */
+  function untouchable() {
+    const touched: string[] = [];
+    const ex = new Proxy(function () {}, {
+      get(_t, prop) {
+        touched.push(String(prop));
+        throw new Error(`ex.${String(prop)} erişildi`);
+      },
+      apply() {
+        touched.push("call");
+        throw new Error("ex çağrıldı");
+      },
+      has(_t, prop) {
+        touched.push(String(prop));
+        throw new Error(`ex has ${String(prop)}`);
+      },
+    });
+    return { ex: ex as never, touched };
+  }
+  const id = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
+
+  it.each([
+    ["departman yöneticisi", () => managerActor("entertainment")],
+    ["yetkisiz kullanıcı", () => noAccessActor()],
+  ])("izleme yetkisi olmayan aktör (%s) ForbiddenError alır ve ex'e dokunulmaz", async (_n, make) => {
+    const { ex, touched } = untouchable();
+    await expect(getMonitorSalesSite(ex, make(), id)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(touched).toEqual([]);
+  });
+
+  it("owner ve admin için events:view her zaman geçer; ikinci red durumu oluşamaz", async () => {
+    // canMonitor yalnız owner/admin'i geçirir; policy.can admin'e her şeyi, owner'a users/settings dışı görüntülemeyi verir.
+    for (const actor of [ownerActor(), adminActor()]) {
+      const { ex, touched } = untouchable();
+      // Bozuk kimlik: yetki geçtikten sonra, veritabanına dokunmadan not_found.
+      await expect(getMonitorSalesSite(ex, actor, "gecersiz")).rejects.toMatchObject({ code: "not_found" });
+      expect(touched).toEqual([]);
+    }
   });
 });

@@ -102,7 +102,7 @@ export function InterestChart({ title, rows }: { title: string; rows: InterestCh
     tipRows: [
       { kind: "estimated", label: "Görüntüleme", text: formatCount(r.views) },
       { kind: "value", label: "Seçilme", text: formatCount(r.selects) },
-      { kind: "actual", label: "Satılan koltuk", text: formatCount(r.sold) },
+      { kind: "actual", label: "Satılan koltuk (toplam)", text: formatCount(r.sold) },
     ],
   }));
   return (
@@ -112,7 +112,7 @@ export function InterestChart({ title, rows }: { title: string; rows: InterestCh
       empty={rows.length === 0}
       legend={[
         { kind: "estimated", label: "Görüntüleme" },
-        { kind: "actual", label: "Satılan koltuk" },
+        { kind: "actual", label: "Satılan koltuk (toplam)" },
       ]}
       height={rows.length * ROW_HEIGHT + AXIS_HEIGHT}
       table={
@@ -133,7 +133,7 @@ export function InterestChart({ title, rows }: { title: string; rows: InterestCh
           <YAxis type="category" dataKey="name" width={80} tick={TICK_STYLE} tickLine={false} axisLine={false} interval={0} />
           <Tooltip content={<ChartTooltip />} {...TOOLTIP_PROPS} />
           <Bar dataKey="views" name="Görüntüleme" fill={`url(#${hatchId(base, "net")})`} stroke={tone} strokeWidth={1.5} barSize={12} radius={[0, 4, 4, 0]} isAnimationActive={!reduced} />
-          <Bar dataKey="sold" name="Satılan koltuk" fill={tone} barSize={12} radius={[0, 4, 4, 0]} isAnimationActive={!reduced} />
+          <Bar dataKey="sold" name="Satılan koltuk (toplam)" fill={tone} barSize={12} radius={[0, 4, 4, 0]} isAnimationActive={!reduced} />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>
