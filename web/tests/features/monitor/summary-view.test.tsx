@@ -299,7 +299,7 @@ describe("OmsEventChrome", () => {
 
   it("içerik sabit alt çubuğun arkasında kalmaz: alttan dolgu + güvenli alan", () => {
     const { container } = renderPage();
-    expect(container.innerHTML).toContain("pb-[calc(4rem+env(safe-area-inset-bottom))]");
+    expect(container.innerHTML).toContain("pb-[calc(4.5rem+env(safe-area-inset-bottom))]");
     const bar = screen.getByRole("navigation", { name: "Etkinlik sekmeleri" });
     expect(bar.className).toContain("fixed");
     expect(bar.className).toContain("pb-[env(safe-area-inset-bottom)]");
