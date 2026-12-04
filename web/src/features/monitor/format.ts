@@ -1,4 +1,5 @@
 import { currencySymbol } from "@/lib/money-format";
+import { APP_TIME_ZONE } from "@/lib/time-zone";
 
 const COMPACT = new Intl.NumberFormat("tr-TR", { notation: "compact", maximumFractionDigits: 2 });
 const AMOUNT = /^(-?)(\d+)(?:\.(\d+))?$/;
@@ -17,4 +18,12 @@ export function formatCompactMoney(amount: string, currency: string): string {
   const symbol = currencySymbol(currency);
   if (symbol === null) return `${negative ? "-" : ""}${text} ${currency}`;
   return `${negative ? "-" : ""}${symbol}${text}`;
+}
+
+const CLOCK = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: APP_TIME_ZONE });
+
+/** ISO zaman → uygulama saat diliminde "SS:dd" ("2026-12-04T12:05:00Z" → "14:05"). Geçersiz girişte boş dizge. */
+export function formatClock(iso: string): string {
+  const instant = new Date(iso);
+  return Number.isNaN(instant.getTime()) ? "" : CLOCK.format(instant);
 }

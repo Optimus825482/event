@@ -6,11 +6,22 @@ export class OmsAuthError extends Error {
   }
 }
 
+/** 401 dışı başarısız yanıt; `status` ile ayrılır (ör. 404 → etkinlik bulunamadı). Mesaj sunucudan gelir. */
+export class OmsHttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "OmsHttpError";
+  }
+}
+
 export function loginUrlFor(path: string): string {
   return `/login?next=${encodeURIComponent(path)}`;
 }
 
-/** OMS API'sinden JSON okur (çerezli, önbelleksiz). 401 → `OmsAuthError`; diğer hatalar sunucu mesajıyla `Error`. */
+/** OMS API'sinden JSON okur (çerezli, önbelleksiz). 401 → `OmsAuthError`; diğer hatalar sunucu mesajı ve durum koduyla `OmsHttpError`. */
 export async function fetchOmsJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
   if (response.status === 401) throw new OmsAuthError();
@@ -22,7 +33,7 @@ export async function fetchOmsJson<T>(url: string): Promise<T> {
     } catch {
       // Gövde JSON değil: genel mesaj kalır.
     }
-    throw new Error(message);
+    throw new OmsHttpError(response.status, message);
   }
   return (await response.json()) as T;
 }

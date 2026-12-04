@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchOmsJson, loginUrlFor, OmsAuthError } from "@/features/monitor/client-fetch";
+import { fetchOmsJson, loginUrlFor, OmsAuthError, OmsHttpError } from "@/features/monitor/client-fetch";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,6 +25,13 @@ describe("fetchOmsJson", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(OmsAuthError);
     expect((error as Error).message).toBe("Bu işlem için yetkiniz yok");
+  });
+  it("401 dışı hatalar durum kodunu taşır (404 → bulunamadı ayrımı)", async () => {
+    stubFetch(Response.json({ message: "Etkinlik bulunamadı" }, { status: 404 }));
+    const error = await fetchOmsJson("/api/oms/events/x/snapshot").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(OmsHttpError);
+    expect((error as OmsHttpError).status).toBe(404);
+    expect((error as Error).message).toBe("Etkinlik bulunamadı");
   });
   it("gövde JSON değilse durum koduyla genel mesaj", async () => {
     stubFetch(new Response("<html>", { status: 500 }));
