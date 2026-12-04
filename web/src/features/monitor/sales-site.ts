@@ -3,6 +3,7 @@
 // `getSiteContentView`, fiyat ve masa durumu `readTableHeatReport` (Salon ısı haritası), ziyaretçi sayıları
 // `readSiteOverview` ve `readEventFunnels` (Ziyaretçi ve İlgi ekranı). Salt okunur; aktörü yalnızca `canMonitor` denetler.
 import type { Db, Tx } from "@/db/client";
+import type { EventStatus } from "@/domain/event-status";
 import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory, type SaleMode } from "@/domain/seating";
 import { fromCents, toCents } from "@/features/archive/money";
 import { ForbiddenError } from "@/features/auth/errors";
@@ -84,6 +85,8 @@ export type MonitorSalesSite = {
   sale: {
     state: SaleState | null;
     stateLabel: string;
+    /** Etkinliğin yaşam döngüsü durumu; tamamlanan/iptal edilen etkinlikte satış durumu null olur, "yayında değil" sayılmaz. */
+    eventStatus: EventStatus;
     published: boolean;
     open: boolean;
     mode: SaleMode;
@@ -157,6 +160,10 @@ export function buildPriceList(tables: readonly SalesTableInput[]): SalesPriceRo
     if (group.length === 0) continue;
     const seats = group.reduce((sum, t) => sum + t.sellableSeats, 0);
     const sold = group.reduce((sum, t) => sum + t.soldSeats, 0);
+    // Rezerve (tutulan) masaların koltukları satılabilir kalan sayılmaz.
+    const remaining = group
+      .filter((t) => tableStatus(t.saleState, t.allocation) !== "held")
+      .reduce((sum, t) => sum + Math.max(0, t.sellableSeats - t.soldSeats), 0);
     rows.push({
       category,
       label: SALE_CATEGORY_LABELS[category],
@@ -164,7 +171,7 @@ export function buildPriceList(tables: readonly SalesTableInput[]): SalesPriceRo
       tables: group.length,
       seats,
       sold,
-      remaining: Math.max(0, seats - sold),
+      remaining,
     });
   }
   return rows;
@@ -230,6 +237,7 @@ async function read(ex: Db | Tx, actor: Actor, eventId: string, days: InsightDay
     sale: {
       state: view.siteState,
       stateLabel: siteStateLabel(view.siteState),
+      eventStatus: event.status,
       published: view.siteState !== null,
       open: view.siteState === "open",
       mode: view.saleMode,

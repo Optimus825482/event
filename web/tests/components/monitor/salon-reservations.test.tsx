@@ -72,8 +72,8 @@ describe("Salon rezervasyonları", () => {
     const casino = screen.getByTestId("casino-tables");
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/api/oms/events/${monitor.event.id}/reservations`), expect.anything());
     const row = within(casino).getByRole("button", { name: new RegExp(firstTable.label) });
-    expect(row).toHaveTextContent("Ayrılan: 6");
-    expect(row).toHaveTextContent("Gelen: 2");
+    expect(row).toHaveTextContent("Rezervasyonlu kişi: 6");
+    expect(row).toHaveTextContent("Giriş yapan (rez.): 2");
     expect(row).toHaveTextContent(`Kapasite: ${firstTable.capacity}`);
     // yalnızca Casino masası listelenir
     expect(within(casino).getAllByRole("listitem")).toHaveLength(1);
@@ -84,6 +84,35 @@ describe("Salon rezervasyonları", () => {
     expect(cancelled).toHaveTextContent("1 rezervasyon · 3 kişi");
     expect(within(section).getByRole("button", { name: /Gelmedi/ })).toHaveTextContent("0 rezervasyon · 0 kişi");
     expect(section.querySelectorAll("[data-reservation]")).toHaveLength(3);
+  });
+
+  it("Tümü çipi yalnızca etkin rezervasyonların kişi sayısını gösterir (iptal ve gelmedi hariç)", async () => {
+    mockFetch(() =>
+      ok(
+        model([
+          { id: "r1", tableId: firstTable.id, status: "confirmed", guestCount: 4 },
+          { id: "r2", tableId: firstTable.id, status: "cancelled", guestCount: 6 },
+          { id: "r3", tableId: secondTable.id, status: "no_show", guestCount: 4 },
+        ]),
+      ),
+    );
+    renderSalon();
+    await screen.findByTestId("reservation-list");
+    const all = within(screen.getByTestId("salon-reservations")).getByRole("button", { name: /Tümü/ });
+    expect(all).toHaveTextContent("3 rezervasyon · 4 kişi");
+  });
+
+  it("ilk getirme bitmeden gelen anlık görüntü tiki yinelenen istek atmaz", async () => {
+    const fetchMock = mockFetch(() => ok(model([{ id: "r1", tableId: firstTable.id, status: "pending" }])));
+    const view = renderSalon();
+    state.value = { ...state.value, lastUpdatedAt: "2027-01-09T10:05:00.000Z" };
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <SalonView />
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId("reservation-list");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("boş etkinlik: Casino masası yok ve rezervasyon yok mesajı", async () => {

@@ -123,10 +123,13 @@ describe("SalonView 3B", () => {
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
-  it("WebGL bağlamı kaybolunca 3B kapanır, 2B'ye dönülür ve not gösterilir", async () => {
+  it("3B elle açıldıysa WebGL bağlamı kaybolunca 3B kapanır, 2B'ye dönülür ve not gösterilir", async () => {
     webgl(true);
     provide(monitorFixture());
     render(<SalonView />);
+    await screen.findByTestId("venue-3d");
+    fireEvent.click(screen.getByRole("button", { name: "2B kroki" }));
+    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     fireEvent.click(await screen.findByRole("button", { name: "bağlamı kaybet" }));
 
     expect(screen.queryByTestId("venue-3d")).toBeNull();
@@ -166,15 +169,54 @@ describe("SalonView 3B", () => {
     expect(screen.getByRole("status").textContent).toBe(NO_WEBGL_NOTE);
   });
 
-  it("3B çizimi hata verirse sayfa çökmez, 2B'ye dönülür", async () => {
+  it("3B kendiliğinden açıldıysa çizim hatası sessizce 2B'ye döner (not yok)", async () => {
     webgl(true);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     state.throwOn3DRender = true;
     provide(monitorFixture());
     render(<SalonView />);
+    await waitFor(() => expect(screen.queryByTestId("venue-3d")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("plan-2d")).toBeTruthy());
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("3B kendiliğinden açıldıysa bağlam kaybı da notsuz 2B'ye döner; elle açılınca not gösterilir", async () => {
+    webgl(true);
+    provide(monitorFixture());
+    render(<SalonView />);
+    fireEvent.click(await screen.findByRole("button", { name: "bağlamı kaybet" }));
+    expect(screen.getByTestId("plan-2d")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
+    fireEvent.click(await screen.findByRole("button", { name: "bağlamı kaybet" }));
+    expect(screen.getByRole("status").textContent).toBe(CONTEXT_LOST_NOTE);
+  });
+
+  it("3B elle açıldıysa çizim hatası not gösterir ve 2B'ye döner", async () => {
+    webgl(true);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    provide(monitorFixture());
+    render(<SalonView />);
+    await screen.findByTestId("venue-3d");
+    fireEvent.click(screen.getByRole("button", { name: "2B kroki" }));
+    state.throwOn3DRender = true;
+    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(LOAD_FAILED_NOTE));
     expect(screen.getByTestId("plan-2d")).toBeTruthy();
     expect(screen.queryByTestId("venue-3d")).toBeNull();
+  });
+
+  it("otomatik 3B yüklenirken başlık ve düğme ekrandaki 2B krokiyi anlatır", async () => {
+    webgl(true);
+    provide(monitorFixture());
+    render(<SalonView />);
+    expect(screen.getByTestId("plan-2d")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Doluluk krokisi" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "3B görünüm" })).toBeTruthy();
+    await screen.findByTestId("venue-3d");
+    expect(screen.getByRole("heading", { name: "3B görünüm" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "2B kroki" })).toBeTruthy();
   });
 
   it("kullanıcı 2B'yi seçtiyse anlık görüntü yenilenince 3B'ye dönülmez", async () => {
@@ -319,6 +361,15 @@ describe("SalonView masa ayrıntısı", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(state.last2D?.selectedId).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("rezervasyon sorgusu sürerken masa sayfasında yükleme satırı görünür", async () => {
+    provide(monitorFixture());
+    render(<SalonView />);
+    fireEvent.click(screen.getByRole("button", { name: "masa t1" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Rezervasyonlar yükleniyor…")).toBeTruthy();
+    expect(within(dialog).queryByTestId("table-reservations")).toBeNull();
   });
 
   it("kategori ve casino: VIP loca, casino misafiri", async () => {

@@ -50,12 +50,13 @@ function mount(routes: { overview: () => Response; live: () => Response }) {
   const fetchMock = vi.fn(async (url: string) => (url.endsWith("/live") ? routes.live() : routes.overview()));
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const tree = (
     <QueryClientProvider client={client}>
       <SiteOverviewView />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return fetchMock;
+  const view = render(tree);
+  return Object.assign(fetchMock, { view, tree });
 }
 
 afterEach(() => {
@@ -72,9 +73,10 @@ describe("SiteOverviewView", () => {
     expect(await within(liveCard).findByText("12")).toBeInTheDocument();
 
     const head = screen.getByRole("region", { name: "Bugün ve bu ay" });
-    // Bugünkü ziyaretçi canlı özetten (41), dün genel görünümden.
-    expect(within(head).getByText("Bugünkü ziyaretçi").nextElementSibling).toHaveTextContent("41");
-    expect(within(head).getByText(/55 ziyaret \(oturum\) · 125 görüntüleme/)).toBeInTheDocument();
+    // Kartın üç sayısı da genel görünümden (40 / 55 / 120); canlı yoklamanın 41 / 125 değerleri karışmaz.
+    expect(within(head).getByText("Bugünkü ziyaretçi").nextElementSibling).toHaveTextContent("40");
+    expect(within(head).getByText(/55 ziyaret \(oturum\) · 120 görüntüleme/)).toBeInTheDocument();
+    expect(within(head).queryByText(/125/)).not.toBeInTheDocument();
     expect(within(head).getByText("Dün: 33 ziyaretçi")).toBeInTheDocument();
     expect(within(head).getByText("Bugün satılan bilet").nextElementSibling).toHaveTextContent("7");
     expect(within(head).getByText("Dün: 2 bilet")).toBeInTheDocument();
@@ -87,6 +89,22 @@ describe("SiteOverviewView", () => {
     expect(within(list).getByRole("link")).toHaveAttribute("href", "/oms/e/6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f/satis");
     const top = screen.getByRole("region", { name: "Bugün en çok görüntülenen etkinlikler" });
     expect(within(top).getByText("Yılbaşı Galası")).toBeInTheDocument();
+  });
+
+  it("60 sn içinde yeniden bağlanınca genel görünüm tekrar çekilmez; Yenile çeker", async () => {
+    const fetchMock = mount({ overview: () => json(overview), live: () => json(live) });
+    await screen.findByRole("region", { name: "Bugün ve bu ay" });
+    const overviewCalls = () => fetchMock.mock.calls.filter(([url]) => !String(url).endsWith("/live")).length;
+    expect(overviewCalls()).toBe(1);
+
+    // Etkinlikler <-> Satış Sitesi geçişi: bileşen kaldırılıp aynı istemciyle yeniden bağlanır.
+    fetchMock.view.unmount();
+    render(fetchMock.tree);
+    await screen.findByRole("region", { name: "Bugün ve bu ay" });
+    expect(overviewCalls()).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Yenile" }));
+    await waitFor(() => expect(overviewCalls()).toBe(2));
   });
 
   it("yükleme hatası: dolu 'Yeniden dene' düğmesi tekrar çeker", async () => {

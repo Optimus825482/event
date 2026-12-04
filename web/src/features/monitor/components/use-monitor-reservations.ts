@@ -34,6 +34,11 @@ export function useMonitorReservations(eventId: string, lastUpdatedAt: string | 
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seen = useRef(lastUpdatedAt);
 
+  // Açılışta tohumlanır: ilk getirme sürerken gelen ilk anlık görüntü tiki yinelenen bir istek atmaz.
+  useEffect(() => {
+    lastFetchAt.current = Math.max(lastFetchAt.current, Date.now());
+  }, []);
+
   useEffect(() => {
     lastFetchAt.current = Math.max(lastFetchAt.current, dataUpdatedAt);
   }, [dataUpdatedAt]);

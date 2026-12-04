@@ -32,7 +32,17 @@ function Stat({ label, value }: { label: string; value: number }) {
  * Masa ayrıntısı: alttan açılan tek seviyeli sayfa (içinde ikinci bir sayfa açılmaz). Kapanış: tutamaçtan aşağı
  * sürükleme, arka plana dokunma, Kapat düğmesi ya da Esc. Odak sayfada tutulur ve kapanınca önceki öğeye döner (Radix).
  */
-export function TableSheet({ table, onClose, reservations }: { table: MonitorTable | null; onClose: () => void; reservations?: readonly MonitorReservation[] | undefined }) {
+export function TableSheet({
+  table,
+  onClose,
+  reservations,
+  reservationsLoading = false,
+}: {
+  table: MonitorTable | null;
+  onClose: () => void;
+  reservations?: readonly MonitorReservation[] | undefined;
+  reservationsLoading?: boolean;
+}) {
   const contentRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const drag = useRef<{ pointerId: number; startY: number; startTime: number; dy: number } | null>(null);
@@ -133,7 +143,13 @@ export function TableSheet({ table, onClose, reservations }: { table: MonitorTab
               <Stat label="Giren" value={shown.checkedIn} />
               <Stat label="Boş koltuk" value={free} />
             </dl>
-            {reservations ? <TableReservations reservations={reservations.filter((r) => r.tableId === shown.id)} /> : null}
+            {reservations ? (
+              <TableReservations reservations={reservations.filter((r) => r.tableId === shown.id)} />
+            ) : reservationsLoading ? (
+              <p role="status" data-testid="table-reservations-loading" className="px-4 pt-3 text-sm text-muted-foreground">
+                Rezervasyonlar yükleniyor…
+              </p>
+            ) : null}
           </>
         ) : (
           <SheetTitle className="sr-only">Masa</SheetTitle>

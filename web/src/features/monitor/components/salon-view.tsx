@@ -126,6 +126,8 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
   /** Kullanıcı bilerek 2B'yi seçtiyse otomatik 3B bir daha denenmez (oturum boyunca, bileşen durumunda). */
   const chose2D = useRef(false);
   const autoTried = useRef(false);
+  /** 3B kendiliğinden açıldıysa (kullanıcı 3B düğmesine hiç basmadı) hata ve bağlam kaybı sessizce 2B'ye döner; ilk elle geçişte kalkar. */
+  const autoOpened = useRef(false);
   /** Her 3B isteği numaralanır: geç gelen yükleme, bu arada 2B'ye dönülmüşse 3B'yi açmaz. */
   const request = useRef(0);
   const mounted = useRef(true);
@@ -150,10 +152,10 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
     setNote(message);
   }, []);
   const onContextLost = useCallback(() => {
-    if (live3D.current) backTo2D(CONTEXT_LOST_NOTE);
+    if (live3D.current) backTo2D(autoOpened.current ? null : CONTEXT_LOST_NOTE);
   }, [backTo2D]);
   const onRenderError = useCallback(() => {
-    if (live3D.current) backTo2D(LOAD_FAILED_NOTE);
+    if (live3D.current) backTo2D(autoOpened.current ? null : LOAD_FAILED_NOTE);
   }, [backTo2D]);
 
   // Seçili masa görüntüden kalkarsa seçim bırakılır (çizim sırasında durum ayarı): masa geri gelince sayfa
@@ -162,6 +164,7 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
 
   /** `auto`: açılışta kendiliğinden denenir; başarısızlıkta not gösterilmez, 2B kalır. */
   const open3D = (auto = false) => {
+    autoOpened.current = auto;
     setNote(null);
     setSelectedId(null);
     if (!hasWebGL()) {
@@ -209,7 +212,8 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
     );
   }
 
-  const in3D = mode !== "2d";
+  // Başlık ve düğme ekrandakini anlatır: otomatik yükleme sürerken 2B kroki görünür.
+  const in3D = mode === "3d" || (mode === "loading" && !autoLoading);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:col-span-12">
@@ -224,6 +228,7 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
               in3D
                 ? () => {
                     chose2D.current = true;
+                    autoOpened.current = false;
                     backTo2D(null);
                   }
                 : () => open3D()
@@ -277,7 +282,7 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
       <CasinoTables query={reservations} onSelect={setSelectedId} />
       <ReservationsSection query={reservations} />
 
-      <TableSheet table={selected} onClose={() => setSelectedId(null)} reservations={reservations.data?.reservations} />
+      <TableSheet table={selected} onClose={() => setSelectedId(null)} reservations={reservations.data?.reservations} reservationsLoading={reservations.isPending} />
     </div>
   );
 }
