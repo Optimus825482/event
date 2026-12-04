@@ -43,6 +43,11 @@ export async function getSiteLiveSummary(
   options: { now?: Date } = {},
 ): Promise<SiteLiveSummary> {
   authorizeSiteAnalytics(actor);
+  return readSiteLiveSummary(db, options);
+}
+
+/** Yetki denetimsiz saf okuma: çağıran kendi yetkisini denetler (izleme paneli `getSiteLiveSummary` ile aynı sayıları okur). */
+export async function readSiteLiveSummary(db: ReadDb, options: { now?: Date } = {}): Promise<SiteLiveSummary> {
   const now = options.now ?? new Date();
   const dayStart = zonedDayStart(now);
   const dayEnd = zonedNextDayStart(now);
