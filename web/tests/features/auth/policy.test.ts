@@ -50,8 +50,8 @@ const admin = (grants: Partial<Record<Module, string>> = {}): PolicyActor => ({
 });
 
 describe("roller", () => {
-  it("yalnızca admin ve user vardır", () => {
-    expect([...ROLES]).toEqual(["admin", "user"]);
+  it("roller: admin, user ve salt-okunur owner", () => {
+    expect([...ROLES]).toEqual(["admin", "user", "owner"]);
   });
 
   it("beklenmeyen rol değeri (eski rol adı) yalnızca departman kurallarına uyar; users/settings kapalı", () => {

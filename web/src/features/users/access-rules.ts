@@ -11,6 +11,7 @@ const FLAGS: readonly [Verb, keyof Omit<PermissionRow, "module">][] = [
 
 export const ACCESS_MESSAGES = {
   adminNoAccess: "Sistem yöneticisine departman ya da izin atanmaz",
+  ownerNoAccess: "Sahip hesabına departman ya da izin atanmaz",
   needDepartment: "En az bir departman seçin",
   needView: "Görüntüleme izni olmadan diğer izinler verilemez",
   outOfCeiling: "Bu izin seçilen departmanların kapsamı dışında",
@@ -51,6 +52,9 @@ export function checkAccess(
   const rows = effectiveRows(permissions);
   if (role === "admin") {
     return memberships.length > 0 || rows.length > 0 ? ACCESS_MESSAGES.adminNoAccess : null;
+  }
+  if (role === "owner") {
+    return memberships.length > 0 || rows.length > 0 ? ACCESS_MESSAGES.ownerNoAccess : null;
   }
   if (memberships.length === 0) return ACCESS_MESSAGES.needDepartment;
   for (const row of rows) {

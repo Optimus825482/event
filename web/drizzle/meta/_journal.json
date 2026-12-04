@@ -323,6 +323,13 @@
       "when": 1796166392942,
       "tag": "0045_archive_casino_share",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796388651192,
+      "tag": "0046_oms_owner_role",
+      "breakpoints": true
     }
   ]
 }

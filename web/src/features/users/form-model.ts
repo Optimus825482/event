@@ -1,4 +1,4 @@
-import { ADMIN_LABEL } from "@/components/layout/role-labels";
+import { ADMIN_LABEL, OWNER_LABEL } from "@/components/layout/role-labels";
 import {
   ceilingOf,
   DEPARTMENT_LABELS,
@@ -89,6 +89,15 @@ export function effectivePermissions(
       canDelete: true,
     }));
   }
+  if (role === "owner") {
+    return PERMISSION_MODULES.map((module) => ({
+      module,
+      canView: true,
+      canCreate: false,
+      canEdit: false,
+      canDelete: false,
+    }));
+  }
   const hasRow = new Set(permissions.map((row) => row.module));
   const granted = (module: Module, flag: keyof Omit<PermissionRow, "module">) =>
     permissions.some((row) => row.module === module && row[flag]);
@@ -111,16 +120,18 @@ export function effectivePermissions(
 /** Liste sütunu: "Sistem Yöneticisi" ya da "Departman · Düzey, …". */
 export function accessSummary(role: Role, memberships: readonly Membership[]): string {
   if (role === "admin") return ADMIN_LABEL;
+  if (role === "owner") return OWNER_LABEL;
   if (memberships.length > 0) {
     return memberships.map((m) => `${DEPARTMENT_LABELS[m.department]} · ${LEVEL_LABELS[m.level]}`).join(", ");
   }
   return "Departman atanmamış";
 }
 
-/** Rol seçimi: yeni model yalnızca iki seçenek sunar. */
+/** Rol seçimi: yönetici, departman kullanıcısı ve salt-okunur sahip. */
 export const ROLE_CHOICES = [
   { value: "admin", label: ADMIN_LABEL },
   { value: "user", label: "Departman kullanıcısı" },
+  { value: "owner", label: OWNER_LABEL },
 ] as const;
 
 /** Rolün departman ve izin alanları var mı? (Sistem yöneticisi için gizlenir.) */
