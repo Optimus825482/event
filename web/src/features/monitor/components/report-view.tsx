@@ -10,7 +10,7 @@ import { OMS_API_PATH } from "../constants";
 import { monitorKeys } from "../keys";
 import type { MonitorReport } from "../report";
 import { bucketClock, channelLabel, formatFraction, formatMoment, groupSegments, INTERIM_NOTE, isTerminalSegment, kindLabel, NO_RECORD, peakBucket, share } from "../report-format";
-import { monitorReportFileName } from "../report";
+import { monitorReportFileName } from "../report-file-name";
 import { formatStageDuration } from "../stage-format";
 import { BreakdownChart } from "./charts/breakdown-chart";
 import { useEventMonitor } from "./monitor-event-provider";
