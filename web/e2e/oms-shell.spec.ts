@@ -33,7 +33,7 @@ test("sahip /oms'i yönlendirme döngüsüne girmeden açar", async ({ page, bro
     expect(response?.status()).toBe(200);
     await expect(owner).toHaveURL(/\/oms$/);
     await expect(owner.getByRole("heading", { name: "Eventflow OMS" })).toBeVisible();
-    await expect(owner.getByText("Etkinlikler yükleniyor")).toBeVisible();
+    await expect(owner.getByRole("banner").getByText("Etkinlikler", { exact: true })).toBeVisible();
     await expect(owner.getByRole("button", { name: "Çıkış" })).toBeVisible();
     await expect(owner.getByRole("navigation", { name: "Ana menü" })).toHaveCount(0);
     await expectNoHorizontalOverflow(owner);
