@@ -21,6 +21,10 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/monitor/components/monitor-event-provider", () => ({ useEventMonitor: () => state.value }));
+// Rezervasyon sorgusu ayrı dosyada sınanır (salon-reservations.test.tsx); burada sorgu istemcisi gerekmez.
+vi.mock("@/features/monitor/components/use-monitor-reservations", () => ({
+  useMonitorReservations: () => ({ data: undefined, isPending: true, isError: false, isFetching: true, retry: () => {} }),
+}));
 
 vi.mock("@/features/venue/components/floor-plan-view", () => ({
   FloorPlanView: (props: FloorPlanViewProps) => {
@@ -100,22 +104,20 @@ afterEach(() => {
 
 describe("SalonView 3B", () => {
   // İlk test olmalı: 3B modülünün sahte fabrikası dosya başına bir kez çalışır; sayaç ilk yüklemeyi ölçer.
-  it("3B parçası ilk boyamada yüklenmez, düğmeye basınca lowPower ile yüklenir", async () => {
+  it("varsayılan olarak 3B açılır (lowPower); yüklenirken 2B yer tutucudur; 2B kroki düğmesi notsuz 2B'ye döner", async () => {
     webgl(true);
     provide(monitorFixture());
     render(<SalonView />);
+    // Modül yüklenene dek 2B kroki görünür, yükleme yer tutucusu yoktur.
     expect(screen.getByTestId("plan-2d")).toBeTruthy();
-    expect(state.loads3D).toBe(0);
-    expect(screen.queryByTestId("venue-3d")).toBeNull();
+    expect(screen.queryByText("3B görünüm yükleniyor…")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     expect(await screen.findByTestId("venue-3d")).toBeTruthy();
     expect(state.loads3D).toBe(1);
     expect(state.last3D).toMatchObject({ lowPower: true, outlinedIds: ["t5"], disabledIds: [], height: 380 });
     expect(typeof state.last3D?.onContextLost).toBe("function");
     expect(screen.queryByTestId("plan-2d")).toBeNull();
 
-    // Geri dönüş düğmesi 2B'yi notsuz açar.
     fireEvent.click(screen.getByRole("button", { name: "2B kroki" }));
     expect(screen.getByTestId("plan-2d")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("");
@@ -125,7 +127,6 @@ describe("SalonView 3B", () => {
     webgl(true);
     provide(monitorFixture());
     render(<SalonView />);
-    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     fireEvent.click(await screen.findByRole("button", { name: "bağlamı kaybet" }));
 
     expect(screen.queryByTestId("venue-3d")).toBeNull();
@@ -140,20 +141,28 @@ describe("SalonView 3B", () => {
     state.loseContextOnUnmount = true;
     provide(monitorFixture());
     render(<SalonView />);
-    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     await screen.findByTestId("venue-3d");
     fireEvent.click(screen.getByRole("button", { name: "2B kroki" }));
     expect(screen.getByTestId("plan-2d")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
-  it("WebGL yoksa 3B açılmaz, 2B kalır ve not gösterilir", () => {
+  it("açılışta WebGL yoksa 2B kalır ve hata notu gösterilmez", () => {
+    webgl(false);
+    provide(monitorFixture());
+    render(<SalonView />);
+    expect(screen.queryByTestId("venue-3d")).toBeNull();
+    expect(screen.getByTestId("plan-2d")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.getByRole("button", { name: "3B görünüm" })).toBeTruthy();
+  });
+
+  it("WebGL yokken 3B düğmesine basılırsa not gösterilir", () => {
     webgl(false);
     provide(monitorFixture());
     render(<SalonView />);
     fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     expect(screen.queryByTestId("venue-3d")).toBeNull();
-    expect(screen.getByTestId("plan-2d")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe(NO_WEBGL_NOTE);
   });
 
@@ -163,9 +172,31 @@ describe("SalonView 3B", () => {
     state.throwOn3DRender = true;
     provide(monitorFixture());
     render(<SalonView />);
-    fireEvent.click(screen.getByRole("button", { name: "3B görünüm" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(LOAD_FAILED_NOTE));
     expect(screen.getByTestId("plan-2d")).toBeTruthy();
+    expect(screen.queryByTestId("venue-3d")).toBeNull();
+  });
+
+  it("kullanıcı 2B'yi seçtiyse anlık görüntü yenilenince 3B'ye dönülmez", async () => {
+    webgl(true);
+    provide(monitorFixture());
+    const view = render(<SalonView />);
+    await screen.findByTestId("venue-3d");
+    fireEvent.click(screen.getByRole("button", { name: "2B kroki" }));
+    expect(screen.getByTestId("plan-2d")).toBeTruthy();
+
+    provide(monitorFixture(), { lastUpdatedAt: "2027-01-09T10:05:00.000Z" });
+    view.rerender(<SalonView />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId("plan-2d")).toBeTruthy();
+    expect(screen.queryByTestId("venue-3d")).toBeNull();
+  });
+
+  it("masasız etkinlikte 3B denenmez", () => {
+    const probe = webgl(true);
+    provide(emptyMonitorFixture());
+    render(<SalonView />);
+    expect(probe).not.toHaveBeenCalled();
     expect(screen.queryByTestId("venue-3d")).toBeNull();
   });
 });

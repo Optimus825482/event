@@ -270,15 +270,17 @@ describe("StageLine", () => {
 });
 
 describe("OmsEventChrome", () => {
-  it("beş sekme doğru adreslerle, etkin sekme işaretli (alt çubuk)", () => {
+  it("Etkinlikler + altı sekme doğru adreslerle, etkin sekme işaretli (alt çubuk)", () => {
     renderPage();
     const bar = screen.getByRole("navigation", { name: "Etkinlik sekmeleri" });
     const links = within(bar).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Özet", "Salon", "Finans", "Aşamalar", "Rapor"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Etkinlikler", "Özet", "Salon", "Finans", "Satış", "Aşamalar", "Rapor"]);
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/oms",
       `/oms/e/${ID}`,
       `/oms/e/${ID}/salon`,
       `/oms/e/${ID}/finans`,
+      `/oms/e/${ID}/satis`,
       `/oms/e/${ID}/asamalar`,
       `/oms/e/${ID}/rapor`,
     ]);
@@ -297,7 +299,7 @@ describe("OmsEventChrome", () => {
 
   it("içerik sabit alt çubuğun arkasında kalmaz: alttan dolgu + güvenli alan", () => {
     const { container } = renderPage();
-    expect(container.innerHTML).toContain("pb-[calc(4rem+env(safe-area-inset-bottom))]");
+    expect(container.innerHTML).toContain("pb-[calc(4.5rem+env(safe-area-inset-bottom))]");
     const bar = screen.getByRole("navigation", { name: "Etkinlik sekmeleri" });
     expect(bar.className).toContain("fixed");
     expect(bar.className).toContain("pb-[env(safe-area-inset-bottom)]");

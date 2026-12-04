@@ -49,6 +49,11 @@ export async function getEventFunnels(
   options: { days: InsightDays; now?: Date },
 ): Promise<EventFunnelRow[]> {
   authorizeSiteAnalytics(actor);
+  return readEventFunnels(db, options);
+}
+
+/** Yetki denetimsiz saf okuma (bkz. `getSiteOverview` / `readSiteOverview`). */
+export async function readEventFunnels(db: ReportDb, options: { days: InsightDays; now?: Date }): Promise<EventFunnelRow[]> {
   const period = resolvePeriod(options.now ?? new Date(), options.days);
   const rows = await rowsOf<FunnelRow>(
     db,

@@ -15,7 +15,7 @@
   var SHELL_PATH = new RegExp("^/check-in(/" + UUID + ")?/?$");
   // OMS (salt-okunur izleme paneli) kabuğu: liste, etkinlik özeti ve dört sekme. HTML kişisel veri taşımaz;
   // canlı veri /api/oms/* üzerinden gelir ve asla önbelleğe alınmaz.
-  var OMS_SHELL = new RegExp("^/oms(/e/" + UUID + "(/(salon|finans|asamalar|rapor))?)?/?$");
+  var OMS_SHELL = new RegExp("^/oms(/e/" + UUID + "(/(salon|finans|satis|asamalar|rapor))?)?/?$");
   var STATIC_PREFIXES = ["/_next/static/", "/icons/", "/oms/icons/"];
   var STATIC_FILES = ["/manifest.webmanifest", "/oms/manifest.webmanifest"];
 

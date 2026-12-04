@@ -10,7 +10,9 @@ import { FloorPlanView } from "@/features/venue/components/floor-plan-view";
 import { FILL_LEGEND, FILL_STEPS, salonPlanProps } from "../salon-colors";
 import type { EventMonitor } from "../snapshot";
 import { useEventMonitor } from "./monitor-event-provider";
+import { CasinoTables, ReservationsSection } from "./salon-reservations";
 import { TableSheet } from "./table-sheet";
+import { useMonitorReservations } from "./use-monitor-reservations";
 
 /** Kroki yüksekliği (px): 2B ve 3B aynı; telefonda sayfanın geri kalanı kaydırılabilir kalır. */
 const PLAN_HEIGHT = 380;
@@ -113,10 +115,17 @@ function Loading() {
 }
 
 function Salon({ monitor }: { monitor: EventMonitor }) {
+  const { lastUpdatedAt } = useEventMonitor();
+  const reservations = useMonitorReservations(monitor.event.id, lastUpdatedAt);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("2d");
   const [Plan3D, setPlan3D] = useState<Plan3DComponent | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  /** Otomatik açılışta 3B yüklenirken kullanıcı hâlâ 2B krokiyi görür (yer tutucu yok). */
+  const [autoLoading, setAutoLoading] = useState(false);
+  /** Kullanıcı bilerek 2B'yi seçtiyse otomatik 3B bir daha denenmez (oturum boyunca, bileşen durumunda). */
+  const chose2D = useRef(false);
+  const autoTried = useRef(false);
   /** Her 3B isteği numaralanır: geç gelen yükleme, bu arada 2B'ye dönülmüşse 3B'yi açmaz. */
   const request = useRef(0);
   const mounted = useRef(true);
@@ -136,6 +145,7 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
   const backTo2D = useCallback((message: string | null) => {
     request.current += 1;
     live3D.current = false;
+    setAutoLoading(false);
     setMode("2d");
     setNote(message);
   }, []);
@@ -150,29 +160,41 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
   // kendiliğinden yeniden açılmaz.
   if (selectedId !== null && selected === null) setSelectedId(null);
 
-  const open3D = () => {
+  /** `auto`: açılışta kendiliğinden denenir; başarısızlıkta not gösterilmez, 2B kalır. */
+  const open3D = (auto = false) => {
     setNote(null);
     setSelectedId(null);
     if (!hasWebGL()) {
-      backTo2D(NO_WEBGL_NOTE);
+      backTo2D(auto ? null : NO_WEBGL_NOTE);
       return;
     }
     const id = ++request.current;
+    setAutoLoading(auto);
     setMode("loading");
     // three.js parçası yalnızca bu dokunuşta indirilir; ilk boyamada yüklenmez.
     import("@/features/venue/components/floor-plan-3d").then(
       (mod) => {
         if (!mounted.current || id !== request.current) return;
         live3D.current = true;
+        setAutoLoading(false);
         setPlan3D(() => mod.FloorPlan3D);
         setMode("3d");
       },
       () => {
         if (!mounted.current || id !== request.current) return;
-        backTo2D(LOAD_FAILED_NOTE);
+        backTo2D(auto ? null : LOAD_FAILED_NOTE);
       },
     );
   };
+
+  // Salon varsayılan olarak 3B açılır (bir kez); masa yoksa denenmez, kullanıcı 2B'yi seçtiyse yeniden denenmez.
+  const hasTables = monitor.tables.length > 0;
+  useEffect(() => {
+    if (!hasTables || autoTried.current || chose2D.current) return;
+    autoTried.current = true;
+    open3D(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- açılışta bir kez; open3D her çizimde yeniden kurulur
+  }, [hasTables]);
 
   if (monitor.tables.length === 0) {
     return (
@@ -198,7 +220,14 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
           <h2 id="salon-plan-title" className="min-w-0 truncate text-sm font-medium text-muted-foreground">
             {in3D ? "3B görünüm" : "Doluluk krokisi"}
           </h2>
-          <Button variant="info" className="min-h-11 shrink-0" onClick={in3D ? () => backTo2D(null) : open3D}>
+          <Button variant="info" className="min-h-11 shrink-0" onClick={
+              in3D
+                ? () => {
+                    chose2D.current = true;
+                    backTo2D(null);
+                  }
+                : () => open3D()
+            }>
             {in3D ? "2B kroki" : "3B görünüm"}
           </Button>
         </div>
@@ -221,7 +250,7 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
                 onContextLost={onContextLost}
               />
             </Plan3DBoundary>
-          ) : mode === "loading" ? (
+          ) : mode === "loading" && !autoLoading ? (
             <div
               aria-busy="true"
               className="flex items-center justify-center rounded-lg bg-slate-900 text-sm text-slate-400"
@@ -245,7 +274,10 @@ function Salon({ monitor }: { monitor: EventMonitor }) {
         {allClosed ? <p className="text-sm text-muted-foreground">Tüm masalar kapalı.</p> : null}
       </section>
 
-      <TableSheet table={selected} onClose={() => setSelectedId(null)} />
+      <CasinoTables query={reservations} onSelect={setSelectedId} />
+      <ReservationsSection query={reservations} />
+
+      <TableSheet table={selected} onClose={() => setSelectedId(null)} reservations={reservations.data?.reservations} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ export const OMS_TABS = [
   { key: "ozet", label: "Özet", segment: "" },
   { key: "salon", label: "Salon", segment: "salon" },
   { key: "finans", label: "Finans", segment: "finans" },
+  { key: "satis", label: "Satış", segment: "satis" },
   { key: "asamalar", label: "Aşamalar", segment: "asamalar" },
   { key: "rapor", label: "Rapor", segment: "rapor" },
 ] as const;

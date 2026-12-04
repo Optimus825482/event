@@ -125,6 +125,14 @@ export async function getTableHeatReport(
   options: { eventId: string; days: InsightDays; now?: Date },
 ): Promise<TableHeatReport | null> {
   authorizeSiteAnalytics(actor);
+  return readTableHeatReport(db, options);
+}
+
+/** Yetki denetimsiz saf okuma (bkz. `getSiteOverview` / `readSiteOverview`). */
+export async function readTableHeatReport(
+  db: ReportDb,
+  options: { eventId: string; days: InsightDays; now?: Date },
+): Promise<TableHeatReport | null> {
   if (!isUuid(options.eventId)) return null;
   const [event] = await db
     .select({ eventId: events.id, name: events.name, startsAt: events.startsAt, layoutDecor: events.layoutDecor })
