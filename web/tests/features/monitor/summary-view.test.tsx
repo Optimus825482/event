@@ -270,15 +270,17 @@ describe("StageLine", () => {
 });
 
 describe("OmsEventChrome", () => {
-  it("beş sekme doğru adreslerle, etkin sekme işaretli (alt çubuk)", () => {
+  it("Etkinlikler + altı sekme doğru adreslerle, etkin sekme işaretli (alt çubuk)", () => {
     renderPage();
     const bar = screen.getByRole("navigation", { name: "Etkinlik sekmeleri" });
     const links = within(bar).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Özet", "Salon", "Finans", "Aşamalar", "Rapor"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Etkinlikler", "Özet", "Salon", "Finans", "Satış", "Aşamalar", "Rapor"]);
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/oms",
       `/oms/e/${ID}`,
       `/oms/e/${ID}/salon`,
       `/oms/e/${ID}/finans`,
+      `/oms/e/${ID}/satis`,
       `/oms/e/${ID}/asamalar`,
       `/oms/e/${ID}/rapor`,
     ]);

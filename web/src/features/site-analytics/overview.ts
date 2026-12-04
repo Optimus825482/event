@@ -210,6 +210,11 @@ export async function getSiteOverview(
   options: { days: InsightDays; now?: Date },
 ): Promise<SiteOverview> {
   authorizeSiteAnalytics(actor);
+  return readSiteOverview(db, options);
+}
+
+/** Yetki denetimsiz saf okuma: çağıran kendi yetkisini denetler (izleme paneli `getSiteOverview` ile aynı sayıları okur). */
+export async function readSiteOverview(db: ReportDb, options: { days: InsightDays; now?: Date }): Promise<SiteOverview> {
   const period = resolvePeriod(options.now ?? new Date(), options.days);
   const current = await periodTotals(db, period.from, period.to);
   const previous = await periodTotals(db, period.prevFrom, period.from);
