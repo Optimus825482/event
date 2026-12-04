@@ -256,14 +256,13 @@ async function venueNameOf(ex: Db | Tx, venueTemplateId: string | null): Promise
 }
 
 /**
- * Etkinlik raporu. İzleme yetkisi yoksa `ForbiddenError`; olmayan ya da demo etkinlik `DomainError("not_found")`.
+ * Etkinlik raporu. İzleme yetkisi yoksa `ForbiddenError`; olmayan etkinlik `DomainError("not_found")`.
  * Tamamlanmış ve arşivi olan etkinlik arşivden ("final"), diğerleri canlı anlık görüntüden ("interim") kurulur.
  */
 export async function getMonitorReport(ex: Db | Tx, actor: Actor, eventId: string, now: Date = new Date()): Promise<MonitorReport> {
   if (!canMonitor(actor)) throw new ForbiddenError();
   if (!isUuid(eventId)) throw new DomainError("not_found", "Etkinlik bulunamadı");
   const event = await getEventOrThrow(ex, eventId);
-  if (event.isDemo) throw new DomainError("not_found", "Etkinlik bulunamadı");
   if (event.status === "completed") {
     try {
       const archive = await getArchiveView(ex, actor, eventId);

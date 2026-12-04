@@ -111,21 +111,20 @@ async function completedCard(ex: Db | Tx, row: EventRow): Promise<MonitorEventCa
 }
 
 /**
- * Sahip listesi: demo olmayan etkinlikler yaşam döngüsü gruplarında. Canlı/yaklaşan başlangıca göre artan;
+ * Sahip listesi: kayıtlı her etkinlik (demo bayraklı olanlar dahil; sistemde gerçek organizasyon olarak yönetilir) yaşam döngüsü gruplarında. Canlı/yaklaşan başlangıca göre artan;
  * tamamlanan (en çok 20) ve iptal edilen (en çok 10) azalan. Yazma yok; yetki `events`/`view`.
  */
 export async function listMonitorEvents(ex: Db | Tx, actor: Actor): Promise<MonitorEventGroups> {
   authorize(actor, "events", "view");
-  const real = eq(events.isDemo, false);
   const open = await base(ex)
-    .where(and(real, inArray(events.status, ["draft", "published", "active"])))
+    .where(inArray(events.status, ["draft", "published", "active"]))
     .orderBy(asc(events.startsAt), asc(events.id));
   const completed = await base(ex)
-    .where(and(real, eq(events.status, "completed")))
+    .where(eq(events.status, "completed"))
     .orderBy(desc(events.startsAt), desc(events.id))
     .limit(COMPLETED_LIMIT);
   const cancelled = await base(ex)
-    .where(and(real, eq(events.status, "cancelled")))
+    .where(eq(events.status, "cancelled"))
     .orderBy(desc(events.startsAt), desc(events.id))
     .limit(CANCELLED_LIMIT);
 

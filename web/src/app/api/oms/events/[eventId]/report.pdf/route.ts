@@ -1,7 +1,8 @@
 import { db } from "@/db/client";
 import { ForbiddenError } from "@/features/auth/errors";
 import { monitorActorFromRequest } from "@/features/monitor/access";
-import { getMonitorReport, monitorReportFileName } from "@/features/monitor/report";
+import { getMonitorReport } from "@/features/monitor/report";
+import { monitorReportFileName } from "@/features/monitor/report-file-name";
 import { renderMonitorReportPdf } from "@/features/monitor/report-pdf";
 import { DomainError } from "@/lib/action";
 import { isUuid } from "@/lib/identifiers";
@@ -29,7 +30,12 @@ export async function GET(request: Request, ctx: Ctx): Promise<Response> {
   if (!isUuid(eventId)) return notFound();
   try {
     const report = await getMonitorReport(db, actor, eventId);
-    const bytes = await renderMonitorReportPdf(report);
+    let bytes: Uint8Array;
+    try {
+      bytes = await renderMonitorReportPdf(report);
+    } catch {
+      return Response.json({ message: "PDF oluşturulamadı" }, { status: 500, headers: NO_STORE });
+    }
     return new Response(new Uint8Array(bytes), {
       headers: {
         ...NO_STORE,

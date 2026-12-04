@@ -54,3 +54,47 @@ describe("renderMonitorReportPdf", () => {
     expect(magic(bytes)).toBe("%PDF-");
   });
 });
+
+import { isValidElement, type ReactNode } from "react";
+import { ReportDocument } from "@/features/monitor/report-pdf";
+
+/** Saf işlev bileşenlerini açıp belge ağacındaki bütün metinleri toplar. */
+function texts(node: ReactNode, out: string[] = []): string[] {
+  if (node === null || node === undefined || typeof node === "boolean") return out;
+  if (typeof node === "string" || typeof node === "number") {
+    out.push(String(node));
+    return out;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((n) => texts(n, out));
+    return out;
+  }
+  if (isValidElement(node)) {
+    const { type, props } = node as { type: unknown; props: { children?: ReactNode } };
+    if (typeof type === "function") return texts((type as (p: unknown) => ReactNode)(props), out);
+    return texts(props.children, out);
+  }
+  return out;
+}
+
+describe("PDF: tahmin kayıtlı değil", () => {
+  it("estimatesAvailable false: tahmini rakamlar basılmaz, açık not basılır", () => {
+    const all = texts(<ReportDocument report={reportFixture({ finance: { estimatesAvailable: false } })} />).join("");
+    expect(all).toContain("Tahmin kayıtlı değil");
+    expect(all).not.toMatch(/(?<![d.])500.000,00 TRY/);
+    expect(all).not.toMatch(/Tahmini \d/);
+  });
+
+  it("varsayılan: tahmini net basılır", () => {
+    const all = texts(<ReportDocument report={reportFixture()} />).join("");
+    expect(all).toMatch(/(?<![d.])500.000,00 TRY/);
+    expect(all).not.toContain("Tahmin kayıtlı değil");
+  });
+
+  it("300 kapı dilimi birleştirilir ve dilim uzunluğu yazılır", () => {
+    const start = Date.parse("2026-12-04T17:00:00Z");
+    const flow = Array.from({ length: 800 }, (_, i) => ({ start: new Date(start + i * 900_000).toISOString(), people: 1 }));
+    const all = texts(<ReportDocument report={reportFixture({ gateFlow: flow })} />).join("");
+    expect(all).toContain("Dilim: 60 dk");
+  });
+});

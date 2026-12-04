@@ -55,3 +55,26 @@ export function peakBucket(flow: readonly { start: string; people: number }[]): 
   for (const b of flow) if (best === null || b.people > best.people) best = b;
   return best;
 }
+
+export const NO_ESTIMATE = "Tahmin kayıtlı değil";
+
+/** Tahmini rakamlar kayıtlı mı: yoksa (eski arşiv) tahmin gerçekleşenden türetilmiştir ve gösterilmez. */
+export const estimatesAvailable = (report: Pick<MonitorReport, "finance">): boolean => report.finance?.estimatesAvailable !== false;
+
+export type GateBucketView = { start: string; people: number };
+
+/**
+ * Sığmayan kapı akışı: dilim sayısı `maxSlots`'u aşarsa bitişik dilimler 2'nin kuvvetiyle (30/60/120 dk) toplanır.
+ * Dönen `minutes` dilim uzunluğudur (etiket için).
+ */
+export function fitGateFlow(flow: readonly GateBucketView[], maxSlots: number): { buckets: GateBucketView[]; minutes: number } {
+  let factor = 1;
+  while (Math.ceil(flow.length / factor) > maxSlots) factor *= 2;
+  if (factor === 1) return { buckets: [...flow], minutes: 15 };
+  const buckets: GateBucketView[] = [];
+  for (let i = 0; i < flow.length; i += factor) {
+    const group = flow.slice(i, i + factor);
+    buckets.push({ start: group[0]!.start, people: group.reduce((sum, b) => sum + b.people, 0) });
+  }
+  return { buckets, minutes: 15 * factor };
+}
