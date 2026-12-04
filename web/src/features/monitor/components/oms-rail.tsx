@@ -8,7 +8,7 @@ const ITEM =
 const ON = "bg-gold text-gold-foreground";
 const OFF = "bg-secondary text-slate-300 hover:bg-surface-hover hover:text-white";
 
-/** Masaüstü sol rayı: Etkinlikler + (etkinlik seçiliyse) aynı beş sekme. Telefonda gizlidir; orada alt çubuk vardır. */
+/** Masaüstü sol rayı: Etkinlikler + (etkinlik seçiliyse) aynı altı sekme. Telefonda gizlidir; orada alt çubuk vardır. */
 export function OmsRail({ eventId, active }: { eventId: string | null; active: OmsTab | null }) {
   const onList = eventId === null || active === null;
   return (

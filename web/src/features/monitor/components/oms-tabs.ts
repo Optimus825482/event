@@ -6,6 +6,7 @@ export const OMS_TAB_ICONS: Record<OmsTab, NavIconName> = {
   ozet: "layout-dashboard",
   salon: "table",
   finans: "wallet",
+  satis: "ticket",
   asamalar: "activity",
   rapor: "bar-chart",
 };
