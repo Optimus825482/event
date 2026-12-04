@@ -94,7 +94,7 @@ export async function createLoginAccount(
   role: Role,
   input: { username: string; password: string; email?: string; name?: string },
 ): Promise<UserSummary> {
-  const memberships = role === "admin" ? [] : [{ department: "fnb" as const, level: "member" as const }];
+  const memberships = role !== "user" ? [] : [{ department: "fnb" as const, level: "member" as const }];
   return createLoginUser(db, admin, { ...input, role, memberships, permissions: [] });
 }
 

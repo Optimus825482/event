@@ -45,10 +45,11 @@ export async function getActorFromHeaders(requestHeaders: Headers): Promise<Acto
     .where(eq(users.id, session.user.id));
   if (!row || !row.isActive) return null;
 
-  const [memberships, permissions] = await Promise.all([
-    loadMemberships(row.id),
-    loadPermissions(row.id),
-  ]);
+  // Sahip salt-okunurdur: üyelik/izin satırı bulunsa bile yüklenmez (yetki zinciri veriye bağlı kalmaz).
+  const [memberships, permissions] =
+    row.role === "owner"
+      ? [[], []]
+      : await Promise.all([loadMemberships(row.id), loadPermissions(row.id)]);
   return {
     id: row.id,
     username: row.username,

@@ -7,12 +7,16 @@ export function isAdmin(actor: { role: Role }): boolean {
   return actor.role === "admin";
 }
 
-/** Aktör verilen departmana (isteğe bağlı olarak verilen düzeylerden birinde) üye mi? */
+/**
+ * Aktör verilen departmana (isteğe bağlı olarak verilen düzeylerden birinde) üye mi? Sahip (`owner`)
+ * salt-okunurdur: elinde üyelik satırı olsa bile hiçbir departmanda sayılmaz.
+ */
 export function inDepartment(
-  actor: Pick<PolicyActor, "memberships">,
+  actor: Pick<PolicyActor, "memberships"> & { role?: Role },
   department: Department,
   levels?: readonly DepartmentLevel[],
 ): boolean {
+  if (actor.role === "owner") return false;
   return actor.memberships.some(
     (membership) =>
       membership.department === department && (levels === undefined || levels.includes(membership.level)),

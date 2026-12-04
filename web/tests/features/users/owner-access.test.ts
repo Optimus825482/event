@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { loadMemberships } from "@/features/auth/permissions";
+import { loadMemberships, loadPermissions } from "@/features/auth/permissions";
 import { ACCESS_MESSAGES, checkAccess } from "@/features/users/access-rules";
 import { accessSummary, effectivePermissions, ROLE_CHOICES, usesDepartments } from "@/features/users/form-model";
 import { createUser, updateUser } from "@/features/users/service";
@@ -36,12 +36,14 @@ it("user → owner güncellemesi üyelikleri temizler", async () => {
     password: "Parola!2025-Test",
     role: "user",
     memberships: [{ department: "fnb", level: "member" }],
-    permissions: [],
+    permissions: [{ module: "events", canView: true, canCreate: false, canEdit: false, canDelete: false }],
   });
   created.push(user.id);
+  expect(await loadPermissions(user.id)).toHaveLength(1);
   expect(await loadMemberships(user.id)).toHaveLength(1);
 
   const updated = await updateUser(db, admin, { id: user.id, role: "owner" });
   expect(updated.role).toBe("owner");
   expect(await loadMemberships(user.id)).toEqual([]);
+  expect(await loadPermissions(user.id)).toEqual([]);
 });
