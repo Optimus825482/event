@@ -7,7 +7,6 @@ import { OMS_BASE_PATH, OMS_TABS, omsHref, type OmsTab } from "../constants";
 import { countdownLabel } from "../summary";
 import { LiveIndicator } from "./live-indicator";
 import { useEventMonitor } from "./monitor-event-provider";
-import { OmsRail } from "./oms-rail";
 import { OmsShell } from "./oms-shell";
 import { OmsTabBar } from "./oms-tab-bar";
 import { OmsTopBar } from "./oms-top-bar";
@@ -32,7 +31,7 @@ function subtitleFor(startsAt: string): string {
   return countdown ? `${DATE.format(date)} · ${countdown}` : DATE.format(date);
 }
 
-/** Etkinlik sekmelerinin ortak çerçevesi: üst çubuk (ad, canlı durum, geri), alt sekme çubuğu ve masaüstü rayı. */
+/** Etkinlik sekmelerinin ortak çerçevesi: üst çubuk (ad, canlı durum, geri), alt sekme çubuğu. */
 export function OmsEventChrome({ eventId, children }: { eventId: string; children: ReactNode }) {
   const pathname = usePathname();
   const { monitor, status, lastUpdatedAt } = useEventMonitor();
@@ -51,7 +50,6 @@ export function OmsEventChrome({ eventId, children }: { eventId: string; childre
           status={<LiveIndicator status={status} lastUpdatedAt={lastUpdatedAt} />}
         />
       }
-      rail={<OmsRail eventId={eventId} active={active} />}
       tabBar={<OmsTabBar eventId={eventId} active={active} />}
     >
       {children}
