@@ -31,6 +31,7 @@ describe("NAV_ITEMS", () => {
       ["/guests", "Misafirler", "customers", "casino"],
       ["/casino/reports", "Raporlar", "reservations", "casino"],
       ["/check-in", "Check-in", "check_in", "check_in"],
+      ["/oms", "Eventflow OMS", "users", "admin"],
       ["/admin", "Yönetim Paneli", "users", "admin"],
       ["/admin/users", "Kullanıcılar", "users", "admin"],
       ["/admin/definitions", "Tanımlamalar", "settings", "admin"],
@@ -38,7 +39,7 @@ describe("NAV_ITEMS", () => {
       ["/admin/ui-kit", "Arayüz Arşivi", "settings", "admin"],
       ["/notifications", "Bildirimler", "notifications", "general"],
     ]);
-    expect(NAV_ITEMS).toHaveLength(25);
+    expect(NAV_ITEMS).toHaveLength(26);
   });
 
   it("Bilet Satış öğesi müşteriler, satış sitesi ve stüdyo yollarında etkin sayılır", () => {

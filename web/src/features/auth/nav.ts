@@ -1,4 +1,5 @@
 import { ARCHIVE_READY } from "@/features/archive/ready";
+import { PANEL_NAME } from "@/features/monitor/constants";
 import type { Department } from "./departments";
 import { can, type Module, type PolicyActor, type Verb } from "./policy";
 import { inDepartment, isAdmin, ownTeamOnly } from "./scope";
@@ -116,6 +117,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/guests", label: "Misafirler", module: "customers", group: "casino", icon: "contact", activePrefixes: ["/customers"] },
   { href: "/casino/reports", label: "Raporlar", module: "reservations", group: "casino", icon: "bar-chart" },
   { href: "/check-in", label: "Check-in", module: "check_in", group: "check_in", icon: "scan-line" },
+  // Eventflow OMS: salt-okunur izleme paneli (owner yalnızca burayı görür; admin buradan geçer).
+  { href: "/oms", label: PANEL_NAME, module: "users", group: "admin", icon: "activity" },
   { href: "/admin", label: "Yönetim Paneli", module: "users", group: "admin", icon: "shield" },
   { href: "/admin/users", label: "Kullanıcılar", module: "users", group: "admin", icon: "users" },
   // Tanımlamalar: masa tipleri ve kuruluş katalogları. Tanımları sistem yöneticisi yapar; sınıflandırmayı
