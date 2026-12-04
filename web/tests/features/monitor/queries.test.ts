@@ -1,16 +1,20 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Db, Tx } from "@/db/client";
-import { eventStageTransitions, orders, servicePoints, tickets } from "@/db/schema";
+import { eventArchives, eventStageTransitions, events, orders, servicePoints, tickets } from "@/db/schema";
 import {
   readDailySales,
   readGateEntries,
+  noShowRate,
   readHistoricalNoShowRate,
   readSaleOpenInputs,
   readStaffingReadiness,
   readTableCheckIns,
   readTableGuests,
 } from "@/features/monitor/queries";
+import { realArchivesOnly } from "@/features/archive/read";
+import { toCents } from "@/features/archive/money";
+import { getSalesTotals } from "@/features/ticketing/stats";
 import { inRollback } from "../../db/isolation";
 import { insertArchive, markOrderReal } from "../../helpers/archive";
 import {
@@ -41,7 +45,7 @@ async function paidAt(tx: Tx, orderId: string, at: string) {
 }
 
 describe("readDailySales", () => {
-  it("Asia/Famagusta gününe göre gruplar; demo, kesilmemiş ve bekleyen hariç", () =>
+  it("Asia/Famagusta gününe göre gruplar; iptal ve bekleyen hariç, demo bayraklı sipariş dahil (getSalesTotals ile aynı)", () =>
     inRollback(async (tx) => {
       const { event, table } = await onlineEvent(tx);
       const items = (quantity: number) => [{ tableId: table.id, quantity }];
@@ -65,7 +69,32 @@ describe("readDailySales", () => {
       await paidAt(tx, demo.orderId, "2026-12-05T09:00:00Z");
       await paidAt(tx, cancelled.orderId, "2026-12-05T10:00:00Z");
 
-      expect(await readDailySales(tx, event.id)).toEqual([{ day: "2026-12-05", tickets: 3, revenue: "300.00" }]);
+      expect(await readDailySales(tx, event.id)).toEqual([{ day: "2026-12-05", tickets: 4, revenue: "400.00" }]);
+    }));
+
+  it("getSalesTotals ile aynı bilet kümesi ve gelir (iptal, demo bayraklı sipariş dahil)", () =>
+    inRollback(async (tx) => {
+      const { event, table } = await onlineEvent(tx);
+      const items = (quantity: number) => [{ tableId: table.id, quantity }];
+      const paid = await createPaidOrder(asDb(tx), { eventId: event.id, items: items(2) });
+      const flaggedDemo = await createPaidOrder(asDb(tx), { eventId: event.id, items: items(2) });
+      const cancelled = await createPaidOrder(asDb(tx), { eventId: event.id, items: items(1) });
+      await tx.update(orders).set({ isDemo: true }).where(eq(orders.id, flaggedDemo.orderId));
+      await markOrderReal(tx, paid.orderId);
+      await tx
+        .update(tickets)
+        .set({ status: "cancelled", seatSlotId: null, qrToken: null })
+        .where(eq(tickets.orderId, cancelled.orderId));
+      await paidAt(tx, paid.orderId, "2026-12-04T22:30:00Z");
+      await paidAt(tx, flaggedDemo.orderId, "2026-12-06T10:00:00Z");
+
+      const totals = await getSalesTotals(tx, event.id);
+      const daily = await readDailySales(tx, event.id);
+      expect(totals.issued).toBe(4);
+      expect(daily.reduce((n, d) => n + d.tickets, 0)).toBe(totals.issued);
+      expect(daily.reduce((n, d) => n + toCents(d.revenue), BigInt(0))).toBe(toCents(totals.revenue));
+      const first = (await readSaleOpenInputs(tx, event.id)).firstPaidAt;
+      expect(first?.toISOString()).toBe("2026-12-04T22:30:00.000Z");
     }));
 
   it("farklı yerel günler artan sırada, UTC günü yerel güne taşınmaz", () =>
@@ -115,13 +144,14 @@ describe("readSaleOpenInputs", () => {
       expect(await readSaleOpenInputs(tx, event.id)).toMatchObject({ onSaleAt: null, firstPaidAt: null });
     }));
 
-  it("demo ve ödenmemiş siparişler ilk ödemeyi belirlemez", () =>
+  it("demo etkinlikte ilk ödeme ve günlük satış boş", () =>
     inRollback(async (tx) => {
       const { event, table } = await onlineEvent(tx);
-      const demo = await createPaidOrder(asDb(tx), { eventId: event.id, items: [{ tableId: table.id, quantity: 1 }] });
-      await tx.update(orders).set({ isDemo: true }).where(eq(orders.id, demo.orderId));
-      await paidAt(tx, demo.orderId, "2026-12-01T00:00:00Z");
+      const order = await createPaidOrder(asDb(tx), { eventId: event.id, items: [{ tableId: table.id, quantity: 1 }] });
+      await tx.update(events).set({ isDemo: true }).where(eq(events.id, event.id));
+      await paidAt(tx, order.orderId, "2026-12-01T00:00:00Z");
       expect((await readSaleOpenInputs(tx, event.id)).firstPaidAt).toBeNull();
+      expect(await readDailySales(tx, event.id)).toEqual([]);
     }));
 });
 
@@ -223,30 +253,46 @@ describe("readStaffingReadiness", () => {
     }));
 });
 
+describe("noShowRate", () => {
+  it("saf aritmetik", () => {
+    expect(noShowRate(0, 0)).toBeNull();
+    expect(noShowRate(200, 160)).toBeCloseTo(0.2, 10);
+    expect(noShowRate(100, 100)).toBe(0);
+  });
+});
+
+async function realArchiveSums(tx: Tx) {
+  const [row] = await tx
+    .select({
+      e: sql<string>`coalesce(sum(${eventArchives.guestsExpected} + ${eventArchives.ticketsSold}), 0)::text`,
+      a: sql<string>`coalesce(sum(${eventArchives.guestsCheckedIn} + ${eventArchives.ticketsCheckedIn}), 0)::text`,
+    })
+    .from(eventArchives)
+    .where(realArchivesOnly());
+  return { e: Number(row?.e ?? 0), a: Number(row?.a ?? 0) };
+}
+
 describe("readHistoricalNoShowRate", () => {
-  it("yalnızca demo etkinliğin arşivi varsa null", () =>
+  it("demo etkinliğin arşivi orana girmez", () =>
     inRollback(async (tx) => {
-      // Mevcut gerçek arşivler gelişim veritabanında olabilir; demoyu ayırt etmek için farkı ölçeriz.
-      const before = await readHistoricalNoShowRate(tx);
+      const base = await realArchiveSums(tx);
       const demo = await createEvent(tx, { status: "completed", isDemo: true });
       await insertArchive(tx, { startsAt: new Date("2026-01-01T00:00:00Z"), eventId: demo.id, guestsExpected: 100, ticketsSold: 100, guestsCheckedIn: 0, ticketsCheckedIn: 0 });
-      expect(await readHistoricalNoShowRate(tx)).toBe(before);
+      expect(await readHistoricalNoShowRate(tx)).toBe(noShowRate(base.e, base.a));
     }));
 
   it("gerçek arşivlerden ağırlıklı oran", () =>
     inRollback(async (tx) => {
-      const before = await readHistoricalNoShowRate(tx);
-      if (before !== null) return; // boş olmayan veritabanında kesin değer doğrulanamaz
+      const base = await realArchiveSums(tx);
       await insertArchive(tx, { startsAt: new Date("2026-01-01T00:00:00Z"), guestsExpected: 60, ticketsSold: 40, guestsCheckedIn: 50, ticketsCheckedIn: 30 });
       await insertArchive(tx, { startsAt: new Date("2026-02-01T00:00:00Z"), guestsExpected: 0, ticketsSold: 100, guestsCheckedIn: 0, ticketsCheckedIn: 80 });
-      // (200 - 160) / 200
-      expect(await readHistoricalNoShowRate(tx)).toBeCloseTo(0.2, 10);
+      const rate = await readHistoricalNoShowRate(tx);
+      expect(rate).toBeCloseTo((base.e + 200 - (base.a + 160)) / (base.e + 200), 10);
     }));
 
-  it("payda sıfırsa null", () =>
+  it("sorgu sonucu tabanın noShowRate değerine eşit", () =>
     inRollback(async (tx) => {
-      if ((await readHistoricalNoShowRate(tx)) !== null) return;
-      await insertArchive(tx, { startsAt: new Date("2026-01-01T00:00:00Z") });
-      expect(await readHistoricalNoShowRate(tx)).toBeNull();
+      const base = await realArchiveSums(tx);
+      expect(await readHistoricalNoShowRate(tx)).toBe(noShowRate(base.e, base.a));
     }));
 });
