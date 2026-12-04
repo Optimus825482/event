@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { ForbiddenError } from "@/features/auth/errors";
 import { getActorFromHeaders } from "@/features/auth/session";
+import { rejectMonitorOnly } from "@/features/monitor/access";
 import { getOrganizationReport, isOrganizationDepartment } from "@/features/reports/organization";
 import { organizationReportFileName, renderOrganizationReportPdf } from "@/features/reports/organization-pdf";
 import { DomainError } from "@/lib/action";
@@ -16,6 +17,8 @@ type Params = Promise<{ eventId: string }>;
 export async function GET(request: Request, { params }: { params: Params }) {
   const actor = await getActorFromHeaders(request.headers);
   if (!actor) return Response.json({ message: "Oturum gerekli" }, { status: 401 });
+  const blocked = rejectMonitorOnly(actor);
+  if (blocked) return blocked;
 
   const department = new URL(request.url).searchParams.get("departman");
   if (!isOrganizationDepartment(department)) {
