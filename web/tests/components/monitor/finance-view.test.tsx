@@ -215,11 +215,33 @@ describe("FinanceContent", () => {
     });
     const { container } = render(<FinanceContent monitor={loss} />);
     expect(kpi().getAllByText("-₺500,00").length).toBe(1);
-    expect(kpi().getByText("Zarar")).toBeInTheDocument();
+    expect(kpi().getByText("Tahmini zarar")).toBeInTheDocument();
     expect(kpi().getByText("%-50")).toBeInTheDocument();
     const rows = card("Kâr köprüsü").getAllByRole("row").slice(1);
     expect(rows.at(-1)?.textContent).toContain("-₺500,00");
     expect(container.querySelectorAll("svg.recharts-surface").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("negatif gerçekleşen net de işaretlenir (eksi işareti + not), tahmini pozitifken", () => {
+    const m = monitor({
+      income: { estimatedIncome: "1000.00", actualIncome: "100.00", estimatedExpense: "500.00", actualExpense: "700.00", estimatedNet: "500.00", actualNet: "-600.00" },
+    });
+    render(<FinanceContent monitor={m} />);
+    expect(kpi().getByText("-₺600,00")).toHaveClass("text-destructive");
+    expect(kpi().getByText("Gerçekleşen zarar")).toBeInTheDocument();
+    expect(kpi().queryByText("Tahmini zarar")).toBeNull();
+  });
+
+  it("bilinmeyen fark köprüde işaretli adım olarak ve metin alternatifinde görünür", () => {
+    const inconsistent = monitor({
+      income: { estimatedIncome: "550000.00", actualIncome: "300000.00", estimatedExpense: "300000.00", actualExpense: "142000.50", estimatedNet: "250000.00", actualNet: "999.00" },
+    });
+    render(<FinanceContent monitor={inconsistent} />);
+    fireEvent.click(card("Kâr köprüsü").getByRole("button", { name: "Gerçekleşen" }));
+    const bridge = card("Kâr köprüsü");
+    const row = bridge.getByRole("rowheader", { name: "Fark (eşleşmeyen kayıt)" }).closest("tr")!;
+    expect(row.textContent).toContain("Uyuşmazlık");
+    expect(bridge.getByRole("img").getAttribute("aria-label")).toContain("Fark (eşleşmeyen kayıt)");
   });
 
   it("yedi haneli ve 12 gider kategorisi: tutarlar kırpılmadan biçimlenir", () => {

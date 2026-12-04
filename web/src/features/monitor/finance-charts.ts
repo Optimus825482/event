@@ -63,13 +63,29 @@ export function expenseSlices(source: FinanceSource): BreakdownSlice[] {
   return slices;
 }
 
-export type BridgeStep = { key: string; label: string; start: string; end: string; kind: "income" | "expense" | "total" };
+/** `discrepancy`: dilimlerin toplamı ile anlık görüntünün neti arasındaki, açıklanamayan fark (tutarlı veride yoktur). */
+export type BridgeStep = {
+  key: string;
+  label: string;
+  start: string;
+  end: string;
+  kind: "income" | "expense" | "total" | "discrepancy";
+};
 export type BridgeBasis = "estimated" | "actual";
 
+export const DISCREPANCY_LABEL = "Fark (eşleşmeyen kayıt)";
+
+/** Köprüde aynı kategori hem gelir hem gider olabilir ("Diğer"): bu yüzden etiketler yönle ayrışır. */
+function bridgeLabel(direction: "income" | "expense", slice: BreakdownSlice): string {
+  return slice.key === "other" ? `Diğer ${direction === "income" ? "gelir" : "gider"}` : slice.label;
+}
+
 /**
- * Kâr köprüsü (şelale): gelir dilimleri yukarı, gider kategorileri aşağı, son adım "Net". `Net.end` her zaman
- * `revenue.<basis>Net`'tir. Gider kategorileri toplamı ile net arasında fark kalırsa (Casino maliyet payı otomatik
- * kalemi gider toplamından düşülür, kategori dökümünde durur) fark "Mahsup (iç transfer)" adımı olarak gösterilir.
+ * Kâr köprüsü (şelale): gelir dilimleri yukarı, gider kategorileri aşağı, son adım "Net". Adım anahtarları yönle
+ * önekli (`income:other` / `expense:other`). `Net.end` her zaman `revenue.<basis>Net`'tir. Tutarlı veride gelir dilimleri
+ * eksi gider dilimleri zaten bu nete eşittir (otomatik Casino maliyet kalemi `expenseByCategory`'de yoktur ve gider
+ * toplamından da düşülmüştür). Yine de fark çıkarsa gizlenmez ve transfer gibi sunulmaz: ayrı, işaretli bir
+ * "Fark (eşleşmeyen kayıt)" adımı olarak yazılır.
  */
 export function profitBridge(source: FinanceSource, basis: BridgeBasis): BridgeStep[] {
   const finance = financeOf(source);
@@ -77,20 +93,19 @@ export function profitBridge(source: FinanceSource, basis: BridgeBasis): BridgeS
   const steps: BridgeStep[] = [];
   let running = ZERO;
 
-  const push = (key: string, label: string, kind: "income" | "expense", amount: bigint) => {
-    const next = kind === "income" ? running + amount : running - amount;
-    steps.push({ key, label, start: fromCents(running), end: fromCents(next), kind });
+  const push = (direction: "income" | "expense", slice: BreakdownSlice) => {
+    const amount = toCents((basis === "estimated" ? slice.estimated : slice.actual) ?? ZERO_AMOUNT);
+    const next = direction === "income" ? running + amount : running - amount;
+    steps.push({ key: `${direction}:${slice.key}`, label: bridgeLabel(direction, slice), start: fromCents(running), end: fromCents(next), kind: direction });
     running = next;
   };
 
-  const pick = (slice: BreakdownSlice) => toCents((basis === "estimated" ? slice.estimated : slice.actual) ?? ZERO_AMOUNT);
-  for (const slice of incomeSlices(finance)) push(slice.key, slice.label, "income", pick(slice));
-  for (const slice of expenseSlices(finance)) push(slice.key, slice.label, "expense", pick(slice));
+  for (const slice of incomeSlices(finance)) push("income", slice);
+  for (const slice of expenseSlices(finance)) push("expense", slice);
 
-  const gap = toCents(net) - running;
-  if (gap !== ZERO) {
-    if (gap > ZERO) push("reconcile", "Mahsup (iç transfer)", "income", gap);
-    else push("reconcile", "Mahsup (iç transfer)", "expense", -gap);
+  const target = toCents(net);
+  if (target !== running) {
+    steps.push({ key: "discrepancy", label: DISCREPANCY_LABEL, start: fromCents(running), end: fromCents(target), kind: "discrepancy" });
   }
   steps.push({ key: "net", label: "Net", start: ZERO_AMOUNT, end: net, kind: "total" });
   return steps;

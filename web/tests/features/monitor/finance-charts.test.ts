@@ -32,7 +32,7 @@ function financeFixture(o: FinanceOverrides = {}): Finance {
       projectedTicket: o.projectedTicket ?? "500000.00",
       actualTicket: o.actualTicket ?? "300000.00",
       casinoShare: o.casinoShare ?? "0.00",
-      estimatedNet: o.estimatedNet ?? "250000.00",
+      estimatedNet: o.estimatedNet ?? "300000.00",
       actualNet: o.actualNet ?? "157999.50",
     },
     metrics: { expenseByCategory: expense },
@@ -105,42 +105,41 @@ describe("profitBridge", () => {
     expect(profitBridge(fin, "estimated").at(-1)).toMatchObject({ kind: "total", end: fin.revenue.estimatedNet });
   });
 
-  it("tahmini: gelirler yukarı, giderler aşağı, kuruş tam", () => {
+  it("tahmini: gelirler yukarı, giderler aşağı, kuruş tam, ek adım yok", () => {
     const steps = profitBridge(financeFixture(), "estimated");
     expect(steps.map((s) => [s.key, s.kind, s.start, s.end])).toEqual([
-      ["ticket", "income", "0.00", "500000.00"],
-      ["sponsorship", "income", "500000.00", "550000.00"],
-      ["artist_fee", "expense", "550000.00", "400000.00"],
-      ["production", "expense", "400000.00", "340000.00"],
-      ["staff", "expense", "340000.00", "300000.00"],
-      ["reconcile", "expense", "300000.00", "250000.00"],
-      ["net", "total", "0.00", "250000.00"],
+      ["income:ticket", "income", "0.00", "500000.00"],
+      ["income:sponsorship", "income", "500000.00", "550000.00"],
+      ["expense:artist_fee", "expense", "550000.00", "400000.00"],
+      ["expense:production", "expense", "400000.00", "340000.00"],
+      ["expense:staff", "expense", "340000.00", "300000.00"],
+      ["net", "total", "0.00", "300000.00"],
     ]);
   });
 
-  it("gerçekleşen: gerçekleşeni girilmemiş gelir 0 sayılır; sonuç actualNet", () => {
-    const fin = financeFixture({ actualNet: "357999.50" });
-    const steps = profitBridge(fin, "actual");
-    // 300000 + 0 - 100000 - 0 - 42000.50 = 157999.50; actualNet farkı mahsup adımına gider
-    expect(steps.find((s) => s.key === "sponsorship")).toMatchObject({ start: "300000.00", end: "300000.00" });
-    expect(steps.at(-1)).toMatchObject({ kind: "total", end: "357999.50" });
-    expect(steps.find((s) => s.key === "reconcile")).toMatchObject({ kind: "income", start: "157999.50", end: "357999.50" });
+  it("gerçekleşen: gerçekleşeni girilmemiş gelir 0 sayılır; tutarlı veride ek adım yok", () => {
+    const steps = profitBridge(financeFixture(), "actual");
+    expect(steps.find((s) => s.key === "income:sponsorship")).toMatchObject({ start: "300000.00", end: "300000.00" });
+    expect(steps.at(-1)).toMatchObject({ kind: "total", end: "157999.50" });
+    expect(steps.some((s) => s.kind === "discrepancy")).toBe(false);
   });
 
-  it("tutarlı veride mahsup adımı çıkmaz", () => {
-    const fin = financeFixture({ income: [], estimatedNet: "250000.00", expense: [
-      { category: "artist_fee", estimated: "250000.00", actual: "0.00", variance: null, share: 100 },
-    ] });
-    const steps = profitBridge(fin, "estimated");
-    expect(steps.map((s) => s.key)).toEqual(["ticket", "artist_fee", "net"]);
+  it("tutarsız veride fark açıkça işaretli 'Fark (eşleşmeyen kayıt)' adımıdır, transfer değil; son yine snapshot neti", () => {
+    const fin = financeFixture({ actualNet: "357999.50" });
+    const steps = profitBridge(fin, "actual");
+    const gap = steps.find((s) => s.kind === "discrepancy");
+    expect(gap).toEqual({ key: "discrepancy", label: "Fark (eşleşmeyen kayıt)", start: "157999.50", end: "357999.50", kind: "discrepancy" });
+    expect(steps.at(-1)).toMatchObject({ kind: "total", end: "357999.50" });
+    expect(steps.some((s) => /transfer|mahsup/i.test(s.label))).toBe(false);
+  });
+
+  it("fark negatif yönde de tam kuruşla işaretlenir", () => {
+    const steps = profitBridge(financeFixture({ estimatedNet: "299999.99" }), "estimated");
+    expect(steps.find((s) => s.kind === "discrepancy")).toMatchObject({ start: "300000.00", end: "299999.99" });
+    expect(steps.at(-1)?.end).toBe("299999.99");
   });
 
   it("zararlı köprü negatif biter", () => {
-    const fin = financeFixture({ estimatedNet: "-500.00" });
-    expect(profitBridge(fin, "estimated").at(-1)?.end).toBe("-500.00");
-  });
-
-  it("gider geliri aşınca ara adımlar sıfırın altına iner", () => {
     const fin = financeFixture({
       projectedTicket: "1000.00",
       income: [],
@@ -148,12 +147,30 @@ describe("profitBridge", () => {
       expense: [{ category: "artist_fee", estimated: "1500.00", actual: "0.00", variance: null, share: 100 }],
     });
     const steps = profitBridge(fin, "estimated");
-    expect(steps.find((s) => s.key === "artist_fee")).toMatchObject({ start: "1000.00", end: "-500.00" });
-    expect(steps.at(-1)).toMatchObject({ end: "-500.00" });
+    expect(steps.find((s) => s.key === "expense:artist_fee")).toMatchObject({ start: "1000.00", end: "-500.00" });
+    expect(steps.at(-1)).toMatchObject({ kind: "total", end: "-500.00" });
+    expect(steps.some((s) => s.kind === "discrepancy")).toBe(false);
+  });
+
+  it("aynı kategori hem gelir hem gider: anahtarlar tekil, etiketler ayırt edilir", () => {
+    const fin = financeFixture({
+      projectedTicket: "1000.00",
+      income: [{ category: "other", estimated: "200.00", actual: "200.00" }],
+      expense: [{ category: "other", estimated: "300.00", actual: "300.00", variance: "0.00", share: 100 }],
+      estimatedNet: "900.00",
+      actualNet: "900.00",
+    });
+    for (const basis of ["estimated", "actual"] as const) {
+      const steps = profitBridge(fin, basis);
+      expect(new Set(steps.map((s) => s.key)).size).toBe(steps.length);
+      expect(new Set(steps.map((s) => s.label)).size).toBe(steps.length);
+      expect(steps.find((s) => s.key === "income:other")?.label).toBe("Diğer gelir");
+      expect(steps.find((s) => s.key === "expense:other")?.label).toBe("Diğer gider");
+    }
   });
 
   it("boş finans: yalnızca Net adımı, 0.00", () => {
-    const fin = financeFixture({ projectedTicket: "0.00", actualTicket: "0.00", income: [], expense: [], estimatedNet: "0.00" });
+    const fin = financeFixture({ projectedTicket: "0.00", actualTicket: "0.00", income: [], expense: [], estimatedNet: "0.00", actualNet: "0.00" });
     expect(profitBridge(fin, "estimated")).toEqual([{ key: "net", label: "Net", start: "0.00", end: "0.00", kind: "total" }]);
   });
 });

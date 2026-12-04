@@ -15,16 +15,30 @@ import { useEventMonitor } from "./monitor-event-provider";
 const CARD = "rounded-xl border border-white/10 bg-card p-4 shadow-surface";
 const DASH = "—";
 
-function Tile({ label, estimated, actual, negative, note }: { label: string; estimated: string; actual: string; negative?: boolean; note?: string }) {
+function Tile({
+  label,
+  estimated,
+  actual,
+  negativeEstimated,
+  negativeActual,
+  note,
+}: {
+  label: string;
+  estimated: string;
+  actual: string;
+  negativeEstimated?: boolean;
+  negativeActual?: boolean;
+  note?: string;
+}) {
   return (
     <div className={cn(CARD, "flex min-w-0 flex-col gap-2 p-3 sm:p-4")}>
       <h2 className="text-sm font-medium text-muted-foreground">{label}</h2>
       <p className="text-xs text-muted-foreground">Tahmini</p>
-      <p className={cn("-mt-1.5 text-lg font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]", negative ? "text-destructive" : "text-white")}>
+      <p className={cn("-mt-1.5 text-lg font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]", negativeEstimated ? "text-destructive" : "text-white")}>
         {estimated}
       </p>
       <p className="text-xs text-muted-foreground">Gerçekleşen</p>
-      <p className="-mt-1.5 text-sm tabular-nums text-foreground [overflow-wrap:anywhere]">{actual}</p>
+      <p className={cn("-mt-1.5 text-sm tabular-nums [overflow-wrap:anywhere]", negativeActual ? "text-destructive" : "text-foreground")}>{actual}</p>
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
     </div>
   );
@@ -35,7 +49,9 @@ function KpiRow({ monitor }: { monitor: EventMonitor }) {
   const { revenue, metrics } = monitor.finance;
   const currency = monitor.currency;
   const m = (amount: string) => formatMoney(amount, currency);
-  const lossNote = (amount: string) => (isNegativeAmount(amount) ? "Zarar" : undefined);
+  const lossEstimated = isNegativeAmount(revenue.estimatedNet);
+  const lossActual = isNegativeAmount(revenue.actualNet);
+  const lossNote = lossEstimated && lossActual ? "Tahmini ve gerçekleşen zarar" : lossEstimated ? "Tahmini zarar" : lossActual ? "Gerçekleşen zarar" : undefined;
   return (
     <section aria-label="Finans göstergeleri" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       <Tile label="Gelir" estimated={m(revenue.estimatedIncome)} actual={m(revenue.actualIncome)} />
@@ -44,8 +60,9 @@ function KpiRow({ monitor }: { monitor: EventMonitor }) {
         label="Kâr"
         estimated={m(revenue.estimatedNet)}
         actual={m(revenue.actualNet)}
-        negative={isNegativeAmount(revenue.estimatedNet)}
-        note={lossNote(revenue.estimatedNet)}
+        negativeEstimated={lossEstimated}
+        negativeActual={lossActual}
+        note={lossNote}
       />
       <Tile label="Marj" estimated={formatRate(metrics.estimatedMargin)} actual={formatRate(metrics.actualMargin)} />
       <div className={cn(CARD, "flex min-w-0 flex-col gap-2 p-3 sm:p-4")}>

@@ -23,7 +23,7 @@ import {
   type TipDatum,
 } from "./chart-kit";
 
-type Row = TipDatum & { name: string; color: ChartColor; range: [number, number] };
+type Row = TipDatum & { key: string; name: string; color: ChartColor; range: [number, number]; flagged: boolean };
 
 const ROW_HEIGHT = 30;
 const AXIS_HEIGHT = 30;
@@ -32,12 +32,25 @@ const BASIS_LABELS: Record<BridgeBasis, string> = { estimated: "Tahmini", actual
 /** Adımın etkisi (işaretsiz tutar): gelir adımı artışı, gider adımı azalışı; Net adımı toplamın kendisi. */
 function impact(step: BridgeStep): string {
   if (step.kind === "total") return step.end;
+  if (step.kind === "discrepancy") {
+    const gap = subMoney(step.end, step.start);
+    return gap.startsWith("-") ? gap.slice(1) : gap;
+  }
   return step.kind === "income" ? subMoney(step.end, step.start) : subMoney(step.start, step.end);
+}
+
+/** Etki öneki: gelir +, gider −, fark ±; Net adımında yok. */
+function signOf(step: BridgeStep): string {
+  if (step.kind === "income") return "+ ";
+  if (step.kind === "expense") return "− ";
+  if (step.kind === "discrepancy") return subMoney(step.end, step.start).startsWith("-") ? "− " : "+ ";
+  return "";
 }
 
 function colorOf(step: BridgeStep): ChartColor {
   if (step.kind === "income") return "income";
   if (step.kind === "expense") return "expense";
+  if (step.kind === "discrepancy") return "neutral";
   return step.end.startsWith("-") ? "loss" : "net";
 }
 
@@ -81,16 +94,19 @@ export function ProfitBridgeChart({
   const reduced = useReducedMotion();
   const steps = basis === "estimated" ? estimated : actual;
   const hatched = basis === "estimated";
+  const hasGap = steps.some((s) => s.kind === "discrepancy");
   const data: Row[] = steps.map((s) => {
     const a = chartNumber(s.start);
     const b = chartNumber(s.end);
-    const sign = s.kind === "income" ? "+ " : s.kind === "expense" ? "− " : "";
+    const sign = signOf(s);
     const delta = impact(s);
     return {
       name: shortLabel(s.label),
       color: colorOf(s),
       range: a <= b ? [a, b] : [b, a],
-      tipTitle: s.label,
+      key: s.key,
+      flagged: s.kind === "discrepancy",
+      tipTitle: s.kind === "discrepancy" ? `${s.label}: uyuşmazlık` : s.label,
       tipRows: [
         { kind: "value", label: s.kind === "total" ? BASIS_LABELS[basis] : `${BASIS_LABELS[basis]} etki`, text: `${sign}${formatMoney(delta, currency)}` },
         { kind: "value", label: "Toplam", text: formatMoney(s.end, currency) },
@@ -99,7 +115,7 @@ export function ProfitBridgeChart({
   });
   const net = steps.at(-1);
   const summary = `Kâr köprüsü, ${BASIS_LABELS[basis].toLowerCase()}: ${steps
-    .map((s) => `${s.label} ${formatMoney(impact(s), currency)}`)
+    .map((s) => (s.kind === "discrepancy" ? `${s.label}, uyuşmazlık ${signOf(s)}${formatMoney(impact(s), currency)}` : `${s.label} ${formatMoney(impact(s), currency)}`))
     .join("; ")}`;
   // Yalnızca net adımı varsa (gelir ve gider kaydı yok) çizilecek şey yoktur.
   const empty = steps.length <= 1 && (net === undefined || chartNumber(net.end) === 0);
@@ -111,6 +127,7 @@ export function ProfitBridgeChart({
       controls={<BasisToggle value={basis} onChange={setBasis} />}
       legend={[
         { kind: hatched ? "estimated" : "actual", label: BASIS_LABELS[basis] },
+        ...(hasGap ? [{ kind: "estimated" as const, label: "Kesikli çerçeve: eşleşmeyen fark" }] : []),
       ]}
       height={data.length * ROW_HEIGHT + AXIS_HEIGHT}
       table={
@@ -121,7 +138,7 @@ export function ProfitBridgeChart({
             key: s.key,
             label: s.label,
             cells: [
-              s.kind === "total" ? "—" : `${s.kind === "income" ? "+ " : "− "}${formatMoney(impact(s), currency)}`,
+              s.kind === "total" ? "—" : `${s.kind === "discrepancy" ? "Uyuşmazlık " : ""}${signOf(s)}${formatMoney(impact(s), currency)}`,
               formatMoney(s.end, currency),
             ],
           }))}
@@ -131,7 +148,7 @@ export function ProfitBridgeChart({
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart layout="vertical" data={data} margin={{ top: 0, right: 12, bottom: 0, left: 0 }} barCategoryGap={6} accessibilityLayer={false}>
           <defs>
-            {(["income", "expense", "net", "loss"] as const).map((c) => (
+            {(["income", "expense", "net", "loss", "neutral"] as const).map((c) => (
               <HatchPattern key={c} base={base} color={c} />
             ))}
           </defs>
@@ -143,9 +160,12 @@ export function ProfitBridgeChart({
           <Bar dataKey="range" name="Köprü" barSize={16} radius={3} strokeWidth={hatched ? 1.5 : 0} isAnimationActive={!reduced}>
             {data.map((row) => (
               <Cell
-                key={row.tipTitle}
-                fill={hatched ? `url(#${hatchId(base, row.color)})` : CHART_COLORS[row.color]}
+                key={row.key}
+                // Fark adımı her bazda taralı ve kesikli çerçevelidir: normal bir adım gibi görünmez.
+                fill={hatched || row.flagged ? `url(#${hatchId(base, row.color)})` : CHART_COLORS[row.color]}
                 stroke={CHART_COLORS[row.color]}
+                strokeWidth={row.flagged ? 2 : hatched ? 1.5 : 0}
+                strokeDasharray={row.flagged ? "4 3" : undefined}
               />
             ))}
           </Bar>
