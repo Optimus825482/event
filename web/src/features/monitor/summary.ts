@@ -75,7 +75,7 @@ function profit(m: EventMonitor): SummaryIndicator {
   const net = m.finance.revenue.estimatedNet;
   const target = m.finance.targetProfit;
   // Para karşılaştırması kuruş (bigint) üzerinden; Number yalnızca çubuk geometrisinde.
-  const hasTarget = toCents(target) > 0n;
+  const hasTarget = toCents(target) > BigInt(0);
   const tone: IndicatorTone = isNegativeAmount(net) ? "bad" : hasTarget && toCents(net) < toCents(target) ? "warn" : "good";
   const targetN = Number(target);
   return {
