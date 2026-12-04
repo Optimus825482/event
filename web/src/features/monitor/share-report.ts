@@ -55,7 +55,7 @@ export async function sharePdf(file: File, title: string, env: ShareEnv = browse
       await nav.share({ files: [file], title });
       return "shared";
     } catch (error) {
-      const name = error instanceof Error ? error.name : "";
+      const name = typeof error === "object" && error !== null && "name" in error ? String((error as { name: unknown }).name) : "";
       if (name === "AbortError") return "cancelled";
       if (name !== "NotAllowedError") throw error;
     }

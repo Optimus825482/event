@@ -34,9 +34,9 @@ describe("sharePdf", () => {
     await expect(sharePdf(file, "Yılbaşı Galası", environment)).resolves.toBe("shared");
     expect(canShare).toHaveBeenCalledWith({ files: [file] });
     expect(share).toHaveBeenCalledWith({ files: [file], title: "Yılbaşı Galası" });
-    const arg = share.mock.calls[0][0] as { files: File[] };
-    expect(arg.files[0].name).toBe("rapor-gala-2026-12-04.pdf");
-    expect(arg.files[0].type).toBe("application/pdf");
+    const arg = share.mock.calls[0]![0] as { files: File[] };
+    expect(arg.files[0]!.name).toBe("rapor-gala-2026-12-04.pdf");
+    expect(arg.files[0]!.type).toBe("application/pdf");
     expect(anchors).toHaveLength(0);
   });
 
@@ -47,12 +47,12 @@ describe("sharePdf", () => {
     await expect(sharePdf(file, "t", environment)).resolves.toBe("downloaded");
     expect(share).not.toHaveBeenCalled();
     expect(anchors).toHaveLength(1);
-    expect(anchors[0].href).toBe("blob:fake");
-    expect(anchors[0].download).toBe("rapor-gala-2026-12-04.pdf");
-    expect(anchors[0].rel).toBe("noopener");
-    expect(anchors[0].click).toHaveBeenCalledTimes(1);
+    expect(anchors[0]!.href).toBe("blob:fake");
+    expect(anchors[0]!.download).toBe("rapor-gala-2026-12-04.pdf");
+    expect(anchors[0]!.rel).toBe("noopener");
+    expect(anchors[0]!.click).toHaveBeenCalledTimes(1);
     expect(append).toHaveBeenCalledWith(anchors[0]);
-    expect(anchors[0].remove).toHaveBeenCalled();
+    expect(anchors[0]!.remove).toHaveBeenCalled();
     expect(revoke).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60);
     expect(revoke).toHaveBeenCalledWith("blob:fake");
@@ -61,7 +61,7 @@ describe("sharePdf", () => {
   it("canShare tanımsız: indirmeye düşer", async () => {
     const { environment, anchors } = env({ navigator: {} });
     await expect(sharePdf(file, "t", environment)).resolves.toBe("downloaded");
-    expect(anchors[0].click).toHaveBeenCalled();
+    expect(anchors[0]!.click).toHaveBeenCalled();
   });
 
   it("AbortError (kullanıcı vazgeçti) sessizdir: hata yok, indirme yok", async () => {
@@ -75,7 +75,7 @@ describe("sharePdf", () => {
     const share = vi.fn().mockRejectedValue(new DOMException("no gesture", "NotAllowedError"));
     const { environment, anchors } = env({ navigator: { canShare: () => true, share } });
     await expect(sharePdf(file, "t", environment)).resolves.toBe("downloaded");
-    expect(anchors[0].click).toHaveBeenCalled();
+    expect(anchors[0]!.click).toHaveBeenCalled();
   });
 
   it("diğer hatalar yüzeye çıkar", async () => {
