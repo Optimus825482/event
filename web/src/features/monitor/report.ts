@@ -8,6 +8,7 @@ import { SALE_CATEGORIES, SALE_CATEGORY_LABELS, type SaleCategory } from "@/doma
 import type { StageSegment } from "@/domain/stage-segment";
 import { addMoney, subMoney } from "@/features/archive/money";
 import { type ArchiveSummary, getArchiveView } from "@/features/archive/read";
+import { readReportTableGuests } from "@/features/archive/snapshot";
 import { ForbiddenError } from "@/features/auth/errors";
 import type { Actor } from "@/features/auth/session";
 import { getEventOrThrow } from "@/features/events/service";
@@ -57,6 +58,12 @@ export type MonitorReport = {
   stageDurations: ReportSection<StageSegment[]>;
   gateFlow: ReportSection<{ start: string; people: number }[]>;
   floor: ReportSection<{ canvas: { width: number; height: number }; tables: FloorTables }>;
+  /**
+   * `estimatesAvailable`: tahmini rakamlar (tahmini net, bilet tahmini) gerçekten kayıtlı mı. Eski arşivde tahmini bilet
+   * geliri saklanmadığı için false'tur ve tahminler gerçekleşenden türetilir; ekran "tahmin kayıtlı değil" demelidir.
+   * Alan yoksa (eski üretilmiş model) true sayılır.
+   */
+  finance?: { estimatesAvailable: boolean };
 };
 
 type FinanceItem = ArchiveDetails["financeItems"][number];
@@ -106,7 +113,9 @@ const salesByCategory = (
  */
 export function reportFromArchive(archive: ArchiveSummary, venueName: string | null): MonitorReport {
   const d = archive.details;
-  const expenseItems = d.financeItems.filter((i) => i.direction === "expense");
+  // Plan tarafından yazılan otomatik Casino maliyet kalemi gerçek gider değildir (pay gelir tarafında sayılır); canlı
+  // tarafta `metrics.expenseByCategory` de onu dışarıda bırakır.
+  const expenseItems = d.financeItems.filter((i) => i.direction === "expense" && i.casinoCostItem !== true);
   const incomeItems = d.financeItems.filter((i) => i.direction === "income");
 
   const expenseLines = foldByCategory(expenseItems).map((line) => ({
@@ -116,7 +125,9 @@ export function reportFromArchive(archive: ArchiveSummary, venueName: string | n
   // Tahmini bilet geliri eski arşivlerde yoktur: gerçekleşen bilet geliri kullanılır (tahmin ile gerçekleşen eşit sayılır).
   const projectedTicket = d.estimatedTicketRevenue ?? archive.ticketRevenue;
 
-  // Finans seçicileri `EventMonitor["finance"]` ister; yalnızca okudukları alanlar doldurulur (gelir dilimleri ve gider kategorileri).
+  // Finans seçicileri `EventMonitor["finance"]` ister; yalnızca okudukları alanlar doldurulur. `incomeSlices` okur:
+  // revenue.projectedTicket, revenue.actualTicket, revenue.casinoShare, incomeByCategory[].{category,estimated,actual}.
+  // `expenseSlices` okur: expenseByCategory[].{category,estimated,actual,variance}. Biri eksikse "tam çıktı" testi kırılır.
   const finance = {
     revenue: { projectedTicket, actualTicket: archive.ticketRevenue, casinoShare: archive.casinoShare },
     incomeByCategory: foldByCategory(incomeItems.filter((i) => i.category === "sponsorship" || i.category === "other")).map(
@@ -164,11 +175,21 @@ export function reportFromArchive(archive: ArchiveSummary, venueName: string | n
     stageDurations: d.stageDurations ?? null,
     gateFlow: d.gateFlow ?? null,
     floor: d.tables && d.canvas ? { canvas: d.canvas, tables: d.tables } : null,
+    finance: { estimatesAvailable: d.estimatedTicketRevenue != null },
   };
 }
 
+export type MonitorReportOptions = {
+  /**
+   * Masa kimliği → iptal edilmemiş rezervasyon misafiri (`readReportTableGuests`). Verilirse Casino misafiri her yerde bu
+   * tanımla hesaplanır (arşivdeki `guestsExpected` ile aynı); verilmezse anlık görüntüdeki etkin-durum sayıları kullanılır.
+   */
+  casinoGuestsByTable?: Record<string, number>;
+};
+
 /** Canlı anlık görüntüden ara rapor. */
-export function reportFromMonitor(m: EventMonitor): MonitorReport {
+export function reportFromMonitor(m: EventMonitor, options: MonitorReportOptions = {}): MonitorReport {
+  const guestsOf = (t: EventMonitor["tables"][number]) => (options.casinoGuestsByTable ? (options.casinoGuestsByTable[t.id] ?? 0) : t.casinoGuests);
   const planById = new Map(m.plan.tables.map((t) => [t.id, t]));
   const tables: FloorTables = m.tables.map((t) => ({
     tableId: t.id,
@@ -178,7 +199,7 @@ export function reportFromMonitor(m: EventMonitor): MonitorReport {
     y: planById.get(t.id)?.y ?? 0,
     allocation: t.allocation,
     sold: t.sold,
-    casinoGuests: t.casinoGuests,
+    casinoGuests: guestsOf(t),
     checkedIn: t.checkedIn,
   }));
   const sum = (pick: (t: FloorTables[number]) => number, allocation?: "online" | "casino") =>
@@ -189,7 +210,8 @@ export function reportFromMonitor(m: EventMonitor): MonitorReport {
   ];
 
   const { revenue } = m.finance;
-  const expected = m.sales.totals.issued + m.occupancy.casinoGuests;
+  const casinoGuests = options.casinoGuestsByTable ? sum((t) => t.casinoGuests) : m.occupancy.casinoGuests;
+  const expected = m.sales.totals.issued + casinoGuests;
   const checkedIn = m.occupancy.checkedIn;
 
   return {
@@ -199,7 +221,7 @@ export function reportFromMonitor(m: EventMonitor): MonitorReport {
     summary: {
       ticketsSold: m.occupancy.sold,
       capacity: m.occupancy.capacity,
-      occupancyRate: m.occupancy.rate,
+      occupancyRate: options.casinoGuestsByTable ? fraction(m.sales.totals.issued + casinoGuests, m.occupancy.capacity) : m.occupancy.rate,
       incomeActual: revenue.actualIncome,
       expenseActual: revenue.actualExpense,
       netActual: revenue.actualNet,
@@ -220,10 +242,11 @@ export function reportFromMonitor(m: EventMonitor): MonitorReport {
         actual: line.variance === null ? null : line.actual,
         variance: line.variance,
       })),
-    casino: { share: revenue.casinoShare, seats: m.occupancy.casinoSeats, guests: m.occupancy.casinoGuests },
+    casino: { share: revenue.casinoShare, seats: m.occupancy.casinoSeats, guests: casinoGuests },
     stageDurations: [...m.timeline.planning, ...m.timeline.status],
     gateFlow: m.gate.flow,
     floor: { canvas: m.plan.canvas, tables },
+    finance: { estimatesAvailable: true },
   };
 }
 
@@ -251,7 +274,8 @@ export async function getMonitorReport(ex: Db | Tx, actor: Actor, eventId: strin
       if (!(error instanceof DomainError && error.code === "not_found")) throw error;
     }
   }
-  return reportFromMonitor(await getEventMonitor(ex, actor, eventId, now));
+  const monitor = await getEventMonitor(ex, actor, eventId, now);
+  return reportFromMonitor(monitor, { casinoGuestsByTable: await readReportTableGuests(ex, eventId) });
 }
 
 /** Türkçe harfleri ASCII karşılıklarına çevirir (dosya adı için); büyük/küçük `İ`/`I` ayrı ele alınır. */

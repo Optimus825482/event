@@ -17,6 +17,8 @@ export type ArchiveDetails = {
     label: string;
     estimatedAmount: string;
     actualAmount: string | null;
+    /** Plan tarafından yazılan otomatik "Casino maliyet payı" kalemi; yalnızca doğruysa yazılır. Rapor bunu gider saymaz. */
+    casinoCostItem?: boolean;
   }[];
   gates: { gate: number | null; tickets: number; reservations: number }[];
   /** Etkinliğin etkin ekip sayısı; eski arşiv kayıtlarında boş. */

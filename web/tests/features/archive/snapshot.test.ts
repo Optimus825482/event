@@ -50,7 +50,7 @@ describe("arşiv anlık görüntüsü", () => {
       estimatedOtherIncome: "300.00",
       actualOtherIncome: "250.25",
     });
-    expect(snap.details).toMatchObject({
+    expect(snap.details).toEqual({
       categories: [
         { category: "standard", label: "Standart", issued: 3, revenue: "300.00" },
         { category: "premium", label: "Premium", issued: 0, revenue: "0.00" },
@@ -66,6 +66,21 @@ describe("arşiv anlık görüntüsü", () => {
         { gate: 2, tickets: 0, reservations: 1 },
       ],
       teamCount: 0,
+      tables: [
+        { tableId: expect.any(String), label: "C1", capacity: 10, x: expect.any(Number), y: expect.any(Number), allocation: "casino", sold: 0, casinoGuests: 6, checkedIn: 6 },
+        { tableId: expect.any(String), label: "C2", capacity: 10, x: expect.any(Number), y: expect.any(Number), allocation: "casino", sold: 0, casinoGuests: 4, checkedIn: 0 },
+        { tableId: expect.any(String), label: "O1", capacity: 8, x: expect.any(Number), y: expect.any(Number), allocation: "online", sold: 3, casinoGuests: 0, checkedIn: 2 },
+        { tableId: expect.any(String), label: "O2", capacity: 8, x: expect.any(Number), y: expect.any(Number), allocation: "online", sold: 3, casinoGuests: 0, checkedIn: 0 },
+        { tableId: expect.any(String), label: "P1", capacity: 4, x: expect.any(Number), y: expect.any(Number), allocation: "pending", sold: 0, casinoGuests: 0, checkedIn: 0 },
+      ],
+      canvas: { width: 1200, height: 800 },
+      channels: [
+        { channel: "online", seats: 6, checkedIn: 2, revenue: "1051.50" },
+        { channel: "casino", seats: 10, checkedIn: 6, revenue: "0.00" },
+      ],
+      gateFlow: expect.any(Array),
+      stageDurations: expect.any(Array),
+      estimatedTicketRevenue: expect.stringMatching(/^-?\d+\.\d{2}$/),
     });
     expect(snap).not.toHaveProperty("revision");
   });
@@ -106,7 +121,7 @@ describe("arşiv anlık görüntüsü", () => {
       estimatedOtherIncome: "0.00",
       actualOtherIncome: "0.00",
     });
-    expect(snap.details).toMatchObject({
+    expect(snap.details).toEqual({
       categories: [
         { category: "standard", label: "Standart", issued: 0, revenue: "0.00" },
         { category: "premium", label: "Premium", issued: 0, revenue: "0.00" },
@@ -115,9 +130,16 @@ describe("arşiv anlık görüntüsü", () => {
       financeItems: [],
       gates: [],
       teamCount: 0,
+      tables: [],
+      canvas: { width: 1200, height: 800 },
+      channels: [
+        { channel: "online", seats: 0, checkedIn: 0, revenue: "0.00" },
+        { channel: "casino", seats: 0, checkedIn: 0, revenue: "0.00" },
+      ],
+      gateFlow: [],
+      stageDurations: expect.any(Array),
+      estimatedTicketRevenue: "0.00",
     });
-    // Masasız etkinlikte rapor alanları boş ama kayıtlıdır (eksik değil).
-    expect(snap.details).toMatchObject({ tables: [], channels: [{ channel: "online", seats: 0 }, { channel: "casino", seats: 0 }], gateFlow: [] });
   });
 
   it("kapısı boş giriş 'gate: null' grubunda ve en sonda", async () => {

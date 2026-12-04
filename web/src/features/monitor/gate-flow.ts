@@ -27,3 +27,18 @@ export function entryRate(input: { arrived: number; expected: number }): number 
   if (!(input.expected > 0)) return null;
   return Math.min(1, Math.max(0, input.arrived / input.expected));
 }
+
+/** Kapı akışı penceresi: başlangıçtan bu kadar önce açılır. */
+export const GATE_LEAD_MINUTES = 60;
+/** Bitiş saati yoksa pencere başlangıçtan bu kadar sonra kapanır. */
+export const GATE_FALLBACK_HOURS = 6;
+
+/**
+ * Kapı akışı penceresi (izleme anlık görüntüsü ve arşiv aynı tanımı kullanır): başlangıçtan 60 dk önce açılır,
+ * bitişte (yoksa başlangıçtan 6 saat sonra) ya da `now`'da, hangisi önceyse kapanır.
+ */
+export function gateWindow(startsAt: Date, endsAt: Date | null, now: Date): { from: Date; to: Date } {
+  const from = new Date(startsAt.getTime() - GATE_LEAD_MINUTES * 60_000);
+  const end = endsAt ?? new Date(startsAt.getTime() + GATE_FALLBACK_HOURS * 60 * 60_000);
+  return { from, to: new Date(Math.min(now.getTime(), end.getTime())) };
+}

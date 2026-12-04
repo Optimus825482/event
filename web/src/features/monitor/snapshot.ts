@@ -23,7 +23,7 @@ import { DomainError } from "@/lib/action";
 import { canMonitor } from "./access";
 import { evaluateAttention, type AttentionItem } from "./attention";
 import { eventCapacity } from "./capacity";
-import { bucketGateEntries, entryRate, type GateBucket } from "./gate-flow";
+import { bucketGateEntries, entryRate, type GateBucket, gateWindow } from "./gate-flow";
 import { projectNoShow, type NoShowProjection } from "./no-show";
 import {
   readDailySales,
@@ -102,11 +102,6 @@ export type EventMonitor = {
 };
 
 const NOT_FOUND = "Etkinlik bulunamadı";
-const MINUTE_MS = 60_000;
-/** Kapı akışı penceresi: başlangıçtan bu kadar önce açılır. */
-const GATE_LEAD_MINUTES = 60;
-/** Bitiş saati yoksa pencere başlangıçtan bu kadar sonra kapanır. */
-const GATE_FALLBACK_HOURS = 6;
 
 const ratio = (part: number, whole: number) => Math.min(1, Math.max(0, part / whole));
 
@@ -200,9 +195,7 @@ async function readMonitor(ex: Db | Tx, actor: Actor, eventId: string, now: Date
     now,
   });
 
-  const gateFrom = new Date(event.startsAt.getTime() - GATE_LEAD_MINUTES * MINUTE_MS);
-  const gateEnd = event.endsAt ?? new Date(event.startsAt.getTime() + GATE_FALLBACK_HOURS * 60 * MINUTE_MS);
-  const gateTo = new Date(Math.min(now.getTime(), gateEnd.getTime()));
+  const { from: gateFrom, to: gateTo } = gateWindow(event.startsAt, event.endsAt, now);
 
   const finance: EventMonitor["finance"] = {
     revenue: fin.revenue,

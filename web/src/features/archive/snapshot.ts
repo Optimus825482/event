@@ -14,15 +14,15 @@ import {
 } from "@/db/schema";
 import { effectiveSellable, SALE_CATEGORIES, SALE_CATEGORY_LABELS } from "@/domain/seating";
 import type { StageSegment } from "@/domain/stage-segment";
+import { isCasinoCostItem } from "@/features/finance/constants";
 import { readFinanceCore } from "@/features/finance/core";
 // Yalnızca saf kurucular ve salt okunur sorgular: `features/monitor/snapshot` (events/service'e, o da bu dosyaya bağlanır)
 // buradan içe aktarılmaz; döngü oluşmasın diye.
-import { bucketGateEntries } from "@/features/monitor/gate-flow";
+import { bucketGateEntries, gateWindow } from "@/features/monitor/gate-flow";
 import {
   readGateEntries,
   readStageTransitions,
   readTableCheckIns,
-  readTableGuests,
 } from "@/features/monitor/queries";
 import { buildStageTimeline } from "@/features/monitor/stage-timeline";
 import { getSeatOccupancy } from "@/features/ticketing/occupancy";
@@ -141,11 +141,18 @@ export async function gateBreakdown(tx: Executor, eventId: string): Promise<Arch
   });
 }
 
-const MINUTE_MS = 60_000;
-/** Kapı akışı penceresi, izleme anlık görüntüsüyle aynı: başlangıçtan 60 dk önce açılır. */
-const GATE_LEAD_MINUTES = 60;
-/** Bitiş saati yoksa pencere başlangıçtan 6 saat sonra kapanır. */
-const GATE_FALLBACK_HOURS = 6;
+/**
+ * Rapordaki "beklenen Casino misafiri": iptal edilmemiş tüm rezervasyonların misafiri (`guestsExpected` ile aynı tanım).
+ * Tamamlanmada gelmeyenler `no_show` olur; etkin-durum sayımı (`readTableGuests`) onları düşürürdü. Anahtar masa kimliği.
+ */
+export async function readReportTableGuests(ex: Executor, eventId: string): Promise<Record<string, number>> {
+  const rows = await ex
+    .select({ tableId: reservations.tableId, n: sql<number>`coalesce(sum(${reservations.guestCount}), 0)::int` })
+    .from(reservations)
+    .where(and(eq(reservations.eventId, eventId), sql`${reservations.status} <> 'cancelled'`))
+    .groupBy(reservations.tableId);
+  return Object.fromEntries(rows.map((r) => [r.tableId, r.n]));
+}
 
 type FrozenTables = Pick<ArchiveDetails, "tables" | "canvas" | "channels">;
 
@@ -164,7 +171,7 @@ async function tableBreakdown(tx: Executor, eventId: string, layoutDecor: unknow
     .where(eq(eventTables.eventId, eventId))
     .orderBy(asc(eventTables.label), asc(eventTables.id));
   const occupancy = await getSeatOccupancy(tx, eventId);
-  const guests = await readTableGuests(tx, eventId);
+  const guests = await readReportTableGuests(tx, eventId);
   const checkIns = await readTableCheckIns(tx, eventId);
 
   const tables = rows.map((t) => ({
@@ -201,9 +208,8 @@ async function frozenGateFlow(
   now: Date,
 ): Promise<{ start: string; people: number }[]> {
   const entries = await readGateEntries(tx, eventId);
-  const from = new Date(event.startsAt.getTime() - GATE_LEAD_MINUTES * MINUTE_MS);
-  const end = event.endsAt ?? new Date(event.startsAt.getTime() + GATE_FALLBACK_HOURS * 60 * MINUTE_MS);
-  return bucketGateEntries(entries, from, new Date(Math.min(now.getTime(), end.getTime())));
+  const { from, to } = gateWindow(event.startsAt, event.endsAt, now);
+  return bucketGateEntries(entries, from, to);
 }
 
 /** Planlama ve durum eksenlerinin süreleri; tamamlanma geçişi arşivden önce yazıldığı için durum ekseni onu içerir. */
@@ -275,6 +281,7 @@ export async function buildArchiveSnapshot(tx: Executor, eventId: string, now: D
       label: i.label,
       estimatedAmount: i.estimatedAmount,
       actualAmount: i.actualAmount,
+      ...(isCasinoCostItem(i) ? { casinoCostItem: true } : {}),
     })),
     gates,
     teamCount,

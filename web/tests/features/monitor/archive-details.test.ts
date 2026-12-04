@@ -1,14 +1,13 @@
-import { eq, inArray } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vitest";
-import { db, type Db } from "@/db/client";
-import { artists, eventArchives, orders, paymentAttempts } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import type { Db } from "@/db/client";
+import { eventArchives } from "@/db/schema";
 import { toArchiveSummary } from "@/features/archive/read";
 import { buildArchiveSnapshot } from "@/features/archive/snapshot";
 import { changeEventStatus } from "@/features/events/service";
 import { getMonitorReport } from "@/features/monitor/report";
 import { managerActor, ownerActor, persistActor } from "../../helpers/actors";
 import { seedScenario } from "../../helpers/archive";
-import { deleteEventsById } from "../../helpers/cleanup";
 import { inRollback } from "../../db/isolation";
 
 describe("arşiv anlık görüntüsü: rapor alanları", () => {
@@ -52,42 +51,38 @@ describe("arşiv anlık görüntüsü: rapor alanları", () => {
 });
 
 describe("gerçek tamamlanma yolu", () => {
-  const created: string[] = [];
-  const createdArtists: string[] = [];
-  afterEach(async () => {
-    const ids = created.splice(0);
-    if (ids.length === 0) return;
-    // `deleteEventsById` ödeme denemelerini bilmez; yalnızca bu testin siparişlerinin denemeleri kimlikle silinir.
-    const orderIds = (await db.select({ id: orders.id }).from(orders).where(inArray(orders.eventId, ids))).map((o) => o.id);
-    if (orderIds.length > 0) await db.delete(paymentAttempts).where(inArray(paymentAttempts.orderId, orderIds));
-    await deleteEventsById(ids);
-    const artistIds = createdArtists.splice(0);
-    if (artistIds.length > 0) await db.delete(artists).where(inArray(artists.id, artistIds));
-  });
+  it("changeEventStatus ile tamamlanan etkinliğin arşivinde yeni alanlar var; rapor arşivden ve kendi içinde tutarlı", () =>
+    inRollback(async (tx) => {
+      const ex = tx as unknown as Db;
+      const s = await seedScenario(ex);
+      const actor = await persistActor(ex, managerActor("entertainment"));
+      await changeEventStatus(ex, actor, { id: s.event.id, status: "completed" });
 
-  it("changeEventStatus ile tamamlanan etkinliğin arşivinde yeni alanlar var; rapor arşivden", async () => {
-    const s = await seedScenario(db);
-    created.push(s.event.id);
-    createdArtists.push(s.artist.id);
-    const actor = await persistActor(db, managerActor("entertainment"));
-    await changeEventStatus(db, actor, { id: s.event.id, status: "completed" });
+      const [row] = await tx.select().from(eventArchives).where(eq(eventArchives.eventId, s.event.id));
+      const details = row?.details;
+      expect(details?.tables).toHaveLength(5);
+      expect(details?.channels?.map((c) => c.channel)).toEqual(["online", "casino"]);
+      expect(details?.canvas).not.toBeNull();
+      expect(Array.isArray(details?.gateFlow)).toBe(true);
+      const status = details?.stageDurations?.filter((x) => x.axis === "status") ?? [];
+      expect(status.map((x) => x.key)).toContain("completed");
+      expect(status.find((x) => x.key === "completed")?.state).toBe("current");
+      expect(details?.stageDurations?.filter((x) => x.axis === "planning")).toHaveLength(8);
 
-    const [row] = await db.select().from(eventArchives).where(eq(eventArchives.eventId, s.event.id));
-    const details = row?.details;
-    expect(details?.tables).toHaveLength(5);
-    expect(details?.channels?.map((c) => c.channel)).toEqual(["online", "casino"]);
-    expect(details?.canvas).not.toBeNull();
-    expect(Array.isArray(details?.gateFlow)).toBe(true);
-    const status = details?.stageDurations?.filter((x) => x.axis === "status") ?? [];
-    expect(status.map((x) => x.key)).toContain("completed");
-    expect(status.find((x) => x.key === "completed")?.state).toBe("current");
-    expect(details?.stageDurations?.filter((x) => x.axis === "planning")).toHaveLength(8);
+      // Tamamlanınca gelmeyen rezervasyonlar no_show olur; Casino misafiri yine "iptal dışı" tanımıyla sayılır.
+      const c2 = details?.tables?.find((t) => t.label === "C2");
+      expect(c2).toMatchObject({ allocation: "casino", casinoGuests: 4, checkedIn: 0 });
 
-    const report = await getMonitorReport(db, ownerActor(), s.event.id);
-    expect(report.kind).toBe("final");
-    expect(report.summary.netActual).toBe(toArchiveSummary(row!).netActual);
-    expect(report.floor?.tables).toHaveLength(5);
-    expect(report.sales.channels).toHaveLength(2);
-    expect(report.stageDurations).not.toBeNull();
-  });
+      const report = await getMonitorReport(tx, ownerActor(), s.event.id);
+      expect(report.kind).toBe("final");
+      expect(report.summary.netActual).toBe(toArchiveSummary(row!).netActual);
+      expect(report.floor?.tables).toHaveLength(5);
+      const tableGuests = report.floor!.tables.reduce((n, t) => n + t.casinoGuests, 0);
+      const casinoChannel = report.sales.channels?.find((c) => c.channel === "casino");
+      expect(tableGuests).toBe(10);
+      expect(casinoChannel?.seats).toBe(tableGuests);
+      expect(report.casino.guests).toBe(tableGuests);
+      expect(report.attendance.expected).toBe(row!.ticketsSold + tableGuests);
+      expect(report.stageDurations).not.toBeNull();
+    }));
 });

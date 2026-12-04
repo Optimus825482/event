@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
 import { type Db } from "@/db/client";
+import { addMoney } from "@/features/archive/money";
+import { archiveEvent } from "@/features/archive/snapshot";
+import { saveFinancePlan } from "@/features/finance/plan-service";
+import { financePlanSchema } from "@/features/finance/schemas";
+import { getEventMonitor } from "@/features/monitor/snapshot";
 import { type ArchiveDetails } from "@/db/schema";
 import { type ArchiveRow, toArchiveSummary } from "@/features/archive/read";
 import { monitorReportFileName, reportFromArchive, reportFromMonitor, getMonitorReport } from "@/features/monitor/report";
 import { expenseSlices, incomeSlices } from "@/features/monitor/finance-charts";
-import { DomainError } from "@/lib/action";
 import { ForbiddenError } from "@/features/auth/errors";
-import { adminActor, noAccessActor, ownerActor } from "../../helpers/actors";
-import { insertArchive } from "../../helpers/archive";
-import { createEvent } from "../../helpers/factories";
+import { adminActor, managerActor, noAccessActor, ownerActor, persistActor } from "../../helpers/actors";
+import { addFinanceItem, insertArchive } from "../../helpers/archive";
+import { createCustomer, createEvent, createReservation, createTable } from "../../helpers/factories";
 import { emptyMonitorFixture, monitorFixture } from "../../helpers/monitor-fixtures";
 import { inRollback } from "../../db/isolation";
 
@@ -330,12 +335,147 @@ describe("getMonitorReport", () => {
       await expect(getMonitorReport(tx, ownerActor(), "33333333-3333-4333-8333-333333333333")).rejects.toMatchObject({
         code: "not_found",
       });
-      expect(DomainError).toBeDefined();
     }));
 
   it("demo etkinlik → not_found", () =>
     inRollback(async (tx) => {
       const event = await createEvent(tx as unknown as Db, { status: "active", isDemo: true });
       await expect(getMonitorReport(tx, ownerActor(), event.id)).rejects.toMatchObject({ code: "not_found" });
+    }));
+});
+
+describe("tahmin kaydı, finans seçici sözleşmesi ve otomatik Casino kalemi", () => {
+  it("eski arşivde tahmini bilet geliri kayıtlı değil: finance.estimatesAvailable false", () => {
+    expect(reportFromArchive(archiveSummaryFixture(), null).finance).toEqual({ estimatesAvailable: false });
+    const recorded = archiveSummaryFixture({
+      details: { categories: [], financeItems: [], gates: [], estimatedTicketRevenue: "2000.00" },
+    });
+    expect(reportFromArchive(recorded, null).finance).toEqual({ estimatesAvailable: true });
+    expect(reportFromMonitor(monitorFixture()).finance).toEqual({ estimatesAvailable: true });
+  });
+
+  it("arşiv tarafı finans nesnesi seçicilerin okuduğu her alanı taşır: tam çıktı", () => {
+    const item = (direction: "expense" | "income", category: string, estimatedAmount: string, actualAmount: string | null) => ({
+      direction,
+      category,
+      label: category,
+      estimatedAmount,
+      actualAmount,
+    });
+    const r = reportFromArchive(
+      archiveSummaryFixture({
+        details: {
+          categories: [],
+          gates: [],
+          estimatedTicketRevenue: "2000.00",
+          financeItems: [
+            item("expense", "artist_fee", "1000.00", "1200.00"),
+            item("expense", "marketing", "100.00", null),
+            item("expense", "other", "5.00", "6.50"),
+            item("income", "sponsorship", "300.00", "250.25"),
+            item("income", "other", "40.00", null),
+          ],
+        },
+      }),
+      null,
+    );
+    expect(r.profitLoss.income).toEqual([
+      { key: "ticket", label: "Bilet", estimated: "2000.00", actual: "1051.50" },
+      { key: "sponsorship", label: "Sponsorluk", estimated: "300.00", actual: "250.25" },
+      { key: "other", label: "Diğer", estimated: "40.00", actual: null },
+      { key: "casino", label: "Casino payı", estimated: "400.05", actual: "400.05" },
+    ]);
+    expect(r.profitLoss.expense).toEqual([
+      { key: "artist_fee", label: "Sanatçı ücreti", estimated: "1000.00", actual: "1200.00" },
+      { key: "marketing", label: "Pazarlama", estimated: "100.00", actual: null },
+      { key: "other", label: "Diğer", estimated: "5.00", actual: "6.50" },
+    ]);
+  });
+
+  it("dondurulmuş otomatik Casino kalemi gider dökümüne girmez", () => {
+    const r = reportFromArchive(
+      archiveSummaryFixture({
+        details: {
+          categories: [],
+          gates: [],
+          financeItems: [
+            { direction: "expense", category: "production", label: "Sahne", estimatedAmount: "400.00", actualAmount: "400.00" },
+            { direction: "expense", category: "other", label: "Casino maliyet payı", estimatedAmount: "1000.00", actualAmount: null, casinoCostItem: true },
+          ],
+        },
+      }),
+      null,
+    );
+    expect(r.profitLoss.expense).toEqual([{ key: "production", label: "Prodüksiyon", estimated: "400.00", actual: "400.00" }]);
+    expect(r.budgetVariance.map((b) => b.category)).toEqual(["production"]);
+  });
+});
+
+describe("Casino misafiri tanımı: iptal edilmemiş tüm rezervasyonlar", () => {
+  const seedCasino = async (ex: Db) => {
+    const event = await createEvent(ex, { name: "Casino", status: "active", startsAt: new Date("2027-01-10T18:00:00Z") });
+    const c1 = await createTable(ex, event.id, { label: "C1", capacity: 10, allocation: "casino" });
+    const c2 = await createTable(ex, event.id, { label: "C2", capacity: 10, allocation: "casino" });
+    const customer = await createCustomer(ex);
+    const mk = (tableId: string, status: "no_show" | "confirmed" | "cancelled", guestCount: number) =>
+      createReservation(ex, { eventId: event.id, tableId, customerId: customer.id, status, guestCount });
+    await mk(c1.id, "no_show", 3);
+    await mk(c2.id, "confirmed", 2);
+    await mk(c2.id, "cancelled", 5);
+    return event;
+  };
+
+  it("ara rapor: no_show dahil, iptal hariç; masa, kanal, casino ve beklenen aynı sayıda", () =>
+    inRollback(async (tx) => {
+      const event = await seedCasino(tx as unknown as Db);
+      const r = await getMonitorReport(tx, ownerActor(), event.id, new Date("2027-01-09T10:00:00Z"));
+      expect(r.kind).toBe("interim");
+      expect(r.floor?.tables.map((t) => [t.label, t.casinoGuests])).toEqual([["C1", 3], ["C2", 2]]);
+      expect(r.sales.channels?.find((c) => c.channel === "casino")?.seats).toBe(5);
+      expect(r.casino.guests).toBe(5);
+      expect(r.attendance.expected).toBe(5);
+      expect(r.summary.occupancyRate).toBeCloseTo(5 / 20, 5);
+    }));
+
+  it("ara rapor ve arşivden son rapor aynı Casino sayısını verir", () =>
+    inRollback(async (tx) => {
+      const event = await seedCasino(tx as unknown as Db);
+      const interim = await getMonitorReport(tx, ownerActor(), event.id, new Date("2027-01-09T10:00:00Z"));
+      await tx.execute(sql`update events set status = 'completed' where id = ${event.id}`);
+      await archiveEvent(tx, event.id, null);
+      const final = await getMonitorReport(tx, ownerActor(), event.id);
+      expect(final.kind).toBe("final");
+      expect(final.casino.guests).toBe(interim.casino.guests);
+      expect(final.floor?.tables.map((t) => t.casinoGuests)).toEqual(interim.floor?.tables.map((t) => t.casinoGuests));
+      expect(final.attendance.expected).toBe(interim.attendance.expected);
+    }));
+});
+
+describe("Casino payı 'transfer' kipi", () => {
+  it("son rapor gider dilimleri otomatik kalemi içermez: toplam gerçekleşen gidere eşit ve ara raporla aynı", () =>
+    inRollback(async (tx) => {
+      const ex = tx as unknown as Db;
+      const event = await createEvent(ex, { status: "active", startsAt: new Date("2027-01-10T18:00:00Z") });
+      await createTable(ex, event.id, { allocation: "casino", capacity: 10 });
+      const ent = await persistActor(ex, managerActor("entertainment"));
+      await saveFinancePlan(
+        ex,
+        ent,
+        financePlanSchema.parse({ eventId: event.id, targetProfit: "0", casinoCostMode: "transfer", casinoTransferPrice: "100" }),
+      );
+      await addFinanceItem(ex, event.id, { direction: "expense", category: "production", label: "Sahne", estimatedAmount: "400.00", actualAmount: "400.00" });
+      await addFinanceItem(ex, event.id, { direction: "expense", category: "staff", label: "Garson", estimatedAmount: "50.00", actualAmount: "75.50" });
+
+      const interim = reportFromMonitor(await getEventMonitor(tx, ownerActor(), event.id, new Date("2027-01-09T10:00:00Z")));
+      await tx.execute(sql`update events set status = 'completed' where id = ${event.id}`);
+      await archiveEvent(tx, event.id, null);
+      const final = await getMonitorReport(tx, ownerActor(), event.id);
+
+      expect(final.kind).toBe("final");
+      expect(final.summary.expenseActual).toBe("475.50");
+      const sum = final.profitLoss.expense.reduce((acc, s) => addMoney(acc, s.actual ?? "0.00"), "0.00");
+      expect(sum).toBe(final.summary.expenseActual);
+      expect(final.profitLoss.expense).toEqual(interim.profitLoss.expense);
+      expect(final.budgetVariance).toEqual(interim.budgetVariance);
     }));
 });
