@@ -50,7 +50,7 @@ describe("arşiv anlık görüntüsü", () => {
       estimatedOtherIncome: "300.00",
       actualOtherIncome: "250.25",
     });
-    expect(snap.details).toEqual({
+    expect(snap.details).toMatchObject({
       categories: [
         { category: "standard", label: "Standart", issued: 3, revenue: "300.00" },
         { category: "premium", label: "Premium", issued: 0, revenue: "0.00" },
@@ -106,7 +106,7 @@ describe("arşiv anlık görüntüsü", () => {
       estimatedOtherIncome: "0.00",
       actualOtherIncome: "0.00",
     });
-    expect(snap.details).toEqual({
+    expect(snap.details).toMatchObject({
       categories: [
         { category: "standard", label: "Standart", issued: 0, revenue: "0.00" },
         { category: "premium", label: "Premium", issued: 0, revenue: "0.00" },
@@ -116,6 +116,8 @@ describe("arşiv anlık görüntüsü", () => {
       gates: [],
       teamCount: 0,
     });
+    // Masasız etkinlikte rapor alanları boş ama kayıtlıdır (eksik değil).
+    expect(snap.details).toMatchObject({ tables: [], channels: [{ channel: "online", seats: 0 }, { channel: "casino", seats: 0 }], gateFlow: [] });
   });
 
   it("kapısı boş giriş 'gate: null' grubunda ve en sonda", async () => {

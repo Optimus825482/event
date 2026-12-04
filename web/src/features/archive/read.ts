@@ -22,14 +22,21 @@ export type ArchiveSummary = ArchiveRow & { rates: ArchiveRates; netActual: stri
 const PAGE_SIZE = 20;
 const NOT_FOUND = "Arşiv kaydı bulunamadı";
 
-/** `details` sütununun veritabanı varsayılanı `{}`'dir; eksik diziler `[]` ile tamamlanır. */
+/** Sahibin raporu için sonradan eklenen alanlar; eski arşivlerde yoktur ve yokluk korunur ("kayıt yok"). */
+const REPORT_KEYS = ["tables", "canvas", "channels", "gateFlow", "stageDurations", "estimatedTicketRevenue"] as const;
+
+/** `details` sütununun veritabanı varsayılanı `{}`'dir; eksik diziler `[]` ile tamamlanır, rapor alanları varsa aynen taşınır. */
 function normalizeDetails(details: Partial<ArchiveDetails> | null | undefined): ArchiveDetails {
-  return {
+  const out: ArchiveDetails = {
     categories: details?.categories ?? [],
     financeItems: details?.financeItems ?? [],
     gates: details?.gates ?? [],
     teamCount: details?.teamCount ?? null,
   };
+  for (const key of REPORT_KEYS) {
+    if (details?.[key] !== undefined) Object.assign(out, { [key]: details[key] });
+  }
+  return out;
 }
 
 /** Net (gerçekleşen) = bilet geliri + diğer gelir + Casino payı − gider; demo hariç, saklanmaz (finans ekranıyla aynı). */
